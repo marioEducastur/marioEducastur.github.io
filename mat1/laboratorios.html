@@ -438,6 +438,19 @@
       text-align: center;
     }
 
+    img.circulo {
+      display: block;
+      max-width: min(100%, 640px);
+      margin: 0.5em auto;
+      border-radius: 0.6em;
+    }
+
+    img.circulo-par {
+      max-width: min(100%, 430px);
+      margin: 0.5em 0.15em 0 0;
+      border-radius: 0.6em;
+    }
+
     figure:has(> img.retrato-lateral) {
       float: right;
       width: min(40%, 16.5rem);
@@ -8366,9 +8379,9 @@ teoría que lo acompaña.</p>
                 es decir, <span
                 class="math inline">\(180^\circ-225^\circ\)</span> más
                 una vuelta. Con todas las vueltas, <span
-                class="math inline">\(x=225^\circ+360^\circ\cdot
+                class="math inline">\(x_1=225^\circ+360^\circ\cdot
                 k\)</span> y <span class="formula-con-signo"><span
-                class="math inline">\(x=315^\circ+360^\circ\cdot
+                class="math inline">\(x_2=315^\circ+360^\circ\cdot
                 k\)</span>.</span></p>
                 </div>
                 </section>
@@ -20969,8 +20982,12 @@ void main() {
 
       function conGrados(texto) {
         const partes = String(texto).split("°");
+        const conSubindices = (trozo) =>
+          trozo.split(/([\u2081\u2082])/).map((s, m) => (m % 2 ? <Sub key={m}>{s === "\u2081" ? "1" : "2"}</Sub> : s));
         const conCursivas = (parte) =>
-          parte.split(/(?<![a-záéíóú])([xk])(?![a-záéíóú])/).map((trozo, j) => (j % 2 ? <tspan key={j}>{cursiva(trozo)}</tspan> : trozo));
+          parte
+            .split(/(?<![a-záéíóú])([xk])(?![a-záéíóú])/)
+            .map((trozo, j) => <tspan key={j}>{j % 2 ? cursiva(trozo) : conSubindices(trozo)}</tspan>);
         return partes.map((parte, i) => (
           <tspan key={i}>
             {conCursivas(parte)}
@@ -21406,17 +21423,18 @@ void main() {
               <>
                 Para <Mates tex="\cos2x=\frac{\sqrt3}{2}" />, el ángulo <Mates tex="2x" /> vale{" "}
                 <Mates tex="30^\circ" /> o <Mates tex="330^\circ" /> más vueltas. Al despejar{" "}
-                <Mates tex="x" /> se dividen también las vueltas, <Mates tex="x=15^\circ+180^\circ\cdot k" /> y{" "}
-                <Mates tex="x=165^\circ+180^\circ\cdot k" />: en la primera vuelta hay cuatro soluciones, no dos.
+                <Mates tex="x" /> se dividen también las vueltas, <Mates tex="x_1=15^\circ+180^\circ\cdot k" /> y{" "}
+                <Mates tex="x_2=165^\circ+180^\circ\cdot k" />: en la primera vuelta hay cuatro soluciones, no dos. Aquí{" "}
+                <Mates tex="180^\circ" /> es la mitad de <Mates tex="360^\circ" />.
               </>
             }
             rotulos={
               <g>
                 <Rotulo t={0.8} x={izquierda} y="34" fontSize="19">
-                  {conGrados("2x = 30° + 360° · k")}
+                  {conGrados("2x₁ = 30° + 360° · k")}
                 </Rotulo>
                 <Rotulo t={1} x={izquierda} y="58" fontSize="19">
-                  {conGrados("2x = 330° + 360° · k")}
+                  {conGrados("2x₂ = 330° + 360° · k")}
                 </Rotulo>
                 {dobles.map((d) => {
                   const [x, y] = rotuloEn(izquierda, d.g, 26);
@@ -21433,10 +21451,10 @@ void main() {
                   : 2
                 </Rotulo>
                 <Rotulo t={4.6} x={derecha} y="34" fontSize="19">
-                  {conGrados("x = 15° + 180° · k")}
+                  {conGrados("x₁ = 15° + 180° · k")}
                 </Rotulo>
                 <Rotulo t={4.8} x={derecha} y="58" fontSize="19">
-                  {conGrados("x = 165° + 180° · k")}
+                  {conGrados("x₂ = 165° + 180° · k")}
                 </Rotulo>
                 {simples.map((s) => {
                   const [x, y] = rotuloEn(derecha, s.g, 28);
@@ -22316,10 +22334,11 @@ void main() {
         const cortes = Array.from(new Set(todas)).sort((p, q) => p - q);
         const enLaVuelta = cortes.filter((x) => x < 360 - 1e-9);
         const juntas = base.length === 2 && Math.abs(base[1] - base[0] - 180) < 0.01;
-        const generales = (juntas ? [base[0]] : base).map((angulo) => {
+        const generales = (juntas ? [base[0]] : base).map((angulo, i, todos) => {
           const primero = angulo / multiplo;
           const salto = textoGrado((juntas ? 180 : 360) / multiplo) + "\\cdot k";
-          return "x=" + (Math.abs(primero) < 1e-9 ? salto : textoGrado(primero) + "+" + salto);
+          const nombre = todos.length > 1 ? "x_" + (i + 1) : "x";
+          return nombre + "=" + (Math.abs(primero) < 1e-9 ? salto : textoGrado(primero) + "+" + salto);
         });
         const nombreTex = razon === "sen" ? "\\operatorname{sen}" : "\\cos";
         const ecuacionTex = nombreTex + " " + argumentoTex(multiplo) + (exacto ? "=" : "\\approx") + (exacto ? exacto.tex : texDecimal(valor, 2));
@@ -22440,16 +22459,26 @@ void main() {
               <p>
                 {enLaVuelta.length ? (
                   <span>
-                    En la primera vuelta: <MatematicaEnLinea tex={"x=" + enLaVuelta.map(textoGrado).join(",\\ ")} />. Todas:{" "}
-                    <MatematicaEnLinea tex={generales.join(",\\quad ")} />, con <MatematicaEnLinea tex="k\in\mathbb{Z}" />.
+                    En la primera vuelta: <MatematicaEnLinea tex={"x=" + enLaVuelta.map(textoGrado).join(",\\ ")} />.{" "}
                   </span>
                 ) : (
+                  <span>En la primera vuelta no hay ninguna. </span>
+                )}
+                {juntas && (
                   <span>
-                    En la primera vuelta no hay ninguna; todas: <MatematicaEnLinea tex={generales.join(",\\quad ")} />, con{" "}
-                    <MatematicaEnLinea tex="k\in\mathbb{Z}" />.
+                    Los ángulos de <MatematicaEnLinea tex={argumentoTex(multiplo)} />, <MatematicaEnLinea tex={textoGrado(base[0])} /> y{" "}
+                    <MatematicaEnLinea tex={textoGrado(base[1])} />, son puntos opuestos y se juntan.{" "}
                   </span>
                 )}
+                Todas, con <MatematicaEnLinea tex="k\in\mathbb{Z}" />:
               </p>
+              <FormulaViva
+                tex={
+                  generales.length > 1
+                    ? "\\begin{aligned}" + generales.map((g) => g.replace("=", "&=")).join("\\\\") + "\\end{aligned}"
+                    : generales[0]
+                }
+              />
               <p>
                 {multiplo === 1
                   ? "Cada vuelta del punto dibuja una onda entera: la recta la corta dos veces, o una si solo la toca."
@@ -24003,7 +24032,7 @@ void main() {
       }
 
       const { useEffect, useLayoutEffect, useMemo, useRef, useState } = React;
-      const { Trazo, Velo, Punto, Barra, Rotulo, cursiva, palabra, HUECO, Sup, Quebrado, Raiz, Mates, caja, n1, grafica, tonoDeLaUnidad } = piezas;
+      const { Trazo, Velo, Punto, Barra, Rotulo, cursiva, palabra, HUECO, Sub, Sup, Quebrado, Raiz, Mates, caja, n1, grafica, tonoDeLaUnidad } = piezas;
 
 
       const MENOS = "\u2212";
@@ -29651,10 +29680,27 @@ void main() {
                 </Rotulo>
                 {caso.soluciones.map((g, orden) => (
                   <Rotulo key={"x" + g} t={1.8 + 0.2 * orden} x="480" y={140 + 34 * orden} fontSize="19">
-                    {cursiva("x")} = {grados(g)} + {caso.razon === "tg" ? "180" : "360"}
+                    {caso.razon !== "tg" && (
+                      <>
+                        {cursiva("x")}
+                        <Sub>{orden + 1}</Sub>{" = "}
+                      </>
+                    )}
+                    {grados(g)} + 360
                     <Sup>{"∘"}</Sup> · {cursiva("k")}
                   </Rotulo>
                 ))}
+                {caso.razon === "tg" && (
+                  <>
+                    <Rotulo t={2.2} x="480" y="216" fontSize="16" opacity="0.92">
+                      {palabra("opuestos: se juntan en una")}
+                    </Rotulo>
+                    <Rotulo t={2.4} x="480" y="252" fontSize="19">
+                      {cursiva("x")} = {grados(caso.soluciones[0])} + 180
+                      <Sup>{"∘"}</Sup> · {cursiva("k")}
+                    </Rotulo>
+                  </>
+                )}
               </Letras>
             </>
           );
@@ -30039,7 +30085,7 @@ void main() {
               razon: "sen",
               valor: -Math.SQRT2 / 2,
               soluciones: [225, 315],
-              tex: ["\\operatorname{sen}x=-\\frac{\\sqrt2}{2}", "\\Longrightarrow\\ x=225^\\circ+360^\\circ\\cdot k", "\\text{o}\\ x=315^\\circ+360^\\circ\\cdot k"]
+              tex: ["\\operatorname{sen}x=-\\frac{\\sqrt2}{2}", "\\Longrightarrow\\ x_1=225^\\circ+360^\\circ\\cdot k", "\\text{o}\\ x_2=315^\\circ+360^\\circ\\cdot k"]
             },
             {
               nombre: "cos x = 1/2",
@@ -30047,7 +30093,7 @@ void main() {
               razon: "cos",
               valor: 0.5,
               soluciones: [60, 300],
-              tex: ["\\cos x=\\frac12", "\\Longrightarrow\\ x=60^\\circ+360^\\circ\\cdot k", "\\text{o}\\ x=300^\\circ+360^\\circ\\cdot k"]
+              tex: ["\\cos x=\\frac12", "\\Longrightarrow\\ x_1=60^\\circ+360^\\circ\\cdot k", "\\text{o}\\ x_2=300^\\circ+360^\\circ\\cdot k"]
             },
             {
               nombre: "tg x = −√3",
@@ -30058,7 +30104,7 @@ void main() {
               tex: ["\\operatorname{tg}x=-\\sqrt3", "\\Longrightarrow\\ x=120^\\circ+180^\\circ\\cdot k"]
             }
           ],
-          pista: "Cada valor da dos ángulos por vuelta; la tangente los junta en uno solo cada 180°."
+          pista: "Cada valor da dos ángulos por vuelta; los de la tangente son puntos opuestos y se juntan en uno, cada 180°."
         }),
         estacionDeLosRectangulos({
           clave: "rectangulos",
@@ -40129,12 +40175,12 @@ void main() {
             />
           );
         }
-        const simetria = { sen: "simétricos respecto del eje vertical", cos: "simétricos respecto del eje horizontal", tg: "simétricos respecto del centro" }[razon];
+        const juntas = soluciones.length === 2 && Math.abs(soluciones[1] - soluciones[0] - 180) < 0.01;
+        const colorDe = (i) => (juntas || i === 0 ? "#047857" : "#c2410c");
+        const conVueltas = (g, vuelta) => (g === 0 ? "" : textoGrado(g) + "+") + vuelta + "^\\circ\\cdot k";
+        const simetria = { sen: "simétricas respecto del eje vertical", cos: "simétricas respecto del eje horizontal", tg: "simétricas respecto del centro" }[razon];
         const referencia = grado(razon === "sen" ? Math.asin(Math.min(1, Math.abs(k))) : razon === "cos" ? Math.acos(Math.min(1, Math.abs(k))) : Math.atan(Math.abs(k)));
-        const general =
-          razon === "tg"
-            ? "x=" + textoGrado(soluciones[0]) + "+180^\\circ\\cdot k"
-            : soluciones.map((g) => "x=" + textoGrado(g) + "+360^\\circ\\cdot k").join("\\qquad ");
+        const nombreDe = (i) => (soluciones.length === 2 && !juntas ? "x_" + (i + 1) : "x");
 
         return (
           <div className="componente-interactivo">
@@ -40196,14 +40242,14 @@ void main() {
                 <line x1={cx} y1={cy + R + 30} x2={cx} y2={cy - R - 30} stroke="var(--texto-suave)" strokeWidth="1.3" />
                 <circle cx={cx} cy={cy} r={R} fill="none" stroke="#1e293b" strokeWidth="2.2" />
                 {recta}
-                {soluciones.map((g) => {
+                {soluciones.map((g, i) => {
                   const [x, y] = enCirculo(g);
                   const [lx, ly] = [cx + (R + 26) * Math.cos((g * Math.PI) / 180), cy - (R + 26) * Math.sin((g * Math.PI) / 180)];
                   return (
                     <g key={g}>
-                      <line x1={cx} y1={cy} x2={x} y2={y} stroke="#047857" strokeWidth="2.6" />
-                      <circle cx={x} cy={y} r="9" fill="#047857" />
-                      <text x={lx} y={ly + 5} fontSize="16" textAnchor="middle" fill="#047857" fontWeight="700">
+                      <line x1={cx} y1={cy} x2={x} y2={y} stroke={colorDe(i)} strokeWidth="2.6" />
+                      <circle cx={x} cy={y} r="9" fill={colorDe(i)} />
+                      <text x={lx} y={ly + 5} fontSize="16" textAnchor="middle" fill={colorDe(i)} fontWeight="700">
                         {String(g).replace(".", ",")}°
                       </text>
                     </g>
@@ -40217,11 +40263,38 @@ void main() {
                 {soluciones.length === 1 ? "Una sola solución en cada vuelta" : "Dos soluciones en cada vuelta, " + simetria}
               </strong>
               <FormulaViva tex={nombreTex + " x" + aproximado + valorTex} />
-              <p>
-                Entre 0° y 360°:{" "}
-                <MatematicaEnLinea tex={"x=" + soluciones.map(textoGrado).join("\\ \\text{y}\\ x=")} />
-                . Todas: <MatematicaEnLinea tex={general} />, con <MatematicaEnLinea tex={"k\\in\\mathbb{Z}"} />.
-              </p>
+              {juntas ? (
+                <>
+                  <p>Con sus vueltas:</p>
+                  <FormulaViva
+                    tex={
+                      "\\begin{aligned}" +
+                      soluciones.map((g) => "&" + textoGrado(g) + "+360^\\circ\\cdot k").join("\\\\") +
+                      "\\end{aligned}"
+                    }
+                  />
+                  <p>
+                    Se diferencian en <MatematicaEnLinea tex="180^\circ" />: son puntos opuestos. Se juntan en una, con{" "}
+                    <MatematicaEnLinea tex="k\in\mathbb{Z}" />:
+                  </p>
+                  <FormulaViva tex={"x=" + conVueltas(soluciones[0], 180)} />
+                </>
+              ) : (
+                <>
+                  <p>
+                    Entre 0° y 360°,{" "}
+                    <MatematicaEnLinea tex={soluciones.map((g, i) => nombreDe(i) + "=" + textoGrado(g)).join("\\ \\text{y}\\ ")} />
+                    . Todas, con <MatematicaEnLinea tex="k\in\mathbb{Z}" />:
+                  </p>
+                  <FormulaViva
+                    tex={
+                      "\\begin{aligned}" +
+                      soluciones.map((g, i) => nombreDe(i) + "&=" + conVueltas(g, 360)).join("\\\\") +
+                      "\\end{aligned}"
+                    }
+                  />
+                </>
+              )}
               <p>
                 El ángulo agudo con ese valor, sin el signo, es <MatematicaEnLinea tex={textoGrado(referencia)} />; el
                 signo dice en qué cuadrantes están las soluciones.
