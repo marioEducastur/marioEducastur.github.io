@@ -4302,6 +4302,154 @@
       }
     }
 
+    /* Libreta a limpio (25 de noviembre de 2026; regla 16 de AGENTS.md),
+       con los estilos de la de Fisica: la fecha de cada día de la libreta,
+       con su raya; la nota «Corrección», que dice qué ponía la libreta y por
+       qué está mal; lo que se completó al pasarla a limpio, en gris, y las
+       pastillas de sus dos PDF. Solo los usa libreta_a_limpio.html; su PDF
+       los compone plantilla/libreta.lua. */
+    .fecha {
+      margin: 2.4rem 0 1rem;
+    }
+
+    .fecha > p {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.4rem 0.8rem;
+      margin: 0;
+      color: #5b6474;
+      font-size: 0.98rem;
+      font-style: italic;
+      font-weight: 650;
+    }
+
+    .fecha > p::after {
+      content: "";
+      flex: 1 1 3rem;
+      border-top: 1px dashed #cbd2dc;
+    }
+
+    .correccion {
+      display: block;
+      padding: 0.6rem 0.95rem;
+      border-left: 3px solid #b39000;
+      border-radius: 0 0.5rem 0.5rem 0;
+      background: #fdf9eb;
+      color: #5a4800;
+      font-size: 0.95em;
+    }
+
+    .completado {
+      color: #6b6b6b;
+    }
+
+    body.libreta-a-limpio ol[type="a"] {
+      list-style-type: mat-parentesis-alfa;
+    }
+
+    /* Los dibujos de la libreta, centrados en su tarjeta; en la tableta y
+       en el móvil, a todo el ancho, porque al ancho del PDF sus letras no
+       se leerían. */
+    body.libreta-a-limpio figure img {
+      margin-inline: auto;
+    }
+
+    @media screen and (max-width: 1000px) {
+      body.libreta-a-limpio figure img {
+        width: 100% !important;
+        max-width: 28rem;
+      }
+    }
+
+    .pastilla-descarga.limpio {
+      color: #b4233a;
+      background: #fff4f6;
+      border-color: #e86a7a;
+    }
+
+    .pastilla-descarga.mano {
+      color: #1d4ed8;
+      background: #eff4ff;
+      border-color: #93b4f5;
+    }
+
+    /* El desplegable «Paso a paso» de la libreta: el trazado de una
+       construcción de la libreta, con los datos de la libreta, y el método
+       que lee. Cerrado, solo se ve su botón; el trazado se monta la primera
+       vez que se abre. Sin JavaScript y al imprimir no sale. */
+    .paso-a-paso {
+      margin: 0.6rem 0 1.6rem;
+    }
+
+    .boton-paso-a-paso {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.55rem;
+      max-width: 100%;
+      padding: 0.45rem 0.95rem 0.45rem 0.7rem;
+      border: 1px solid #c4b5fd;
+      border-radius: 999px;
+      background: #f5f3ff;
+      color: #5b21b6;
+      font: inherit;
+      font-size: 0.92rem;
+      font-weight: 650;
+      text-align: left;
+      cursor: pointer;
+    }
+
+    .boton-paso-a-paso:hover,
+    .boton-paso-a-paso:focus-visible {
+      border-color: #8b5cf6;
+      background: #ede9fe;
+    }
+
+    .boton-paso-a-paso .icono-paso-a-paso {
+      flex: none;
+      width: 0;
+      height: 0;
+      border-style: solid;
+      border-width: 0.38rem 0 0.38rem 0.6rem;
+      border-color: transparent transparent transparent currentColor;
+      transition: transform 0.15s ease;
+    }
+
+    .paso-a-paso.abierto .icono-paso-a-paso {
+      transform: rotate(90deg);
+    }
+
+    .boton-paso-a-paso .titulo-paso-a-paso {
+      color: #6b5fa5;
+      font-weight: 500;
+    }
+
+    .boton-paso-a-paso .titulo-paso-a-paso::before {
+      content: "· ";
+    }
+
+    .panel-paso-a-paso {
+      margin-top: 0.75rem;
+      padding: 0.9rem;
+      border: 1px solid #ddd6fe;
+      border-radius: 0.9rem;
+      background: #fcfbff;
+    }
+
+    .panel-paso-a-paso[hidden] {
+      display: none;
+    }
+
+    .js .interactivo[data-carga="al-desplegar"]:not(.interactivo-fallback) {
+      margin: 0;
+    }
+
+    @media print {
+      .paso-a-paso {
+        display: none;
+      }
+    }
+
   </style>
 
   </head>
@@ -31955,6 +32103,1527 @@ Bachillerato</p>
         construir: diarioTrapecioLadosConstruir
       };
 
+      // ---- La libreta a limpio (desde el 25 de noviembre de 2026) ----
+      //
+      // El método de la libreta, paso a paso, cuando el de las unidades es
+      // otro (regla 16 de AGENTS.md): midiendo con la regla, con el
+      // portaángulos o con la escuadra y el cartabón. Cada construcción
+      // tiene los pasos de la libreta, que su bloque metodo copia con sus
+      // palabras, y sus letras. Las medidas van en milímetros, con su
+      // `escala`, y los ángulos, en grados con un decimal, como pide la
+      // libreta («precisión del dibujo: un decimal»).
+
+      // La mediatriz midiendo. La regla mide AB, la calculadora da la mitad y
+      // la regla la busca: es M. Por M, la perpendicular: el cartabón, de
+      // guía, con la hipotenusa ajustada a AB, y la escuadra, apoyada en él
+      // por un cateto, se desliza hasta M; su otro cateto da la mediatriz.
+      function libretaMediatrizGeometria(d) {
+        var u = unitario(d.A, d.B);
+        var n = normalArriba(u);
+        var M = entre(d.A, d.B, 0.5);
+        var hipCartabon = largoBorde("cartabon", "h");
+        var desde = avanzar(M, u, CATETO_ESCUADRA / 2 - hipCartabon / 2);
+        var escuadraM = plantillaSobre("escuadra", "c1", M, avanzar(M, u, 10), 1);
+        return {
+          u: u,
+          n: n,
+          largo: distancia(d.A, d.B),
+          M: M,
+          cartabon: plantillaSobre("cartabon", "h", desde, avanzar(desde, u, 10), -1),
+          escuadraM: escuadraM,
+          escuadraFuera: trasladarPlantilla(escuadraM, mezcla(u, 90, n, 0)),
+          arriba: avanzar(M, n, CATETO_ESCUADRA - 24),
+          abajo: avanzar(M, n, -56)
+        };
+      }
+
+      function libretaMediatrizConstruir(d) {
+        var g = libretaMediatrizGeometria(d);
+        var A = d.A;
+        var B = d.B;
+        var M = g.M;
+        var u = g.u;
+        var n = g.n;
+        var mm = g.largo / d.escala;
+        return {
+          base: [
+            seg(A, B, "dato"),
+            punto(A, "A", mezcla(u, -19, n, 3), { forma: "hueco" }),
+            punto(B, "B", mezcla(u, 19, n, 3), { forma: "hueco" })
+          ],
+          pasos: [
+            [
+              // Las medidas solo se ven mientras se mide: la figura de la
+              // libreta lleva el segmento, su punto medio y la mediatriz.
+              con(cota(A, B, conComa(mm, 1), -52), { efimero: true, herramienta: "regla" }),
+              con(cota(A, M, conComa(mm / 2, 1), -24), { efimero: true, herramienta: "regla" }),
+              punto(M, "M", mezcla(u, 15, n, -18))
+            ],
+            [
+              plantilla([g.cartabon], { aparece: true }),
+              plantilla([g.escuadraFuera], { aparece: true }),
+              plantilla([g.escuadraFuera, g.escuadraM]),
+              seg(g.abajo, g.arriba, "sol", { conPlantillas: true }),
+              rotulo(mezclaEn(g.arriba, u, 14, n, -4), "m", { color: "sol" })
+            ]
+          ],
+          porque: aprisa([igual(A, M), igual(M, B), recto(M, B, g.arriba)])
+        };
+      }
+
+      construcciones["libreta-mediatriz-midiendo"] = {
+        datos: function () {
+          return { A: pt(170, 250), B: pt(430, 250), escala: 4 };
+        },
+        asas: function (d) {
+          return { A: d.A, B: d.B };
+        },
+        mover: function (d, nombre, p) {
+          return moverDato(d, nombre, p);
+        },
+        valido: function (d) {
+          var g = libretaMediatrizGeometria(d);
+          var dentro;
+          if (g.largo < 200 || g.largo > 340 || Math.abs(g.u.y) > 0.12 || !(d.escala > 0)) {
+            return false;
+          }
+          dentro = [g.cartabon, g.escuadraFuera, g.escuadraM].every(function (q) {
+            return verticesPlantilla(q).every(function (p) {
+              return p.x > 8 && p.x < ANCHO - 8 && p.y > 8 && p.y < ALTO - 8;
+            });
+          });
+          return dentro && cabe(libretaMediatrizConstruir(d), 6, [ANCHO, ALTO]);
+        },
+        construir: libretaMediatrizConstruir
+      };
+
+      // La bisectriz con el portaángulos. El portaángulos, medio círculo
+      // graduado con el centro en V y la base sobre r, solo se ve en los
+      // pasos que lo usan: en el primero mide el ángulo, y en el tercero
+      // marca su mitad, que da la calculadora en el segundo.
+      var LIBRETA_PORTAANGULOS = 80;
+
+      function libretaBisectrizGeometria(d) {
+        var ar = angulo(d.V, d.R);
+        var as = angulo(d.V, d.S);
+        var theta = giro(ar, as);
+        var ur = unitario(d.V, d.R);
+        var us = unitario(d.V, d.S);
+        var mitad = ar + theta / 2;
+        return {
+          ar: ar,
+          as: as,
+          theta: theta,
+          grados: Math.round((Math.abs(theta) / GRADO) * 10) / 10,
+          sentido: theta < 0 ? -1 : 1,
+          mitad: mitad,
+          ur: ur,
+          us: us,
+          fueraR: normalLejos(ur, us),
+          fueraS: normalLejos(us, ur),
+          fin: polar(d.V, Math.min(distancia(d.V, d.R), distancia(d.V, d.S)) * 0.92, mitad)
+        };
+      }
+
+      // El portaángulos en V, con la base sobre la dirección `base` y el
+      // arco hacia `sentido`: el arco, la base y una rayita cada diez grados.
+      // Como la escuadra y el cartabón, es efímero: solo se ve en su paso
+      // (lleva `herramienta`, que la prueba de las plantillas admite).
+      function libretaPortaangulos(V, base, sentido) {
+        var R = LIBRETA_PORTAANGULOS;
+        var trazos = [
+          arco(V, R, base, base + sentido * Math.PI, "aux", { efimero: true, herramienta: "portaangulos" }),
+          seg(polar(V, R, base + Math.PI), polar(V, R, base), "aux",
+            { efimero: true, herramienta: "portaangulos", sinRegla: true })
+        ];
+        var k;
+        for (k = 1; k < 18; k += 1) {
+          trazos.push(seg(polar(V, R - (k % 9 === 0 ? 14 : 7), base + sentido * k * 10 * GRADO),
+            polar(V, R, base + sentido * k * 10 * GRADO), "aux",
+            { efimero: true, herramienta: "portaangulos", sinRegla: true }));
+        }
+        return trazos;
+      }
+
+      function libretaBisectrizConstruir(d) {
+        var g = libretaBisectrizGeometria(d);
+        var V = d.V;
+        var R = LIBRETA_PORTAANGULOS;
+        var medio = Math.round(g.grados * 5) / 10;
+        var cuenta = conComa(g.grados, 1) + "° : 2 = " + conComa(medio, 1) + "°";
+        return {
+          base: [
+            seg(V, d.R, "dato"),
+            seg(V, d.S, "dato"),
+            punto(d.R, "", null, { forma: "hueco" }),
+            punto(d.S, "", null, { forma: "hueco" }),
+            rotulo(mezclaEn(d.R, g.ur, -22, g.fueraR, 16), "r", { fijo: true }),
+            rotulo(mezclaEn(d.S, g.us, -22, g.fueraS, 16), "s", { fijo: true }),
+            punto(V, "V", polar(pt(0, 0), 20, g.mitad + Math.PI), { forma: "hueco" })
+          ],
+          pasos: [
+            libretaPortaangulos(V, g.ar, g.sentido).concat([
+              marcaAngulo(V, d.R, d.S, R + 22, 1),
+              rotulo(polar(V, R + 46, g.ar + g.theta * 0.32), conComa(g.grados, 1) + "°", { recta: true, cuerpo: 16 })
+            ]),
+            [rotulo(pt(ANCHO - 120, 34), cuenta, { recta: true, cuerpo: 16, fijo: true })],
+            libretaPortaangulos(V, g.ar, g.sentido).concat([
+              seg(polar(V, R + 4, g.mitad), polar(V, R + 16, g.mitad), "aux", { sinRegla: true }),
+              punto(polar(V, R + 10, g.mitad), "")
+            ]),
+            [
+              seg(V, g.fin, "sol"),
+              rotulo(mezclaEn(g.fin, unitario(V, g.fin), -10, normalLejos(unitario(V, g.fin), g.us), 15), "b", { color: "sol" })
+            ]
+          ],
+          porque: aprisa([
+            marcaAngulo(V, d.R, g.fin, 40, 1, { sector: true }),
+            marcaAngulo(V, g.fin, d.S, 40, 1, { sector: true })
+          ])
+        };
+      }
+
+      construcciones["libreta-bisectriz-portaangulos"] = {
+        datos: function () {
+          return { V: pt(110, 320), R: pt(520, 320), S: pt(282, 100) };
+        },
+        asas: function (d) {
+          return { V: d.V, R: d.R, S: d.S };
+        },
+        mover: function (d, nombre, p) {
+          return moverDato(d, nombre, p);
+        },
+        valido: function (d) {
+          var g;
+          if (distancia(d.V, d.R) < 200 || distancia(d.V, d.S) < 200) {
+            return false;
+          }
+          g = libretaBisectrizGeometria(d);
+          if (g.grados < 25 || g.grados > 150 || Math.abs(g.ur.y) > 0.3) {
+            return false;
+          }
+          return dentroDeLaLamina([
+            polar(d.V, LIBRETA_PORTAANGULOS + 8, g.ar + Math.PI),
+            polar(d.V, LIBRETA_PORTAANGULOS + 8, g.ar + g.sentido * Math.PI / 2)
+          ], 6) && cabe(libretaBisectrizConstruir(d), 6, [ANCHO, ALTO]);
+        },
+        construir: libretaBisectrizConstruir
+      };
+
+      // ---- Piezas de la libreta ----
+
+      // Lo que se queda dibujado: todo menos lo efímero (las plantillas y las
+      // herramientas).
+      function libretaQueda(e) {
+        return !e.efimero;
+      }
+
+      // Las letras de los puntos, como las del diario (`diarioLetras`), pero
+      // sin contar lo efímero, que no se queda dibujado. Los `textos` (un
+      // valor de un ángulo, el nombre de una recta) van también donde haya
+      // hueco, junto a alguna de sus anclas: [anclas, texto, paso, lejos,
+      // como], con `como.nombre` para el nombre de una recta, en cursiva, y
+      // `como.color`.
+      function libretaLetras(pasos, base, puntos, textos) {
+        var todos = base.concat([].concat.apply([], pasos)).filter(libretaQueda);
+        var letras = letrero(todos, puntos.map(function (q) {
+          return q[0];
+        }));
+        puntos.forEach(function (q) {
+          var trazo = punto(q[0], q[1], letras.letra(q[0], q[1], q[4]), q[3]);
+          if (q[2] < 0) {
+            base.push(trazo);
+          } else {
+            pasos[q[2]].push(trazo);
+          }
+        });
+        (textos || []).forEach(function (q) {
+          var como = q[4] || {};
+          var trazo = como.nombre ? letras.nombre(q[0], q[3] || 16, q[1]) : letras.medida(q[0], q[3] || 16, q[1]);
+          if (como.color) {
+            trazo.color = como.color;
+          }
+          if (q[2] < 0) {
+            base.push(trazo);
+          } else {
+            pasos[q[2]].push(trazo);
+          }
+        });
+        return { base: base, pasos: pasos, porque: null };
+      }
+
+      // Las anclas del valor de un ángulo de vértice V, del lado que va de la
+      // dirección a0 a la a1 (por el camino corto): puntos del arco de radio
+      // `radio`, por dentro del ángulo.
+      function libretaAnclasDelAngulo(V, a0, a1, radio) {
+        var abre = giro(a0, a1);
+        return [0.5, 0.3, 0.7, 0.2, 0.8].map(function (f) {
+          return polar(V, radio, a0 + abre * f);
+        });
+      }
+
+      // Que las letras no pisen lo que se queda dibujado, que todo quepa y que
+      // las plantillas estén enteras dentro de la lámina en todas sus poses.
+      function libretaCabe(c) {
+        var quieto = {
+          base: c.base.filter(libretaQueda),
+          pasos: c.pasos.map(function (paso) {
+            return paso.filter(libretaQueda);
+          }),
+          porque: c.porque ? c.porque.filter(libretaQueda) : null
+        };
+        return (
+          letrasDespejadas(quieto) &&
+          cabe(c, 6, [ANCHO, ALTO]) &&
+          todosLosTrazos(c).every(function (e) {
+            return e.tipo !== "plantilla" || e.ruta.every(function (q) {
+              return verticesPlantilla(q).every(function (p) {
+                return p.x > 6 && p.x < ANCHO - 6 && p.y > 6 && p.y < ALTO - 6;
+              });
+            });
+          })
+        );
+      }
+
+      // Las plantillas de la libreta, algo más pequeñas que las de las
+      // unidades, para que quepan junto a un triángulo.
+      var LIBRETA_PLANTILLA = 0.7;
+
+      // El lado de AB (1, el de su normal de arriba; -1, el otro) que queda
+      // lejos del punto P.
+      function libretaLadoLejos(A, B, P) {
+        var arriba = normalArriba(unitario(A, B));
+        return (P.x - A.x) * arriba.x + (P.y - A.y) * arriba.y > 0 ? -1 : 1;
+      }
+
+      // Medir con la regla el segmento AB y buscar su mitad: las dos medidas,
+      // que solo se ven en su paso, del lado `lado` de AB (1, el de su normal
+      // de arriba; o, si es un punto, el lado lejos de él), y el punto
+      // medio.
+      function libretaMitad(A, B, escala, lado) {
+        var u = unitario(A, B);
+        var nn = pt(-u.y, u.x);
+        var arriba = normalArriba(u);
+        var signo = typeof lado === "number" ? lado : libretaLadoLejos(A, B, lado);
+        var s = (nn.x * arriba.x + nn.y * arriba.y > 0 ? 1 : -1) * (signo < 0 ? -1 : 1);
+        var mm = distancia(A, B) / escala;
+        var M = entre(A, B, 0.5);
+        return {
+          M: M,
+          trazos: [
+            con(cota(A, B, conComa(mm, 1), 48 * s), { efimero: true, herramienta: "regla" }),
+            con(cota(A, M, conComa(mm / 2, 1), 22 * s), { efimero: true, herramienta: "regla" })
+          ]
+        };
+      }
+
+      // La perpendicular a la recta AB por su punto X, con la escuadra
+      // apoyada en el cartabón: el cartabón, de guía, con la hipotenusa
+      // sobre AB, y la escuadra, con un cateto sobre AB, se desliza hasta X.
+      // Sale hacia el lado `lado` (1, el de la normal de arriba de AB)
+      // `largo` píxeles, y `bajo` hacia el otro.
+      function libretaPerpendicularEn(A, B, X, lado, largo, bajo, estilo) {
+        var e = LIBRETA_PLANTILLA;
+        var u = unitario(A, B);
+        var arriba = normalArriba(u);
+        var s = lado < 0 ? -1 : 1;
+        var n = pt(arriba.x * s, arriba.y * s);
+        var hip = largoBorde("cartabon", "h", e);
+        var cateto = largoBorde("escuadra", "c1", e);
+        var desde = avanzar(X, u, cateto / 2 - hip / 2);
+        var escuadra = plantillaSobre("escuadra", "c1", X, avanzar(X, u, 10), s, e);
+        var fuera = trasladarPlantilla(escuadra, mezcla(u, 60, n, 0));
+        var fin = avanzar(X, n, largo);
+        var inicio = avanzar(X, n, -bajo);
+        return {
+          n: n,
+          fin: fin,
+          inicio: inicio,
+          trazos: [
+            plantilla([plantillaSobre("cartabon", "h", desde, avanzar(desde, u, 10), -s, e)], { aparece: true }),
+            plantilla([fuera], { aparece: true }),
+            plantilla([fuera, escuadra]),
+            seg(inicio, fin, estilo || "aux", { conPlantillas: true })
+          ]
+        };
+      }
+
+      // La mediatriz de AB como en la libreta: la mitad, midiendo, y por ella
+      // la perpendicular con la escuadra y el cartabón, que sale `largo`
+      // hacia el lado `lado` y `bajo` hacia el otro.
+      function libretaMediatriz(A, B, escala, lado, largo, bajo) {
+        var mitad = libretaMitad(A, B, escala, -lado);
+        var perpendicular = libretaPerpendicularEn(A, B, mitad.M, lado, largo, bajo);
+        return {
+          M: mitad.M,
+          n: perpendicular.n,
+          fin: perpendicular.fin,
+          inicio: perpendicular.inicio,
+          medir: mitad.trazos,
+          trazar: perpendicular.trazos
+        };
+      }
+
+      // Un ángulo hecho con el portaángulos: el portaángulos en V, con la base
+      // en la dirección `desde`; el ángulo de `grados` hacia el lado
+      // `sentido` (como en `anguloDado`), su otro lado, de largo `largo`, y
+      // su valor, con un decimal si lo tiene.
+      // El sentido que lleva de la dirección `desde` hacia `hacia` por el
+      // camino corto, como lo pide `anguloDado`.
+      function libretaSentido(desde, hacia) {
+        return giro(desde, hacia) < 0 ? 1 : -1;
+      }
+
+      // Su valor no va en el dibujo: va en `texto`, para que `libretaLetras`
+      // lo ponga donde haya hueco ([anclas, texto]; el paso lo añade quien
+      // lo usa). El recto lleva su marca y no su valor.
+      function libretaAngulo(V, desde, grados, sentido, largo, radio) {
+        var hacia = desde - (sentido < 0 ? -1 : 1) * grados * GRADO;
+        var r = radio || 30;
+        var recto90 = Math.abs(grados - 90) < 1e-6;
+        return {
+          hacia: hacia,
+          trazos: libretaPortaangulos(V, desde, sentido < 0 ? 1 : -1).concat([
+            seg(V, polar(V, largo, hacia), "aux"),
+            recto90 ? recto(V, polar(V, 10, desde), polar(V, 10, hacia)) :
+              marcaAngulo(V, polar(V, 10, desde), polar(V, 10, hacia), r, 1)
+          ]),
+          texto: recto90 ? null : [libretaAnclasDelAngulo(V, desde, hacia, r + 16), conComa(grados, 1) + "°"]
+        };
+      }
+
+      // El texto de un ángulo de `libretaAngulo`, en el paso `paso`, para
+      // `libretaLetras` (o nada, si es recto).
+      function libretaValor(angulo1, paso) {
+        return angulo1.texto ? [[angulo1.texto[0], angulo1.texto[1], paso, 12]] : [];
+      }
+
+      // ---- La perpendicular por un punto: «enraso, giro y trazo» ----
+      //
+      // La hipotenusa de la escuadra se enrasa con la recta RS, con el cuerpo
+      // del lado contrario a P, y el cartabón se apoya en uno de sus
+      // catetos. La escuadra gira un cuarto de vuelta sobre el vértice del
+      // recto, `horario` (1) o al revés (-1), hasta que el otro cateto apoya
+      // en el cartabón: su hipotenusa queda perpendicular a la recta. Se
+      // desliza por el cartabón hasta que pasa por P, y por ella se traza.
+      // El cateto que apoya es el que da el giro pedido, y la escuadra se
+      // enrasa donde el giro la deja cerca de P, a un pequeño deslizamiento.
+      function libretaEnrasoGiroGeometria(d) {
+        var e = LIBRETA_PLANTILLA;
+        var u = unitario(d.R, d.S);
+        var arriba = normalArriba(u);
+        var H = avanzar(d.R, u, (d.P.x - d.R.x) * u.x + (d.P.y - d.R.y) * u.y);
+        var ladoP = (d.P.x - H.x) * arriba.x + (d.P.y - H.y) * arriba.y > 0 ? 1 : -1;
+        var hacia = pt(arriba.x * ladoP, arriba.y * ladoP);
+        var hip = largoBorde("escuadra", "h", e);
+        var cateto = largoBorde("escuadra", "c1", e);
+        var opcion = function (desde) {
+          var enrasada = plantillaSobre("escuadra", "h", desde, avanzar(desde, u, 10), -ladoP, e);
+          var w = verticesPlantilla(enrasada);
+          return [1, 2].map(function (k) {
+            var g = unitario(w[0], w[k]);
+            var gn = pt(-g.y, g.x);
+            var otro = w[3 - k];
+            var lado = (otro.x - w[0].x) * gn.x + (otro.y - w[0].y) * gn.y > 0 ? 1 : -1;
+            var nS = pt(gn.x * lado, gn.y * lado);
+            return {
+              enrasada: enrasada,
+              V: w[0],
+              g: g,
+              nS: nS,
+              libre: otro,
+              giro: giro(Math.atan2(g.y, g.x), Math.atan2(nS.y, nS.x))
+            };
+          }).filter(function (o) {
+            return (o.giro > 0) === (d.horario >= 0);
+          })[0];
+        };
+        // Primero, centrada en H; luego, corrida para que el giro deje la
+        // hipotenusa a 26 px de P, del lado del que la acerca deslizarla
+        // hacia la recta.
+        var prueba = opcion(avanzar(H, u, -hip / 2));
+        var gu = prueba.g.x * u.x + prueba.g.y * u.y;
+        var quiero = ((H.x * u.x + H.y * u.y) - 26 * (gu > 0 ? 1 : -1));
+        var hay = prueba.libre.x * u.x + prueba.libre.y * u.y;
+        var o = opcion(avanzar(H, u, -hip / 2 + (quiero - hay)));
+        var girada = pose("escuadra", o.V, o.enrasada.ang + o.giro, o.enrasada.s, e);
+        var final = trasladarPlantilla(girada, hastaPasarPor(girada, "h", d.P, o.V, avanzar(o.V, o.g, 10)));
+        var largoGuia = 2 * cateto + 24;
+        var eGuia = largoGuia / largoBorde("cartabon", "h");
+        var desdeGuia = avanzar(o.V, o.g, -largoGuia / 2);
+        var ladoGuia = (o.nS.x * normalArriba(o.g).x + o.nS.y * normalArriba(o.g).y) > 0 ? -1 : 1;
+        return {
+          u: u,
+          H: H,
+          hacia: hacia,
+          enrasada: o.enrasada,
+          fuera: trasladarPlantilla(o.enrasada, mezcla(hacia, -40, u, 0)),
+          girada: girada,
+          final: final,
+          cartabon: plantillaSobre("cartabon", "h", desdeGuia, avanzar(desdeGuia, o.g, 10), ladoGuia, eGuia),
+          arriba: avanzar(d.P, hacia, 34),
+          abajo: avanzar(H, hacia, -26)
+        };
+      }
+
+      function libretaEnrasoGiroConstruir(d) {
+        var g = libretaEnrasoGiroGeometria(d);
+        var R = d.R;
+        var S = d.S;
+        var pasos = [
+          [
+            plantilla([g.fuera], { aparece: true }),
+            plantilla([g.fuera, g.enrasada]),
+            plantilla([g.cartabon], { aparece: true })
+          ],
+          [
+            plantilla([g.cartabon]),
+            plantilla([g.enrasada, g.girada, g.final])
+          ],
+          [
+            plantilla([g.cartabon]),
+            plantilla([g.final]),
+            seg(g.abajo, g.arriba, "sol", { conPlantillas: true }),
+            recto(g.H, avanzar(g.H, g.u, 10), d.P),
+            rotulo(mezclaEn(g.arriba, g.hacia, 4, g.u, 13), "p", { color: "sol" })
+          ]
+        ];
+        return libretaLetras(pasos, [
+          seg(R, S, "dato"),
+          rotulo(mezclaEn(S, g.u, -16, g.hacia, -16), "r", { fijo: true })
+        ], [[d.P, "P", -1, { forma: "hueco" }], [g.H, "H", 2]]);
+      }
+
+      construcciones["libreta-perpendicular-giro"] = {
+        datos: function () {
+          return { R: pt(40, 170), S: pt(560, 170), P: pt(300, 80), horario: 1 };
+        },
+        asas: function (d) {
+          return { R: d.R, S: d.S, P: d.P };
+        },
+        mover: function (d, nombre, p) {
+          return moverDato(d, nombre, p);
+        },
+        valido: function (d) {
+          var largo = distancia(d.R, d.S);
+          var g;
+          var alto;
+          if (largo < 360 || Math.abs(unitario(d.R, d.S).y) > 0.3) {
+            return false;
+          }
+          g = libretaEnrasoGiroGeometria(d);
+          alto = distancia(g.H, d.P);
+          return alto >= 50 && alto <= 170 && libretaCabe(libretaEnrasoGiroConstruir(d));
+        },
+        construir: libretaEnrasoGiroConstruir
+      };
+
+      // ---- El arco capaz como en la libreta ----
+      //
+      // Primero, el ángulo en A, del lado contrario al arco (su lado es t);
+      // después, la perpendicular a t por A; la mediatriz de AB, midiendo, la
+      // corta en el centro, O, y el arco, con el compás. Con 90°, t es la
+      // perpendicular a AB y su perpendicular, la propia recta AB: O es el
+      // punto medio, y el arco, media circunferencia.
+      function libretaArcoCapazGeometria(d) {
+        var u = polar(pt(0, 0), 1, d.fi || 0);
+        var A = d.A;
+        var B = avanzar(A, u, d.ab * d.escala);
+        var lado = d.lado < 0 ? -1 : 1;
+        var g = arcoCapazGeometria(A, B, d.ang, lado);
+        var dirT = g.t;
+        var perpendicular = dirT + Math.PI / 2;
+        return { A: A, B: B, u: u, lado: lado, g: g, dirT: dirT, perpendicular: perpendicular };
+      }
+
+      function libretaArcoCapazConstruir(d) {
+        var k = libretaArcoCapazGeometria(d);
+        var g = k.g;
+        var A = k.A;
+        var B = k.B;
+        var largoT = Math.max(70, Math.min(110, distancia(A, B) * 0.42));
+        var angulo1 = libretaAngulo(A, angulo(A, B), d.ang, -k.lado, largoT, 26);
+        var med = libretaMediatriz(A, B, d.escala, k.lado, Math.max(60, g.alturaO * k.lado + 30),
+          Math.max(40, -g.alturaO * k.lado + 30));
+        var hastaO = distancia(A, g.O) + 30;
+        var finT = polar(A, largoT, angulo1.hacia);
+        var pasos = [
+          angulo1.trazos,
+          [
+            seg(polar(A, 30, angulo(g.O, A)), polar(A, hastaO, angulo(A, g.O)), "aux"),
+            recto(A, finT, polar(A, 10, angulo(A, g.O)))
+          ],
+          med.medir.concat(med.trazar),
+          [abrir(g.O, polar(g.O, g.R, g.a0)), arco(g.O, g.R, g.a0, g.a1, "sol")]
+        ];
+        return libretaLetras(pasos, [seg(A, B, "dato")],
+          [[A, "A", -1, { forma: "hueco" }], [B, "B", -1, { forma: "hueco" }], [g.O, "O", 2]],
+          libretaValor(angulo1, 0).concat([[[0.95, 0.8, 0.65].map(function (f) {
+            return entre(A, finT, f);
+          }), "t", 0, 14, { nombre: true }]]));
+      }
+
+      construcciones["libreta-arco-capaz"] = {
+        datos: function () {
+          return { A: pt(190, 250), fi: 0, ab: 60, ang: 60, escala: 3.5, lado: 1 };
+        },
+        asas: function (d) {
+          return { A: d.A };
+        },
+        mover: function (d, nombre, p) {
+          return moverDato(d, nombre, p);
+        },
+        valido: function (d) {
+          var k;
+          if (!(d.ang >= 15 && d.ang <= 165) || !(d.ab * d.escala >= 140 && d.ab * d.escala <= 300)) {
+            return false;
+          }
+          k = libretaArcoCapazGeometria(d);
+          return Math.abs(k.u.y) < 0.2 && libretaCabe(libretaArcoCapazConstruir(d));
+        },
+        construir: libretaArcoCapazConstruir
+      };
+
+      // ---- La circunferencia por tres puntos y el circuncentro ----
+      //
+      // Las dos mediatrices, como en la libreta: midiendo la mitad y, por
+      // ella, la perpendicular con la escuadra y el cartabón. Se cortan en el
+      // centro, O, y la circunferencia pasa por los tres puntos.
+      function libretaCentroGeometria(d) {
+        var O = corteRectas(entre(d.A, d.B, 0.5), avanzar(entre(d.A, d.B, 0.5), normalArriba(unitario(d.A, d.B)), 1),
+          entre(d.B, d.C, 0.5), avanzar(entre(d.B, d.C, 0.5), normalArriba(unitario(d.B, d.C)), 1));
+        return O ? { O: O, R: distancia(O, d.A) } : null;
+      }
+
+      // La mediatriz de PQ que llega hasta O y 30 px más (con 30 px por el
+      // otro lado del segmento).
+      function libretaMediatrizHastaO(P, Q, O, escala) {
+        var u = unitario(P, Q);
+        var arriba = normalArriba(u);
+        var M = entre(P, Q, 0.5);
+        var alto = (O.x - M.x) * arriba.x + (O.y - M.y) * arriba.y;
+        var lado = alto >= 0 ? 1 : -1;
+        return libretaMediatriz(P, Q, escala, lado, Math.abs(alto) + 30, 30);
+      }
+
+      function libretaCircunferenciaConstruir(d) {
+        var c = libretaCentroGeometria(d);
+        var m1 = libretaMediatrizHastaO(d.A, d.B, c.O, d.escala);
+        var m2 = libretaMediatrizHastaO(d.B, d.C, c.O, d.escala);
+        var pasos = [
+          [seg(d.A, d.B, "aux")],
+          m1.medir.concat(m1.trazar),
+          [seg(d.B, d.C, "aux")],
+          m2.medir.concat(m2.trazar),
+          [abrir(c.O, d.A), arco(c.O, c.R, angulo(c.O, d.A), angulo(c.O, d.A) + TAU, "sol")]
+        ];
+        return libretaLetras(pasos, [],
+          [[d.A, "A", -1, { forma: "hueco" }], [d.B, "B", -1, { forma: "hueco" }], [d.C, "C", -1, { forma: "hueco" }],
+            [m1.M, "M", 1], [m2.M, "N", 3], [c.O, "O", 4]]);
+      }
+
+      function libretaCircuncentroConstruir(d) {
+        var c = libretaCentroGeometria(d);
+        var m1 = libretaMediatrizHastaO(d.A, d.B, c.O, d.escala);
+        var m2 = libretaMediatrizHastaO(d.B, d.C, c.O, d.escala);
+        var pasos = [
+          m1.medir.concat(m1.trazar.slice(0, 3), [seg(m1.M, avanzar(m1.M, m1.n, 40), "aux", { conPlantillas: true })]),
+          [seg(m1.inicio, m1.fin, "aux"), rotulo(mezclaEn(m1.fin, m1.n, 4, normalArriba(m1.n), 12), "m")],
+          m2.medir.concat(m2.trazar, [rotulo(mezclaEn(m2.fin, m2.n, 4, normalArriba(m2.n), 12), "n")]),
+          [abrir(c.O, d.A), arco(c.O, c.R, angulo(c.O, d.A), angulo(c.O, d.A) + TAU, "sol")]
+        ];
+        return libretaLetras(pasos, [seg(d.A, d.B, "dato"), seg(d.B, d.C, "dato"), seg(d.C, d.A, "dato")],
+          [[d.A, "A", -1, { forma: "hueco" }], [d.B, "B", -1, { forma: "hueco" }], [d.C, "C", -1, { forma: "hueco" }],
+            [m1.M, "M", 0], [m2.M, "N", 2], [c.O, "O", 2]]);
+      }
+
+      function libretaCentroVale(d, construir) {
+        var c = libretaCentroGeometria(d);
+        if (!c || c.R < 90 || c.R > 185 || !(d.escala > 0)) {
+          return false;
+        }
+        return [[d.A, d.B], [d.B, d.C], [d.C, d.A]].every(function (l) {
+          return distancia(l[0], l[1]) > 150;
+        }) && libretaCabe(construir(d));
+      }
+
+      construcciones["libreta-circunferencia-midiendo"] = {
+        datos: function () {
+          return { A: pt(200, 300), B: pt(270, 140), C: pt(430, 290), escala: 4 };
+        },
+        asas: function (d) {
+          return { A: d.A, B: d.B, C: d.C };
+        },
+        mover: function (d, nombre, p) {
+          return moverDato(d, nombre, p);
+        },
+        valido: function (d) {
+          return libretaCentroVale(d, libretaCircunferenciaConstruir);
+        },
+        construir: libretaCircunferenciaConstruir
+      };
+
+      construcciones["libreta-circuncentro"] = {
+        datos: function () {
+          return { A: pt(170, 290), B: pt(430, 290), C: pt(340, 110), escala: 4 };
+        },
+        asas: function (d) {
+          return { A: d.A, B: d.B, C: d.C };
+        },
+        mover: function (d, nombre, p) {
+          return moverDato(d, nombre, p);
+        },
+        valido: function (d) {
+          return libretaCentroVale(d, libretaCircuncentroConstruir);
+        },
+        construir: libretaCircuncentroConstruir
+      };
+
+      // ---- El baricentro como en la libreta ----
+      //
+      // El punto medio de AB, midiendo, y la recta hasta C; lo mismo con BC y
+      // A. Las dos medianas se cortan en el baricentro, G.
+      function libretaBaricentroConstruir(d) {
+        var ab = libretaMitad(d.A, d.B, d.escala, d.C);
+        var bc = libretaMitad(d.B, d.C, d.escala, d.A);
+        var G = corteRectas(ab.M, d.C, bc.M, d.A);
+        var pasos = [
+          ab.trazos.concat([seg(ab.M, d.C, "aux")]),
+          bc.trazos.concat([seg(bc.M, d.A, "aux")]),
+          [seg(d.C, ab.M, "sol"), seg(d.A, bc.M, "sol")]
+        ];
+        return libretaLetras(pasos, [seg(d.A, d.B, "dato"), seg(d.B, d.C, "dato"), seg(d.C, d.A, "dato")],
+          [[d.A, "A", -1, { forma: "hueco" }], [d.B, "B", -1, { forma: "hueco" }], [d.C, "C", -1, { forma: "hueco" }],
+            [ab.M, "M", 0], [bc.M, "N", 1], [G, "G", 2]]);
+      }
+
+      construcciones["libreta-baricentro"] = {
+        datos: function () {
+          return { A: pt(120, 290), B: pt(440, 260), C: pt(420, 60), escala: 4 };
+        },
+        asas: function (d) {
+          return { A: d.A, B: d.B, C: d.C };
+        },
+        mover: function (d, nombre, p) {
+          return moverDato(d, nombre, p);
+        },
+        valido: function (d) {
+          return [[d.A, d.B], [d.B, d.C], [d.C, d.A]].every(function (l) {
+            return distancia(l[0], l[1]) > 150;
+          }) && d.escala > 0 && libretaCabe(libretaBaricentroConstruir(d));
+        },
+        construir: libretaBaricentroConstruir
+      };
+
+      // ---- El incentro como en la libreta ----
+      //
+      // Las bisectrices de A y de B con el portaángulos: se mide el ángulo,
+      // la calculadora da su mitad y se traza; se cortan en el incentro, I.
+      // Desde I, las perpendiculares a los tres lados dan los puntos de
+      // tangencia, y la circunferencia, con centro en I, pasa por ellos.
+      function libretaBisectrizEn(V, P, Q, largo) {
+        var aP = angulo(V, P);
+        var theta = giro(aP, angulo(V, Q));
+        var grados = Math.round((Math.abs(theta) / GRADO) * 10) / 10;
+        var mitad = aP + theta / 2;
+        return {
+          mitad: mitad,
+          texto: [libretaAnclasDelAngulo(V, aP, aP + theta, 52), conComa(grados, 1) + "°", 0, 14],
+          trazos: libretaPortaangulos(V, aP, theta < 0 ? -1 : 1).concat([
+            marcaAngulo(V, P, Q, 30, 1),
+            seg(V, polar(V, largo, mitad), "aux")
+          ])
+        };
+      }
+
+      function libretaPie(P, A, B) {
+        var u = unitario(A, B);
+        return avanzar(A, u, (P.x - A.x) * u.x + (P.y - A.y) * u.y);
+      }
+
+      function libretaIncentroConstruir(d) {
+        var aA = angulo(d.A, d.B);
+        var tA = giro(aA, angulo(d.A, d.C));
+        var aB = angulo(d.B, d.A);
+        var tB = giro(aB, angulo(d.B, d.C));
+        var I = corteRectas(d.A, polar(d.A, 10, aA + tA / 2), d.B, polar(d.B, 10, aB + tB / 2));
+        var bA = libretaBisectrizEn(d.A, d.B, d.C, distancia(d.A, I) + 40);
+        var bB = libretaBisectrizEn(d.B, d.A, d.C, distancia(d.B, I) + 40);
+        var T1 = libretaPie(I, d.A, d.B);
+        var T2 = libretaPie(I, d.B, d.C);
+        var T3 = libretaPie(I, d.C, d.A);
+        var r = distancia(I, T1);
+        var pasos = [
+          bA.trazos.concat(bB.trazos),
+          [],
+          [
+            seg(I, T1, "aux"), recto(T1, d.B, I),
+            seg(I, T2, "aux"), recto(T2, d.C, I),
+            seg(I, T3, "aux"), recto(T3, d.A, I)
+          ],
+          [abrir(I, T1), arco(I, r, angulo(I, T1), angulo(I, T1) + TAU, "sol")]
+        ];
+        return libretaLetras(pasos, [seg(d.A, d.B, "dato"), seg(d.B, d.C, "dato"), seg(d.C, d.A, "dato")],
+          [[d.A, "A", -1, { forma: "hueco" }], [d.B, "B", -1, { forma: "hueco" }], [d.C, "C", -1, { forma: "hueco" }],
+            [I, "I", 1], [T1, "T₁", 2], [T2, "T₂", 2], [T3, "T₃", 2]], [bA.texto, bB.texto]);
+      }
+
+      construcciones["libreta-incentro"] = {
+        datos: function () {
+          return { A: pt(100, 320), B: pt(500, 320), C: pt(370, 110) };
+        },
+        asas: function (d) {
+          return { A: d.A, B: d.B, C: d.C };
+        },
+        mover: function (d, nombre, p) {
+          return moverDato(d, nombre, p);
+        },
+        valido: function (d) {
+          var lados = [[d.A, d.B], [d.B, d.C], [d.C, d.A]].every(function (l) {
+            return distancia(l[0], l[1]) > 160;
+          });
+          var c;
+          if (!lados) {
+            return false;
+          }
+          c = libretaIncentroConstruir(d);
+          return [d.A, d.B, d.C].every(function (V, i) {
+            var P = [d.B, d.A, d.A][i];
+            var Q = [d.C, d.C, d.B][i];
+            var g = Math.abs(giro(angulo(V, P), angulo(V, Q))) / GRADO;
+            return g > 25 && g < 140;
+          }) && libretaCabe(c);
+        },
+        construir: libretaIncentroConstruir
+      };
+
+      // ---- La bisectriz de dos rectas que se cortan fuera del dibujo ----
+      //
+      // Como en la libreta: una perpendicular t a s, que corta a s en M y a r
+      // en N (sin nombre en el dibujo: ahí se cruzan cuatro rectas). En M, los
+      // ángulos son rectos: sus bisectrices van a 45°, con la escuadra. En N,
+      // se mide el ángulo de r con t y la calculadora da su mitad; la otra
+      // bisectriz es perpendicular a la primera. Las cuatro se cortan dos a
+      // dos, en I y en J, y la recta IJ es la bisectriz.
+      function libretaSinVerticeGeometria(d) {
+        var V = corteRectas(d.R1, d.R2, d.S1, d.S2);
+        if (!V) {
+          return null;
+        }
+        var us = unitario(d.S1, d.S2);
+        var M = avanzar(d.S1, us, distancia(d.S1, d.S2) * d.k);
+        var arriba = normalArriba(us);
+        var haciaR = (d.R1.x - M.x) * arriba.x + (d.R1.y - M.y) * arriba.y > 0 ? arriba : pt(-arriba.x, -arriba.y);
+        var N = corteRectas(M, avanzar(M, haciaR, 1), d.R1, d.R2);
+        if (!N) {
+          return null;
+        }
+        var aMV = angulo(M, V);
+        var aMN = angulo(M, N);
+        var aNV = angulo(N, V);
+        var aNM = angulo(N, M);
+        var bM = aMN + giro(aMN, aMV) / 2;
+        var bN = aNV + giro(aNV, aNM) / 2;
+        var I = corteRectas(M, polar(M, 10, bM), N, polar(N, 10, bN));
+        var J = corteRectas(M, polar(M, 10, bM + Math.PI / 2), N, polar(N, 10, bN + Math.PI / 2));
+        return {
+          V: V, us: us, M: M, N: N, haciaR: haciaR, I: I, J: J, bM: bM, bN: bN,
+          gradosN: Math.round((Math.abs(giro(aNV, aNM)) / GRADO) * 10) / 10,
+          aNV: aNV, aNM: aNM
+        };
+      }
+
+      function libretaSinVerticeConstruir(d) {
+        var g = libretaSinVerticeGeometria(d);
+        var perpendicular = libretaPerpendicularEn(d.S1, d.S2, g.M, (g.haciaR.y < 0) === (normalArriba(g.us).y < 0) ? 1 : -1,
+          distancia(g.M, g.N) + 44, 20);
+        var aMN = angulo(g.M, g.N);
+        var largo = function (P, Q) {
+          return distancia(P, Q) + 36;
+        };
+        var lejos = function (P, a, hasta) {
+          return seg(polar(P, 30, a + Math.PI), polar(P, largo(P, hasta), a), "aux");
+        };
+        var dirIJ = unitario(g.J, g.I);
+        var pasos = [
+          perpendicular.trazos,
+          [
+            lejos(g.M, g.bM, g.I),
+            lejos(g.M, g.bM + Math.PI / 2, g.J),
+            marcaAngulo(g.M, polar(g.M, 10, aMN), polar(g.M, 10, g.bM), 26, 1)
+          ].concat(libretaPortaangulos(g.N, g.aNM, giro(g.aNM, g.aNV) < 0 ? -1 : 1), [
+            marcaAngulo(g.N, polar(g.N, 10, g.aNM), polar(g.N, 10, g.aNV), 30, 1),
+            lejos(g.N, g.bN, g.I),
+            lejos(g.N, g.bN + Math.PI / 2, g.J)
+          ]),
+          [],
+          [seg(avanzar(g.J, dirIJ, -70), avanzar(g.I, dirIJ, 160), "sol")]
+        ];
+        return libretaLetras(pasos, [
+          seg(d.R1, d.R2, "dato"),
+          seg(d.S1, d.S2, "dato"),
+          rotulo(mezclaEn(d.R2, unitario(d.R1, d.R2), -20, normalArriba(unitario(d.R1, d.R2)), 14), "r", { fijo: true }),
+          rotulo(mezclaEn(d.S2, g.us, -20, normalArriba(g.us), -16), "s", { fijo: true })
+        ], [[g.M, "", 0], [g.N, "", 0], [g.I, "I", 2], [g.J, "J", 2]], [
+          [[0.5, 0.35, 0.65].map(function (f) {
+            return entre(g.M, g.N, f);
+          }), "t", 0, 14, { nombre: true }],
+          [libretaAnclasDelAngulo(g.M, aMN, g.bM, 46), "45°", 1, 14],
+          [libretaAnclasDelAngulo(g.N, g.aNM, g.aNV, 54), conComa(g.gradosN, 1) + "°", 1, 14],
+          [[0.9, 0.7, 0.5].map(function (f) {
+            return avanzar(g.J, dirIJ, -70 * f);
+          }), "b", 3, 14, { nombre: true, color: "sol" }]
+        ]);
+      }
+
+      construcciones["libreta-bisectriz-sin-vertice"] = {
+        datos: function () {
+          return { R1: pt(24, 220), R2: pt(576, 50), S1: pt(24, 300), S2: pt(576, 300), k: 0.42 };
+        },
+        asas: function (d) {
+          return { R1: d.R1, R2: d.R2, S1: d.S1, S2: d.S2 };
+        },
+        mover: function (d, nombre, p) {
+          return moverDato(d, nombre, p);
+        },
+        valido: function (d) {
+          var g = libretaSinVerticeGeometria(d);
+          if (!g || !g.I || !g.J || dentroDeLaLamina([g.V], 0) || !(d.k > 0.2 && d.k < 0.8)) {
+            return false;
+          }
+          return dentroDeLaLamina([g.I, g.J], 30) && distancia(g.M, g.N) > 80 && libretaCabe(libretaSinVerticeConstruir(d));
+        },
+        construir: libretaSinVerticeConstruir
+      };
+
+      // ---- Dos ángulos y el lado opuesto a uno de ellos: la paralela ----
+      //
+      // La 2.ª opción de la libreta: la base AB, el ángulo α en A, un punto P
+      // de su otro lado con el ángulo γ, como en C, y por B la paralela a esa
+      // recta, que corta al lado de α en C.
+      function libretaParalelaGeometria(d) {
+        var u = polar(pt(0, 0), 1, d.fi || 0);
+        var A = d.A;
+        var B = avanzar(A, u, d.c * d.escala);
+        var aC = angulo(A, B) - d.alfa * GRADO;
+        var beta = 180 - d.alfa - d.gamma;
+        var ladoAC = (d.c * d.escala) * Math.sin(beta * GRADO) / Math.sin(d.gamma * GRADO);
+        var C = polar(A, ladoAC, aC);
+        var P = polar(A, ladoAC * d.p, aC);
+        return { u: u, A: A, B: B, C: C, P: P, aC: aC, beta: beta, ladoAC: ladoAC, dirCB: angulo(C, B) };
+      }
+
+      function libretaParalelaConstruir(d) {
+        var g = libretaParalelaGeometria(d);
+        var enA = libretaAngulo(g.A, angulo(g.A, g.B), d.alfa, libretaSentido(angulo(g.A, g.B), g.aC), g.ladoAC + 40, 30);
+        var enP = libretaAngulo(g.P, angulo(g.P, g.A), d.gamma, libretaSentido(angulo(g.P, g.A), g.dirCB),
+          distancia(g.P, corteRectas(g.P, polar(g.P, 10, g.dirCB), g.A, g.B)) + 20, 28);
+        var pasos = [
+          [seg(g.A, g.B, "aux")],
+          enA.trazos,
+          enP.trazos,
+          [
+            seg(polar(g.B, 20, g.dirCB), polar(g.C, 30, g.dirCB + Math.PI), "aux"),
+            seg(g.A, g.B, "sol"), seg(g.B, g.C, "sol"), seg(g.C, g.A, "sol")
+          ]
+        ];
+        return libretaLetras(pasos, [], [[g.A, "A", 0], [g.B, "B", 0], [g.P, "P", 2], [g.C, "C", 3]],
+          libretaValor(enA, 1).concat(libretaValor(enP, 2)));
+      }
+
+      construcciones["libreta-dos-angulos-paralela"] = {
+        datos: function () {
+          return { A: pt(110, 320), fi: 0, c: 70, alfa: 50, gamma: 70, p: 0.45, escala: 5 };
+        },
+        asas: function (d) {
+          return { A: d.A };
+        },
+        mover: function (d, nombre, p) {
+          return moverDato(d, nombre, p);
+        },
+        valido: function (d) {
+          var g = libretaParalelaGeometria(d);
+          return d.alfa >= 20 && d.gamma >= 20 && g.beta >= 20 && d.p > 0.25 && d.p < 0.75 &&
+            d.c * d.escala >= 200 && libretaCabe(libretaParalelaConstruir(d));
+        },
+        construir: libretaParalelaConstruir
+      };
+
+      // ---- El equilátero por la altura, como en la libreta ----
+      //
+      // El ángulo de 60° en A; una perpendicular a la base donde no moleste,
+      // con la altura medida, y la paralela a la base a esa altura, que corta
+      // al lado del ángulo en C; en C, otros 60° con el transportador dan el
+      // lado CB, que corta a la base en B.
+      function libretaEquilateroGeometria(d) {
+        var u = polar(pt(0, 0), 1, d.fi || 0);
+        var arriba = normalArriba(u);
+        var h = d.h * d.escala;
+        var lado = h / Math.sin(60 * GRADO);
+        var A = d.A;
+        var B = avanzar(A, u, lado);
+        var C = avanzar(entre(A, B, 0.5), arriba, h);
+        var D = avanzar(B, u, 48);
+        return { u: u, arriba: arriba, h: h, lado: lado, A: A, B: B, C: C, D: D, E: avanzar(D, arriba, h) };
+      }
+
+      function libretaEquilateroConstruir(d) {
+        var g = libretaEquilateroGeometria(d);
+        var en60 = libretaAngulo(g.A, angulo(g.A, g.B), 60, libretaSentido(angulo(g.A, g.B), angulo(g.A, g.C)), g.lado + 30, 30);
+        var perpendicular = libretaPerpendicularEn(g.A, g.D, g.D, 1, g.h + 24, 0);
+        var enC = libretaAngulo(g.C, angulo(g.C, g.A), 60, libretaSentido(angulo(g.C, g.A), angulo(g.C, g.B)), g.lado + 26, 28);
+        var pasos = [
+          [seg(avanzar(g.A, g.u, -30), avanzar(g.D, g.u, 40), "aux")].concat(en60.trazos),
+          perpendicular.trazos.concat([
+            con(cota(g.D, g.E, conComa(d.h, 1), -30), { efimero: true, herramienta: "regla" }),
+            punto(g.E, ""),
+            seg(avanzar(g.C, g.u, -40), avanzar(g.E, g.u, 20), "aux")
+          ]),
+          enC.trazos.concat([seg(g.A, g.B, "sol"), seg(g.B, g.C, "sol"), seg(g.C, g.A, "sol")])
+        ];
+        return libretaLetras(pasos, [], [[g.A, "A", 0], [g.C, "C", 1], [g.B, "B", 2]],
+          libretaValor(en60, 0).concat(libretaValor(enC, 2)));
+      }
+
+      construcciones["libreta-equilatero-altura"] = {
+        datos: function () {
+          return { A: pt(130, 300), fi: 0, h: 40, escala: 5 };
+        },
+        asas: function (d) {
+          return { A: d.A };
+        },
+        mover: function (d, nombre, p) {
+          return moverDato(d, nombre, p);
+        },
+        valido: function (d) {
+          var g = libretaEquilateroGeometria(d);
+          return g.h >= 150 && g.h <= 280 && libretaCabe(libretaEquilateroConstruir(d));
+        },
+        construir: libretaEquilateroConstruir
+      };
+
+      // ---- El cuadrado por la diagonal y el rombo por las diagonales ----
+      //
+      // Como en la libreta: la diagonal AC; su centro, midiendo; por él, la
+      // perpendicular con la escuadra y el cartabón, y sobre ella, la mitad
+      // de la otra diagonal a cada lado: D, arriba, y B, abajo. En el
+      // cuadrado, las diagonales son iguales.
+      function libretaDiagonalesGeometria(d) {
+        var u = polar(pt(0, 0), 1, d.fi || 0);
+        var arriba = normalArriba(u);
+        var A = d.A;
+        var C = avanzar(A, u, d.d * d.escala);
+        var O = entre(A, C, 0.5);
+        var mitad = (d.d2 * d.escala) / 2;
+        return { u: u, arriba: arriba, A: A, C: C, O: O, mitad: mitad,
+          D: avanzar(O, arriba, mitad), B: avanzar(O, arriba, -mitad) };
+      }
+
+      function libretaCuadradoConstruir(d) {
+        var g = libretaDiagonalesGeometria(d);
+        var medir = libretaMitad(g.A, g.C, d.escala, -1);
+        var perpendicular = libretaPerpendicularEn(g.A, g.C, g.O, 1, g.mitad + 24, g.mitad + 24);
+        var arcoD = arcoJunto(null, g.O, g.mitad, g.D, 18);
+        var arcoB = arcoJunto(arcoD.despues, g.O, g.mitad, g.B, 18);
+        var pasos = [
+          [seg(g.A, g.C, "aux")],
+          medir.trazos.concat(perpendicular.trazos, arcoD.trazos, arcoB.trazos),
+          [seg(g.A, g.B, "sol"), seg(g.B, g.C, "sol"), seg(g.C, g.D, "sol"), seg(g.D, g.A, "sol")]
+        ];
+        return libretaLetras(pasos, [], [[g.A, "A", 0], [g.C, "C", 0], [g.O, "O", 1], [g.D, "D", 1], [g.B, "B", 1]]);
+      }
+
+      function libretaRomboConstruir(d) {
+        var g = libretaDiagonalesGeometria(d);
+        var medir = libretaMitad(g.A, g.C, d.escala, -1);
+        var perpendicular = libretaPerpendicularEn(g.A, g.C, g.O, 1, g.mitad + 24, g.mitad + 24);
+        var arcoD = arcoJunto(null, g.O, g.mitad, g.D, 18);
+        var arcoB = arcoJunto(arcoD.despues, g.O, g.mitad, g.B, 18);
+        var pasos = [
+          [seg(g.A, g.C, "aux")],
+          medir.trazos.concat([punto(g.O, "")]),
+          perpendicular.trazos,
+          arcoD.trazos.concat(arcoB.trazos),
+          [seg(g.A, g.B, "sol"), seg(g.B, g.C, "sol"), seg(g.C, g.D, "sol"), seg(g.D, g.A, "sol")]
+        ];
+        return libretaLetras(pasos, [], [[g.A, "A", 0], [g.C, "C", 0], [g.O, "O", 1], [g.D, "D", 3], [g.B, "B", 3]]);
+      }
+
+      function libretaDiagonalesVale(d, construir) {
+        var g = libretaDiagonalesGeometria(d);
+        return d.d * d.escala >= 180 && d.d * d.escala <= 340 && g.mitad >= 60 && Math.abs(g.u.y) < 0.15 &&
+          libretaCabe(construir(d));
+      }
+
+      construcciones["libreta-cuadrado-diagonal"] = {
+        datos: function () {
+          return { A: pt(170, 200), fi: 0, d: 64, d2: 64, escala: 4 };
+        },
+        asas: function (d) {
+          return { A: d.A };
+        },
+        mover: function (d, nombre, p) {
+          return moverDato(d, nombre, p);
+        },
+        valido: function (d) {
+          return Math.abs(d.d - d.d2) < 1e-9 && libretaDiagonalesVale(d, libretaCuadradoConstruir);
+        },
+        construir: libretaCuadradoConstruir
+      };
+
+      construcciones["libreta-rombo-diagonales"] = {
+        datos: function () {
+          return { A: pt(190, 200), fi: 0, d: 50, d2: 80, escala: 4 };
+        },
+        asas: function (d) {
+          return { A: d.A };
+        },
+        mover: function (d, nombre, p) {
+          return moverDato(d, nombre, p);
+        },
+        valido: function (d) {
+          return libretaDiagonalesVale(d, libretaRomboConstruir);
+        },
+        construir: libretaRomboConstruir
+      };
+
+      // ---- El rombo y el romboide con paralelas ----
+      //
+      // Como en la libreta: la base AB; el ángulo α en A, con el
+      // portaángulos; con el compás, el otro lado sobre su lado, hasta D; por
+      // D, la paralela a AB, y por B, la paralela a AD: se cortan en C.
+      function libretaParalelogramoGeometria(d) {
+        var u = polar(pt(0, 0), 1, d.fi || 0);
+        var A = d.A;
+        var B = avanzar(A, u, d.a * d.escala);
+        var aD = angulo(A, B) - d.ang * GRADO;
+        var D = polar(A, d.b * d.escala, aD);
+        return { u: u, A: A, B: B, D: D, aD: aD, C: pt(B.x + D.x - A.x, B.y + D.y - A.y) };
+      }
+
+      function libretaParalelogramoConstruir(d) {
+        var g = libretaParalelogramoGeometria(d);
+        var enA = libretaAngulo(g.A, angulo(g.A, g.B), d.ang, libretaSentido(angulo(g.A, g.B), g.aD), d.b * d.escala + 40, 30);
+        var arcoD = arcoJunto(null, g.A, d.b * d.escala, g.D, 20);
+        var uAD = unitario(g.A, g.D);
+        var pasos = [
+          [seg(g.A, g.B, "aux")],
+          enA.trazos,
+          arcoD.trazos,
+          [seg(avanzar(g.D, g.u, -24), avanzar(g.C, g.u, 34), "aux")],
+          [
+            seg(avanzar(g.B, uAD, -20), avanzar(g.C, uAD, 30), "aux"),
+            seg(g.A, g.B, "sol"), seg(g.B, g.C, "sol"), seg(g.C, g.D, "sol"), seg(g.D, g.A, "sol")
+          ]
+        ];
+        return libretaLetras(pasos, [], [[g.A, "A", 0], [g.B, "B", 0], [g.D, "D", 2], [g.C, "C", 4]],
+          libretaValor(enA, 1));
+      }
+
+      construcciones["libreta-paralelogramo"] = {
+        datos: function () {
+          return { A: pt(130, 300), fi: 0, a: 60, b: 60, ang: 60, escala: 4 };
+        },
+        asas: function (d) {
+          return { A: d.A };
+        },
+        mover: function (d, nombre, p) {
+          return moverDato(d, nombre, p);
+        },
+        valido: function (d) {
+          return d.ang >= 25 && d.ang <= 155 && d.a * d.escala >= 150 && d.b * d.escala >= 120 &&
+            libretaCabe(libretaParalelogramoConstruir(d));
+        },
+        construir: libretaParalelogramoConstruir
+      };
+
+      // ---- El hexágono por el lado, como en la libreta ----
+      //
+      // La base AB; con el compás, desde A y desde B, el lado: los arcos se
+      // cortan en el centro, O; la circunferencia de centro O y radio el
+      // lado, y sobre ella, con el compás, los demás vértices.
+      function libretaHexagonoGeometria(d) {
+        var u = polar(pt(0, 0), 1, d.fi || 0);
+        var arriba = normalArriba(u);
+        var l = d.l * d.escala;
+        var A = d.A;
+        var B = avanzar(A, u, l);
+        var O = avanzar(entre(A, B, 0.5), arriba, l * Math.sqrt(3) / 2);
+        var vertices = [0, 1, 2, 3, 4, 5].map(function (k) {
+          return polar(O, l, angulo(O, A) - k * Math.PI / 3 * (giro(angulo(O, A), angulo(O, B)) < 0 ? 1 : -1));
+        });
+        return { u: u, l: l, A: A, B: B, O: O, v: vertices };
+      }
+
+      function libretaHexagonoConstruir(d) {
+        var g = libretaHexagonoGeometria(d);
+        var v = g.v;
+        var arcoA = arcoJunto(null, g.A, g.l, g.O, 22);
+        var arcoB = arcoJunto(arcoA.despues, g.B, g.l, g.O, 22);
+        var marcas = arcosConCompas(null, [
+          arquitoEn(v[1], g.l, v[2]),
+          arquitoEn(v[0], g.l, v[5]),
+          arquitoEn(v[2], g.l, v[3]),
+          arquitoEn(v[5], g.l, v[4])
+        ]);
+        var lados = [];
+        var k;
+        for (k = 0; k < 6; k += 1) {
+          lados.push(seg(v[k], v[(k + 1) % 6], "sol"));
+        }
+        var pasos = [
+          [seg(g.A, g.B, "aux")],
+          arcoA.trazos.concat(arcoB.trazos),
+          [abrir(g.O, g.A), arco(g.O, g.l, angulo(g.O, g.A), angulo(g.O, g.A) + TAU, "aux")],
+          marcas.trazos.concat(lados)
+        ];
+        return libretaLetras(pasos, [],
+          [[g.A, "A", 0], [g.B, "B", 0], [g.O, "O", 1], [v[2], "C", 3], [v[3], "D", 3], [v[4], "E", 3], [v[5], "F", 3]]);
+      }
+
+      // El arquito de radio r con centro en c que marca el punto P.
+      function arquitoEn(c, r, P) {
+        var a = angulo(c, P);
+        return arco(c, r, a - 16 / r, a + 16 / r);
+      }
+
+      construcciones["libreta-hexagono-lado"] = {
+        datos: function () {
+          return { A: pt(240, 330), fi: 0, l: 40, escala: 3 };
+        },
+        asas: function (d) {
+          return { A: d.A };
+        },
+        mover: function (d, nombre, p) {
+          return moverDato(d, nombre, p);
+        },
+        valido: function (d) {
+          var g = libretaHexagonoGeometria(d);
+          return g.l >= 90 && g.l <= 150 && libretaCabe(libretaHexagonoConstruir(d));
+        },
+        construir: libretaHexagonoConstruir
+      };
+
+      // ---- El pentágono por el método áureo, como en la libreta ----
+      //
+      // La perpendicular en B; C, en ella, con el ángulo de 45° en A (BC = AB);
+      // el punto medio O de BC, midiendo; la recta AO y la circunferencia de
+      // centro O y radio OB, que la cortan en P y en Q. El lado grande, AQ, es
+      // la diagonal: con ella, desde A y desde B, D; con el lado, desde D y
+      // desde B, F, y desde D y desde A, E. El ángulo de 45° va sin su valor:
+      // la recta AO pasa por su hueco.
+      function libretaPentagonoGeometria(d) {
+        var u = polar(pt(0, 0), 1, d.fi || 0);
+        var arriba = normalArriba(u);
+        var l = d.l * d.escala;
+        var A = d.A;
+        var B = avanzar(A, u, l);
+        var C = avanzar(B, arriba, l);
+        var O = entre(B, C, 0.5);
+        var uAO = unitario(A, O);
+        var AO = distancia(A, O);
+        var P = avanzar(A, uAO, AO - l / 2);
+        var Q = avanzar(A, uAO, AO + l / 2);
+        var diag = distancia(A, Q);
+        var D = cortesCircunferencias(A, diag, B, diag).filter(function (p) {
+          return (p.x - A.x) * arriba.x + (p.y - A.y) * arriba.y > 0;
+        })[0];
+        var F = cortesCircunferencias(D, l, B, l).filter(function (p) {
+          return (p.x - A.x) * u.x + (p.y - A.y) * u.y > l / 2;
+        })[0];
+        var E = cortesCircunferencias(D, l, A, l).filter(function (p) {
+          return (p.x - A.x) * u.x + (p.y - A.y) * u.y < l / 2;
+        })[0];
+        return { u: u, arriba: arriba, l: l, A: A, B: B, C: C, O: O, P: P, Q: Q, diag: diag, D: D, E: E, F: F };
+      }
+
+      function libretaPentagonoConstruir(d) {
+        var g = libretaPentagonoGeometria(d);
+        var perpendicular = libretaPerpendicularEn(g.A, g.B, g.B, 1, g.l + 24, 0);
+        var en45 = libretaAngulo(g.A, angulo(g.A, g.B), 45, libretaSentido(angulo(g.A, g.B), angulo(g.A, g.C)),
+          distancia(g.A, g.C) + 24, 22);
+        var medir = libretaMitad(g.B, g.C, d.escala, 1);
+        var dD = arcosConCompas(null, [arquitoEn(g.A, g.diag, g.D), arquitoEn(g.B, g.diag, g.D)]);
+        var dF = arcosConCompas(dD.despues, [arquitoEn(g.D, g.l, g.F), arquitoEn(g.B, g.l, g.F)]);
+        var dE = arcosConCompas(dF.despues, [arquitoEn(g.D, g.l, g.E), arquitoEn(g.A, g.l, g.E)]);
+        var pasos = [
+          perpendicular.trazos,
+          en45.trazos,
+          medir.trazos,
+          [
+            seg(g.A, avanzar(g.Q, unitario(g.A, g.O), 16), "aux"),
+            abrir(g.O, g.B),
+            arco(g.O, g.l / 2, angulo(g.O, g.B), angulo(g.O, g.B) + TAU, "aux")
+          ],
+          [abrir(g.A, g.Q), con(cota(g.A, g.Q, "d", -14), { efimero: true, herramienta: "regla" })],
+          dD.trazos,
+          dF.trazos,
+          dE.trazos.concat([
+            seg(g.A, g.B, "sol"), seg(g.B, g.F, "sol"), seg(g.F, g.D, "sol"), seg(g.D, g.E, "sol"), seg(g.E, g.A, "sol")
+          ])
+        ];
+        return libretaLetras(pasos, [],
+          [[g.A, "A", 0], [g.B, "B", 0], [g.C, "C", 1], [g.O, "O", 2], [g.P, "P", 3], [g.Q, "Q", 3],
+            [g.D, "D", 5], [g.F, "F", 6], [g.E, "E", 7]]);
+      }
+
+      construcciones["libreta-pentagono-aureo"] = {
+        datos: function () {
+          return { A: pt(220, 290), fi: 0, l: 34, escala: 3.6 };
+        },
+        asas: function (d) {
+          return { A: d.A };
+        },
+        mover: function (d, nombre, p) {
+          return moverDato(d, nombre, p);
+        },
+        valido: function (d) {
+          var g = libretaPentagonoGeometria(d);
+          return Boolean(g.D && g.E && g.F) && g.l >= 90 && g.l <= 150 && libretaCabe(libretaPentagonoConstruir(d));
+        },
+        construir: libretaPentagonoConstruir
+      };
+
+      // ---- La división de un segmento con Tales, midiendo con la regla ----
+      //
+      // Como en la libreta: por A, una línea auxiliar, `abre` grados por
+      // encima de AB; con la regla, sus divisiones, de `u` milímetros: n
+      // iguales o, si n es 0, a, b y c seguidas; la última marca se une con
+      // B, y por las otras van las paralelas, con la escuadra enrasada en
+      // esa recta, que se desliza por el cartabón y se para en cada marca.
+      function libretaTalesGeometria(d) {
+        var partes = [];
+        var marcas = [d.A];
+        var suma = 0;
+        var r = polar(pt(0, 0), 1, angulo(d.A, d.B) - d.abre * GRADO);
+        var ultima;
+        var hacia;
+        var k;
+        if (d.n > 0) {
+          for (k = 0; k < d.n; k += 1) {
+            partes.push(1);
+          }
+        } else {
+          partes = [d.a, d.b, d.c];
+        }
+        partes.forEach(function (parte) {
+          suma += parte;
+          marcas.push(avanzar(d.A, r, suma * d.u * d.escala));
+        });
+        ultima = marcas[marcas.length - 1];
+        hacia = unitario(ultima, d.B);
+        return {
+          u: unitario(d.A, d.B),
+          largo: distancia(d.A, d.B),
+          partes: partes,
+          r: r,
+          // La normal de la línea auxiliar que va hacia AB.
+          haciaAB: pt(-r.y, r.x),
+          marcas: marcas,
+          ultima: ultima,
+          hacia: hacia,
+          fin: avanzar(ultima, r, 34),
+          cortes: marcas.slice(1, -1).map(function (M) {
+            return corteRectas(M, avanzar(M, hacia, 1), d.A, d.B);
+          })
+        };
+      }
+
+      // Las paralelas a la recta QB por las `marcas`, hasta sus `finales`,
+      // como en `paralelaConPlantillas`, pero a la escala de la libreta y con
+      // una parada en cada marca: la escuadra, con la hipotenusa en QB y el
+      // cuerpo del lado de las marcas, se desliza sin girar por su cateto de
+      // atrás, apoyado en el cartabón, y cuando se ha acercado h a una marca
+      // se ha corrido también h a lo largo de la recta. Su sitio en QB es el
+      // que deja la hipotenusa más holgada sobre todas las paralelas
+      // (`holgura`, negativa si alguna se sale), y el cartabón va centrado
+      // en el recorrido del cateto, que descansa en él `apoyo` píxeles al
+      // empezar y al acabar.
+      function libretaParalelasEnrasando(Q, B, marcas, finales) {
+        var e = LIBRETA_PLANTILLA;
+        var hip = largoBorde("escuadra", "h", e);
+        var cateto = largoBorde("escuadra", "c1", e);
+        var guia = largoBorde("cartabon", "h", e);
+        var mejor = null;
+        var u;
+        var n;
+        var lado;
+        var p0;
+        var escuadra0;
+        var w;
+        var recorrido;
+        var t0;
+        var desde;
+        var antes;
+        var trazos;
+        var orden;
+        var solape = function (s) {
+          return Math.min(s + cateto, t0 + guia) - Math.max(s, t0);
+        };
+        [[B, Q], [Q, B]].forEach(function (par) {
+          var O = par[0];
+          var uu = unitario(par[0], par[1]);
+          var nn = pt(-uu.y, uu.x);
+          var a = -Infinity;
+          var b = Infinity;
+          var hs;
+          if ((marcas[0].x - O.x) * nn.x + (marcas[0].y - O.y) * nn.y < 0) {
+            nn = pt(-nn.x, -nn.y);
+          }
+          hs = marcas.map(function (M) {
+            return (M.x - O.x) * nn.x + (M.y - O.y) * nn.y;
+          });
+          marcas.forEach(function (M, i) {
+            var s1 = (M.x - O.x) * uu.x + (M.y - O.y) * uu.y;
+            var s2 = (finales[i].x - O.x) * uu.x + (finales[i].y - O.y) * uu.y;
+            a = Math.max(a, Math.max(s1, s2) - hip / 2 - hs[i]);
+            b = Math.min(b, Math.min(s1, s2) + hip / 2 - hs[i]);
+          });
+          if (!mejor || b - a > mejor.holgura) {
+            mejor = { O: O, u: uu, n: nn, hs: hs, holgura: b - a, centro: (a + b) / 2 };
+          }
+        });
+        u = mejor.u;
+        n = mejor.n;
+        lado = n.x * normalArriba(u).x + n.y * normalArriba(u).y > 0 ? 1 : -1;
+        p0 = avanzar(avanzar(mejor.O, u, mejor.centro), u, -hip / 2);
+        escuadra0 = plantillaSobre("escuadra", "h", p0, avanzar(p0, u, 10), lado, e);
+        w = pt((u.x + n.x) / Math.SQRT2, (u.y + n.y) / Math.SQRT2);
+        recorrido = Math.max.apply(null, mejor.hs) * Math.SQRT2;
+        t0 = (recorrido + cateto - guia) / 2;
+        desde = avanzar(p0, w, t0);
+        // La escuadra aparece del lado contrario a las marcas, sube hasta QB
+        // y se enrasa; luego llega el cartabón, de guía.
+        trazos = [
+          plantilla([trasladarPlantilla(escuadra0, mezcla(n, -40, u, 0))], { aparece: true }),
+          plantilla([trasladarPlantilla(escuadra0, mezcla(n, -40, u, 0)), escuadra0]),
+          plantilla([plantillaSobre("cartabon", "h", desde, avanzar(desde, w, 10), lado, e)], { aparece: true })
+        ];
+        antes = escuadra0;
+        orden = marcas.map(function (M, i) {
+          return i;
+        }).sort(function (i, j) {
+          return mejor.hs[i] - mejor.hs[j];
+        });
+        orden.forEach(function (i) {
+          var parada = trasladarPlantilla(escuadra0, mezcla(u, mejor.hs[i], n, mejor.hs[i]));
+          trazos.push(plantilla([antes, parada]));
+          trazos.push(seg(marcas[i], finales[i], "aux", { conPlantillas: true }));
+          antes = parada;
+        });
+        return {
+          holgura: mejor.holgura,
+          apoyo: Math.min(solape(0), solape(recorrido)),
+          trazos: trazos
+        };
+      }
+
+      function libretaTalesEnrase(d, g) {
+        return libretaParalelasEnrasando(g.ultima, d.B, g.marcas.slice(1, -1), g.cortes.map(function (C) {
+          return avanzar(C, g.hacia, 8);
+        }));
+      }
+
+      function libretaTalesConstruir(d) {
+        var g = libretaTalesGeometria(d);
+        var enrase = libretaTalesEnrase(d, g);
+        var medida = function (p, q) {
+          return con(cota(p, q, conComa(distancia(p, q) / d.escala, 1), 36, "sol"), { recta: true });
+        };
+        var conRegla = function (p, q, mm, sep) {
+          return con(cota(p, q, conComa(mm, 1), sep), { efimero: true, herramienta: "regla" });
+        };
+        // A y B, a los lados, como en `talesBase`: debajo van las cotas.
+        var base = [
+          seg(d.A, d.B, "dato"),
+          punto(d.A, "A", mezcla(g.u, -19, normalArriba(g.u), 3), { forma: "hueco" }),
+          punto(d.B, "B", mezcla(g.u, 19, normalArriba(g.u), 3), { forma: "hueco" })
+        ];
+        var puntos = [];
+        var medir;
+        var textos;
+        var resultado;
+        var divisiones = [];
+        if (d.n > 0) {
+          // La medida de una división, mientras se mide, encima de la línea.
+          // Se queda el número de la última marca, que es la que se une con
+          // B (debajo, donde lo pone la libreta, van las paralelas).
+          medir = [conRegla(d.A, g.marcas[1], d.u, -16)];
+          textos = [[[g.ultima], String(d.n), 1, 14]];
+          resultado = [medida(d.A, g.cortes[0])];
+        } else {
+          // Las tres medidas seguidas, y en cada tramo, su número, que queda
+          // entre la línea y las medidas.
+          medir = g.partes.map(function (parte, i) {
+            return conRegla(g.marcas[i], g.marcas[i + 1], parte * d.u, -34);
+          });
+          textos = g.partes.map(function (parte, i) {
+            return [[avanzar(entre(g.marcas[i], g.marcas[i + 1], 0.5), g.haciaAB, -6)], String(parte), 1, 12];
+          });
+          resultado = [d.A].concat(g.cortes).map(function (p, i, lista) {
+            return medida(p, i + 1 < lista.length ? lista[i + 1] : d.B);
+          });
+        }
+        if (g.cortes.length === 2) {
+          puntos.push([g.cortes[0], "P", 3, { estilo: "sol" }], [g.cortes[1], "Q", 3, { estilo: "sol" }]);
+        } else {
+          divisiones = g.cortes.map(function (p) {
+            return punto(p, "", null, { estilo: "sol" });
+          });
+        }
+        return libretaLetras([
+          [seg(d.A, g.fin, "aux")],
+          g.marcas.slice(1).map(function (M) {
+            return seg(avanzar(M, g.haciaAB, -6), avanzar(M, g.haciaAB, 6), "aux");
+          }).concat(medir),
+          [seg(g.ultima, d.B, "aux")],
+          enrase.trazos.concat(divisiones, resultado)
+        ], base, puntos, textos);
+      }
+
+      construcciones["libreta-partes-con-regla"] = {
+        datos: function () {
+          return { A: pt(200, 260), B: pt(400, 260), n: 7, a: 0, b: 0, c: 0, u: 5, abre: 27, escala: 4 };
+        },
+        asas: function (d) {
+          return { A: d.A, B: d.B };
+        },
+        mover: function (d, nombre, p) {
+          return moverDato(d, nombre, p);
+        },
+        valido: function (d) {
+          var g;
+          var enrase;
+          var partes = d.n > 0 ?
+            d.n >= 2 && d.n <= 10 && Math.round(d.n) === d.n :
+            [d.a, d.b, d.c].every(function (k) {
+              return k >= 1 && Math.round(k) === k;
+            });
+          if (!partes || !(d.u > 0) || !(d.escala > 0) || !(d.abre >= 15 && d.abre <= 50)) {
+            return false;
+          }
+          g = libretaTalesGeometria(d);
+          // AB, poco inclinado, como en `talesVale`.
+          if (g.largo < 120 || g.largo > 360 || Math.abs(g.u.y) > 0.3 || g.u.x <= 0) {
+            return false;
+          }
+          // Los cortes, dentro de AB y a 12 o más de sus extremos y entre sí.
+          if (![d.A].concat(g.cortes, [d.B]).every(function (p, i, lista) {
+            return p && (i === 0 || distancia(lista[i - 1], p) > 12);
+          })) {
+            return false;
+          }
+          // Que la hipotenusa tape cada paralela en su parada y que el cateto
+          // descanse en el cartabón, al empezar y al acabar, lo que pide
+          // `paralela-con-plantillas`: 100 de sus 170.
+          enrase = libretaTalesEnrase(d, g);
+          return enrase.holgura >= 0 &&
+            enrase.apoyo >= (100 / 170) * largoBorde("escuadra", "c1", LIBRETA_PLANTILLA) &&
+            libretaCabe(libretaTalesConstruir(d));
+        },
+        construir: libretaTalesConstruir
+      };
+
       var figuras = {};
 
       // Los elementos del dibujo geométrico y cómo se nombran.
@@ -35875,6 +37544,59 @@ Bachillerato</p>
       };
     })(typeof window !== "undefined" ? window : this);
     // FIN_TRAZADOS_DT
+  </script>
+
+  <script>
+    // Libreta a limpio (25 de noviembre de 2026; regla 16 de AGENTS.md):
+    // cada trazado con carga="al-desplegar", con el método que lleva justo
+    // encima, va dentro de un desplegable cerrado con su botón «Paso a paso».
+    // El trazado se monta la primera vez que se abre.
+    (function () {
+      var trazados = document.querySelectorAll(
+        '#contenido-unidad .interactivo[data-carga="al-desplegar"]'
+      );
+      Array.prototype.forEach.call(trazados, function (trazado, lugar) {
+        var metodo = trazado.previousElementSibling;
+        if (!metodo || !metodo.classList.contains("metodo")) {
+          metodo = null;
+        }
+        var caja = document.createElement("div");
+        caja.className = "paso-a-paso";
+        var boton = document.createElement("button");
+        boton.type = "button";
+        boton.className = "boton-paso-a-paso";
+        boton.setAttribute("aria-expanded", "false");
+        var icono = document.createElement("span");
+        icono.className = "icono-paso-a-paso";
+        icono.setAttribute("aria-hidden", "true");
+        var rotulo = document.createElement("span");
+        rotulo.textContent = "Paso a paso";
+        var titulo = document.createElement("span");
+        titulo.className = "titulo-paso-a-paso";
+        titulo.textContent = trazado.getAttribute("data-titulo") || "la construcción";
+        boton.append(icono, rotulo, titulo);
+        var panel = document.createElement("div");
+        panel.className = "panel-paso-a-paso";
+        panel.id = "paso-a-paso-" + (lugar + 1);
+        panel.hidden = true;
+        boton.setAttribute("aria-controls", panel.id);
+        (metodo || trazado).before(caja);
+        caja.append(boton, panel);
+        if (metodo) {
+          panel.append(metodo);
+        }
+        panel.append(trazado);
+        boton.addEventListener("click", function () {
+          var abrir = panel.hidden;
+          panel.hidden = !abrir;
+          boton.setAttribute("aria-expanded", abrir ? "true" : "false");
+          caja.classList.toggle("abierto", abrir);
+          if (abrir && window.montarInteractivosAlDesplegar) {
+            window.montarInteractivosAlDesplegar(panel);
+          }
+        });
+      });
+    })();
   </script>
 
   <script type="text/babel" data-presets="env,react">
@@ -43933,11 +45655,26 @@ Bachillerato</p>
           .forEach((respaldo) => montar(respaldo, true));
       };
 
+      // Los de la libreta a limpio (`carga="al-desplegar"`): los monta su
+      // desplegable al abrirse, y aquí, los que ya estuvieran abiertos antes
+      // de que llegara este guion.
+      window.montarInteractivosAlDesplegar = (raiz) => {
+        raiz
+          .querySelectorAll('.interactivo[data-carga="al-desplegar"]')
+          .forEach((respaldo) => montar(respaldo, true));
+      };
+      document
+        .querySelectorAll(".panel-paso-a-paso:not([hidden])")
+        .forEach((panel) => window.montarInteractivosAlDesplegar(panel));
+
       // Los de los ejercicios, solo las copias que un lápiz se haya llevado
       // antes de que este guion llegara aquí (Babel tarda en una tableta).
       document
         .querySelectorAll("#contenido-unidad .interactivo")
         .forEach((respaldo) => {
+          if (respaldo.dataset.carga === "al-desplegar") {
+            return;
+          }
           if (respaldo.dataset.carga !== "al-abrir" || respaldo.closest(".sol-pasos")) {
             montar(respaldo);
           }
