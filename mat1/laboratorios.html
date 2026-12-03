@@ -1269,7 +1269,8 @@
       }
     }
 
-    .fichas-interactivo button[aria-pressed="true"] {
+    .fichas-interactivo button[aria-pressed="true"],
+    .opciones-interactivo button[aria-pressed="true"] {
       color: #ffffff;
       border-color: var(--acento);
       background: var(--acento);
@@ -1370,6 +1371,15 @@
       color: #ffffff;
     }
 
+    html.modo-clase .plegado-controles .conmutador-escala {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    html.modo-clase .plegado-controles .conmutador-escala button {
+      padding-inline: 0.45rem;
+      font-size: 0.8rem;
+    }
+
     .fila-zoom {
       display: flex;
       align-items: center;
@@ -1451,6 +1461,10 @@
     .paso-interactivo .kicker-conjunto {
       display: block;
       margin-bottom: 0.35rem;
+    }
+
+    .paso-interactivo select {
+      font: inherit;
     }
 
     .pistas-decimal {
@@ -3638,7 +3652,7 @@
       margin: 0.5rem 0;
     }
 
-    .cazarraices-factores span {
+    .cazarraices-factores > span {
       padding: 0.28rem 0.6rem;
       border: 1px solid #16a34a;
       border-radius: 0.45rem;
@@ -13600,6 +13614,7 @@ teoría que lo acompaña.</p>
           return dec(Math.pow(A.v, X.v));
         }
 
+        const decimalJusto = (q) => Math.abs(q.v - Number(numTeX(q.v).replace("{,}", "."))) < 1e-9;
         function numTeX(v) {
           const s = Math.abs(v) < 0.01 && v !== 0 ? Number(v.toPrecision(2)).toString() : Number(v.toFixed(3)).toString();
           return s.replace(".", "{,}");
@@ -13625,7 +13640,10 @@ teoría que lo acompaña.</p>
 
         function lecturas(P) {
           const A = P.a, X = P.x, Y = P.y;
-          const aprox = A.tipo === "dec" || X.tipo === "dec" || Y.tipo === "dec";
+          const escrito = (q) => (q.tipo === "dec" ? Number(numTeX(q.v).replace("{,}", ".")) : q.v);
+          const aprox =
+            (A.tipo === "dec" || X.tipo === "dec" || Y.tipo === "dec") &&
+            Math.abs(Math.pow(escrito(A), escrito(X)) - escrito(Y)) > 1e-9 * Math.max(1, Math.abs(escrito(Y)));
           const eq = aprox ? "\\approx " : "=";
           const inl = (c, n) => kx(col(c, tex(n, "res")));
           const base1 = Math.abs(A.v - 1) < 1e-9;
@@ -13662,7 +13680,7 @@ teoría que lo acompaña.</p>
           else log.f = "\\log_{" + col("a", tex(A, "sub")) + "}" + col("y", tex(Y, "res")) + eq + col("x", tex(X, "res"));
 
           const coords = kx(col("a", "a=" + tex(A, "res"))) + " · " + kx(col("x", "x=" + tex(X, "res"))) + " · " +
-            kx(col("y", "y" + (Y.tipo === "dec" ? "\\approx " : "=") + tex(Y, "res")));
+            kx(col("y", "y" + (Y.tipo === "dec" && !decimalJusto(Y) ? "\\approx " : "=") + tex(Y, "res")));
           return { pot, raiz: raizL, log, coords };
         }
 
@@ -14295,13 +14313,18 @@ void main() {
           const sP = estado.P && estado.Pv.alfa > 0.5 ? proyectar(posP()) : null;
           if (sP) puestos.push({ x: sP[0], y: sP[1], w: 30, h: 30 });
           const choca = (r) => puestos.some((o) => Math.abs(r.x - o.x) * 2 < r.w + o.w + 6 && Math.abs(r.y - o.y) * 2 < r.h + o.h + 2);
+          const adentro = (r) => {
+            if (r.x < -r.w / 2 || r.x > tam.W + r.w / 2 || r.y < -r.h / 2 || r.y > tam.H + r.h / 2) return r;
+            const mx = r.w / 2 + 2, my = r.h / 2 + 2;
+            return { x: clamp(r.x, mx, Math.max(mx, tam.W - mx)), y: clamp(r.y, my, Math.max(my, tam.H - my)), w: r.w, h: r.h };
+          };
           for (const v of visibles) {
-            const r = { x: v.x, y: v.y, w: v.e.w, h: v.e.h };
+            const r = v.e.movil ? adentro({ x: v.x, y: v.y, w: v.e.w, h: v.e.h }) : { x: v.x, y: v.y, w: v.e.w, h: v.e.h };
             let al = v.al;
             if (v.e.movil && choca(r)) {
-              const pruebas = [[0, -r.h - 4], [0, r.h + 4], [r.w * 0.6 + 8, 0], [-r.w * 0.6 - 8, 0], [0, -2 * r.h - 8], [0, 2 * r.h + 8]];
-              const hueco = pruebas.find(([dx, dy]) => !choca({ x: r.x + dx, y: r.y + dy, w: r.w, h: r.h }));
-              if (hueco) { r.x += hueco[0]; r.y += hueco[1]; } else al *= 0.35;
+              const pruebas = [[0, -r.h - 4], [0, r.h + 4], [r.w * 0.6 + 8, 0], [-r.w * 0.6 - 8, 0], [0, -2 * r.h - 8], [0, 2 * r.h + 8], [0, -3 * r.h - 12], [0, 3 * r.h + 12]];
+              const hueco = pruebas.map(([dx, dy]) => adentro({ x: r.x + dx, y: r.y + dy, w: r.w, h: r.h })).find((q) => !choca(q));
+              if (hueco) { r.x = hueco.x; r.y = hueco.y; } else al *= 0.35;
             }
             puestos.push(r);
             v.e.el.style.transform = "translate(" + r.x.toFixed(1) + "px," + r.y.toFixed(1) + "px) translate(-50%,-50%)";
@@ -14337,9 +14360,9 @@ void main() {
         for (let x = -3; x <= 3; x++) etiqueta(menos(x), "c-x", () => [x, 0, 3.42], () => alfaGlobal() * escorzo.x);
         for (let a = 0; a <= 4; a++) etiqueta(String(a), "c-a", () => [-3.42, 0, (a - 2) * SZ], () => alfaGlobal() * escorzo.a);
         for (const y of [1, 2, 4, 8]) etiqueta(String(y), "c-y", () => [3.32, y * SY, 3.32], () => alfaGlobal() * escorzo.y);
-        etiqueta("exponente <i>x</i>", "titulo-eje c-x", () => [0, 0, 3.95], () => alfaGlobal() * escorzo.x);
-        etiqueta("base <i>a</i>", "titulo-eje c-a", () => [-3.98, 0, 0], () => alfaGlobal() * escorzo.a);
-        etiqueta("altura " + kx("y=a^x"), "titulo-eje c-y", () => [3, TOPE + 0.55, 3], () => alfaGlobal() * escorzo.y);
+        etiqueta("exponente <i>x</i>", "titulo-eje c-x", () => [0, 0, 3.95], () => alfaGlobal() * escorzo.x, 0, 0, { movil: true, prio: 1 });
+        etiqueta("base <i>a</i>", "titulo-eje c-a", () => [-3.98, 0, 0], () => alfaGlobal() * escorzo.a, 0, 0, { movil: true, prio: 1 });
+        etiqueta("altura " + kx("y=a^x"), "titulo-eje c-y", () => [3, TOPE + 0.55, 3], () => alfaGlobal() * escorzo.y, 0, 0, { movil: true, prio: 1 });
 
         function alfaLoc(tipo, f) { return () => { const e = ejesActivos(); return e && e.tipo === tipo ? e.alfa * f() : 0; }; }
         const valLoc = () => { const e = ejesActivos(); return e ? e.valor : 0; };
@@ -14844,14 +14867,14 @@ void main() {
           if (c.tipo === 1) Xs = [c.num];
           else if (movil === "a" && P) Xs = [P.x];
           else Xs = ex ? porCercania(X_EXACTOS, xv) : [dec(clamp(xv, XMIN, XMAX))];
-          if (movil === "ambos") { As = As.slice(0, 5); Xs = Xs.slice(0, 5); }
+          if (movil === "ambos" && c.tipo === 0) { As = As.slice(0, 5); Xs = Xs.slice(0, 5); }
           const cand = [];
           for (const A of As) for (const X of Xs) cand.push([A, X, Math.abs(A.v - av) / 0.6 + Math.abs(X.v - xv)]);
           cand.sort((p, r) => p[2] - r[2]);
           for (const [A, X] of cand) { const Y = potencia(A, X); if (Y.v <= YMAX + 1e-9) return { a: A, x: X, y: Y }; }
           if (!ex) {
             const A = As[0], X = Xs[0];
-            if (movil !== "a" && Math.abs(Math.log(A.v)) > 1e-9) {
+            if (c.tipo !== 1 && movil !== "a" && Math.abs(Math.log(A.v)) > 1e-9) {
               const lim = Math.log(YMAX) / Math.log(A.v);
               const xv2 = A.v > 1 ? Math.min(X.v, lim) : Math.max(X.v, lim);
               return { a: A, x: dec(xv2), y: dec(Math.pow(A.v, xv2)) };
@@ -14887,7 +14910,7 @@ void main() {
           ui.coords.innerHTML = L.coords;
           etHaz.a.poner(kx(col("a", "a=" + tex(P.a, "res"))));
           etHaz.x.poner(kx(col("x", "x=" + tex(P.x, "res"))));
-          etHaz.y.poner(kx(col("y", "y" + (P.y.tipo === "dec" ? "\\approx " : "=") + tex(P.y, "res"))));
+          etHaz.y.poner(kx(col("y", "y" + (P.y.tipo === "dec" && !decimalJusto(P.y) ? "\\approx " : "=") + tex(P.y, "res"))));
         }
         function fijarP(P, { dur = 450, oculto = false } = {}) {
           estado.P = P;
@@ -14979,7 +15002,7 @@ void main() {
           if (ex) { ui.iA.value = indiceDe(listaA(), P.a); ui.iX.value = indiceDe(listaX(), P.x); }
           else { ui.iA.value = P.a.v; ui.iX.value = P.x.v; }
           ui.rA.innerHTML = kx(col("a", "a=" + tex(P.a, "res")));
-          ui.rX.innerHTML = kx(col("x", "x" + (P.x.tipo === "dec" ? "\\approx " : "=") + tex(P.x, "res")));
+          ui.rX.innerHTML = kx(col("x", "x" + (P.x.tipo === "dec" && !decimalJusto(P.x) ? "\\approx " : "=") + tex(P.x, "res")));
         }
         async function elegirCorte(tipo) {
           const P = estado.P;
@@ -15958,11 +15981,12 @@ void main() {
           "</div>" +
           "</div>" +
           '<p class="tp-pie">Arrastra un dibujo para girar los tres a la vez y toca una ecuación para ver su plano. ' +
-          "Los dos primeros planos son los mismos en los tres sistemas: solo cambia el tercero, el verde. " +
+          "Al empezar, los dos primeros planos son los mismos en los tres sistemas y solo cambia el tercero, el verde. " +
           "Si corta a la recta en la que se cortan los otros dos, los tres comparten un punto; si contiene esa recta, " +
           "la comparten entera; si es paralelo a ella, no comparten ninguno. La última fila al escalonar dice lo mismo: " +
           "−5z = −15 da una sola z; 0 = 0 se cumple siempre, y 0 = 6, nunca. Con «Otra posición» se ven las " +
-          "demás formas de cada tipo: cambia el dibujo, no lo que comparten los tres planos.</p>" +
+          "demás formas de cada tipo: cambian los planos y el dibujo, pero no el tipo de sistema; en el " +
+          "indeterminado, lo que comparten puede ser una recta o un plano entero.</p>" +
           "</div>";
 
         const columnas = raiz.querySelector(".tp-columnas");
@@ -16001,7 +16025,7 @@ void main() {
           const izq = texEcuacion(f).split("=")[0];
           caja.classList.toggle("tp-en-los-tres", ok);
           caja.innerHTML = '<span class="tp-etq">En el punto blanco</span>' +
-            "<span>" + tex(izq + "=" + (ok ? numero(f[3]) : numero(v) + "\\neq " + numero(f[3]))) + "</span>" +
+            "<span>" + tex(izq + (ok || Math.abs(v - Math.round(v * 10) / 10) < 1e-6 ? "=" : "\\approx") + (ok ? numero(f[3]) : numero(v) + "\\neq " + numero(f[3]))) + "</span>" +
             '<span class="tp-veredicto">' + (ok ? "✓ Está en los tres planos" : "✗ No está en el plano verde") + "</span>";
         }
         function mueve(u) {
@@ -22072,6 +22096,13 @@ void main() {
       const CUENTA_SOLUCIONES = ["Ninguna solución", "Una solución", "Dos soluciones", "Tres soluciones", "Cuatro soluciones", "Cinco soluciones", "Seis soluciones"];
 
       function OndaRectaInteractivo({ configuracion, alPreparar }) {
+        const texDecimal = (v, cifras) => {
+          let texto = (Math.abs(v) < 0.0005 ? 0 : v).toFixed(cifras);
+          while (texto.indexOf(".") >= 0 && (texto.endsWith("0") || texto.endsWith("."))) {
+            texto = texto.slice(0, -1);
+          }
+          return texto.replace(".", "{,}");
+        };
         const miembros = configuracion.modo === "miembros";
         const [razon, setRazon] = React.useState(["sen", "cos"].includes(configuracion.razon) ? configuracion.razon : "cos");
         const [valor, setValor] = React.useState(Number.isFinite(Number(configuracion.valor)) ? Number(configuracion.valor) : Math.sqrt(3) / 2);
@@ -22093,7 +22124,7 @@ void main() {
         }
 
         const rad = (g) => (g * Math.PI) / 180;
-        const redondea = (g) => (Math.abs(g - Math.round(g)) < 0.01 ? Math.round(g) : Math.round(g * 100) / 100);
+        const redondea = (g) => Math.round(g * 100) / 100;
         const textoGrado = (g) => String(redondea(g)).replace(".", "{,}") + "^\\circ";
         const rotuloGrado = (g) => String(redondea(g)).replace(".", ",") + "°";
         const argumentoTex = (m) => (m === 1 ? "x" : m === 0.5 ? "\\frac{x}{2}" : m + "x");
@@ -22127,10 +22158,17 @@ void main() {
             {[180, 360, 540, 720].map((g) => (
               <g key={g}>
                 <line x1={X(g)} y1={cy - 5} x2={X(g)} y2={cy + 5} stroke="var(--texto-suave)" strokeWidth="1.2" />
-                <text x={X(g)} y={cy + (estrecha ? 23 : 20)} fontSize={letraEje} textAnchor="middle" fill="var(--texto-suave)" stroke="#ffffff" strokeWidth="3" paintOrder="stroke">
-                  {g}°
-                </text>
               </g>
+            ))}
+          </g>
+        );
+
+        const numerosEje = (
+          <g>
+            {[180, 360, 540, 720].map((g) => (
+              <text key={g} x={X(g)} y={cy + (estrecha ? 23 : 20)} fontSize={letraEje} textAnchor="middle" fill="var(--texto-suave)" stroke="#ffffff" strokeWidth="3" paintOrder="stroke">
+                {g}°
+              </text>
             ))}
           </g>
         );
@@ -22225,6 +22263,7 @@ void main() {
                       <path d={onda(curva.fn)} fill="none" stroke={curva.color} strokeWidth="2.6" strokeDasharray={curva.trazos ? "8 6" : undefined} />
                     </g>
                   ))}
+                  {numerosEje}
                   {[["bueno", "solución"]].concat(paso ? [["malo", dividir ? "se pierde" : "no vale"]] : []).map(([tipo, texto], i) => {
                     const y = estrecha ? 22 + 28 * i : 84 + 32 * curvas.length + 32 * i;
                     const x = estrecha ? 314 : 30;
@@ -22248,7 +22287,7 @@ void main() {
                     <circle key={"b" + g} cx={X(g)} cy={Y(altura(g))} r="6" fill="#047857" opacity={g < 360 ? 1 : 0.45} />
                   ))}
                   {buenos.map((g, i) => (
-                    <text key={"tb" + g} x={X(g) + (g === 0 ? 8 : 0)} y={Y(altura(g)) + (i % 2 ? 26 : -13)} fontSize={letra} fontWeight="700" textAnchor="middle" fill="#047857" stroke="#ffffff" strokeWidth="4" paintOrder="stroke">
+                    <text key={"tb" + g} x={X(g) + (g === 0 ? 8 : 0)} y={Y(altura(g)) + (i % 2 || altura(g) < -0.3 ? 26 : -13)} fontSize={letra} fontWeight="700" textAnchor="middle" fill="#047857" stroke="#ffffff" strokeWidth="4" paintOrder="stroke">
                       {g}°
                     </text>
                   ))}
@@ -22270,7 +22309,7 @@ void main() {
                 {dividir && !paso && (
                   <div>
                     <strong>Cuatro soluciones en cada vuelta</strong>
-                    <FormulaViva tex={enunciadoTex + "\\iff\\cos x\\left(2\\operatorname{sen}x-1\\right)=0"} />
+                    <FormulaViva tex={"\\begin{aligned}&" + enunciadoTex + "\\\\[4pt]\\iff{}&\\cos x\\left(2\\operatorname{sen}x-1\\right)=0\\end{aligned}"} />
                     <p>
                       Las curvas se cortan en 30°, 90°, 150° y 270°: <MatematicaEnLinea tex="\cos x=0" /> da 90° y 270°, y{" "}
                       <MatematicaEnLinea tex="\operatorname{sen}x=\frac12" /> da 30° y 150°.
@@ -22290,7 +22329,7 @@ void main() {
                 {!dividir && !paso && (
                   <div>
                     <strong>Dos soluciones en cada vuelta</strong>
-                    <FormulaViva tex={enunciadoTex + "\\iff\\cos x=1-\\sqrt3\\operatorname{sen}x"} />
+                    <FormulaViva tex={"\\begin{aligned}&" + enunciadoTex + "\\\\[4pt]\\iff{}&\\cos x=1-\\sqrt3\\operatorname{sen}x\\end{aligned}"} />
                     <p>Las curvas de los dos miembros se cortan en 0° y en 120°.</p>
                   </div>
                 )}
@@ -22321,29 +22360,27 @@ void main() {
           const a = (Math.acos(Math.max(-1, Math.min(1, k))) * 180) / Math.PI;
           base = [a, (360 - a) % 360];
         }
-        base = Array.from(new Set(base.map(redondea))).sort((p, q) => p - q);
+        base = base.sort((p, q) => p - q).filter((g, i, t) => i === 0 || g - t[i - 1] > 1e-6);
+        const juntas = base.length === 2 && Math.abs(base[1] - base[0] - 180) < 1e-6;
+        const saltoGeneral = (juntas ? 180 : 360) / multiplo;
+        const primeros = (juntas ? [base[0]] : base).map((angulo) => redondea(angulo / multiplo));
         const todas = [];
-        base.forEach((angulo) => {
-          for (let j = -1; j <= 6; j++) {
-            const x = (angulo + 360 * j) / multiplo;
-            if (x > -1e-9 && x < 720 - 1e-9) {
-              todas.push(redondea(x));
-            }
+        primeros.forEach((primero) => {
+          for (let x = primero; x < 720 - 1e-9; x += saltoGeneral) {
+            todas.push(redondea(x));
           }
         });
         const cortes = Array.from(new Set(todas)).sort((p, q) => p - q);
         const enLaVuelta = cortes.filter((x) => x < 360 - 1e-9);
-        const juntas = base.length === 2 && Math.abs(base[1] - base[0] - 180) < 0.01;
-        const generales = (juntas ? [base[0]] : base).map((angulo, i, todos) => {
-          const primero = angulo / multiplo;
-          const salto = textoGrado((juntas ? 180 : 360) / multiplo) + "\\cdot k";
+        const generales = primeros.map((primero, i, todos) => {
+          const salto = textoGrado(saltoGeneral) + "\\cdot k";
           const nombre = todos.length > 1 ? "x_" + (i + 1) : "x";
-          return nombre + "=" + (Math.abs(primero) < 1e-9 ? salto : textoGrado(primero) + "+" + salto);
+          return nombre + (exacto ? "=" : "\\approx ") + (Math.abs(primero) < 1e-9 ? salto : textoGrado(primero) + "+" + salto);
         });
         const nombreTex = razon === "sen" ? "\\operatorname{sen}" : "\\cos";
-        const ecuacionTex = nombreTex + " " + argumentoTex(multiplo) + (exacto ? "=" : "\\approx") + (exacto ? exacto.tex : texDecimal(valor, 2));
+        const ecuacionTex = nombreTex + " " + argumentoTex(multiplo) + "=" + (exacto ? exacto.tex : texDecimal(valor, 2));
         const f = (g) => (razon === "sen" ? Math.sin(rad(multiplo * g)) : Math.cos(rad(multiplo * g)));
-        const debajo = k > 0.55;
+        const debajo = k > 0.55 || k < -0.2;
 
         return (
           <div className="componente-interactivo">
@@ -22370,7 +22407,7 @@ void main() {
               </div>
               <label className="control-rango">
                 <span>Altura de la recta</span>
-                <output>{decimalTrigo(k, 2)}</output>
+                <output>{texDecimal(k, 2).replace("{,}", ",").replace("-", "−")}</output>
                 <input type="range" min="-1" max="1" step="0.01" value={valor} onChange={(evento) => setValor(Number(evento.target.value))} />
               </label>
               <div className="fichas-interactivo">
@@ -22426,11 +22463,12 @@ void main() {
                   strokeDasharray="7 5"
                 />
                 {estrecha && (
-                  <text x={(x0 + x1) / 2} y={cy + R + 44} fontSize="15" textAnchor="middle" fill="var(--texto-suave)">
+                  <text x={(x0 + x1) / 2} y={cy + R + 60} fontSize="15" textAnchor="middle" fill="var(--texto-suave)">
                     {"ángulos de " + (multiplo === 1 ? "x" : multiplo === 0.5 ? "x/2" : multiplo + "x") + ": " + base.map(rotuloGrado).join(" y ")}
                   </text>
                 )}
                 <path d={onda(f)} fill="none" stroke="#b4233a" strokeWidth="2.6" />
+                {numerosEje}
                 {cortes.map((x) => (
                   <circle key={x} cx={X(x)} cy={Y(k)} r="5.5" fill="#047857" opacity={x < 360 - 1e-9 ? 1 : 0.45} />
                 ))}
@@ -22459,7 +22497,7 @@ void main() {
               <p>
                 {enLaVuelta.length ? (
                   <span>
-                    En la primera vuelta: <MatematicaEnLinea tex={"x=" + enLaVuelta.map(textoGrado).join(",\\ ")} />.{" "}
+                    En la primera vuelta: <MatematicaEnLinea tex={"x" + (exacto ? "=" : "\\approx ") + enLaVuelta.map(textoGrado).join(",\\ ")} />.{" "}
                   </span>
                 ) : (
                   <span>En la primera vuelta no hay ninguna. </span>
@@ -22475,7 +22513,7 @@ void main() {
               <FormulaViva
                 tex={
                   generales.length > 1
-                    ? "\\begin{aligned}" + generales.map((g) => g.replace("=", "&=")).join("\\\\") + "\\end{aligned}"
+                    ? "\\begin{aligned}" + generales.map((g) => g.replace(exacto ? "=" : "\\approx ", (signo) => "&" + signo)).join("\\\\") + "\\end{aligned}"
                     : generales[0]
                 }
               />
@@ -22544,7 +22582,11 @@ void main() {
           return { caso: null, motivo: "Elige tres datos.", pasos };
         }
         if (angulos.length === 3) {
-          return { caso: "AAA", ninguno: true, motivo: "Con los tres ángulos hay infinitos triángulos, todos semejantes: hace falta un lado.", pasos };
+          const suma = datos.A + datos.B + datos.C;
+          if (Math.abs(suma - 180) > 1e-9) {
+            return { caso: "AAA", ninguno: true, motivo: "Los tres ángulos suman " + String(suma).replace(".", ",") + "°, y tienen que sumar 180°: no hay triángulo.", pasos };
+          }
+          return { caso: "AAA", ninguno: true, infinitos: true, motivo: "Con los tres ángulos hay infinitos triángulos, todos semejantes: hace falta un lado.", pasos };
         }
 
         if (angulos.length === 2) {
@@ -22727,6 +22769,40 @@ void main() {
             const largo = Math.hypot(v[0], v[1]) || 1;
             return [v[0] / largo, v[1] / largo];
           };
+          const rotuloVertice = (VV, v, d) => {
+            const [u1, u2] = ["A", "B", "C"].filter((w) => w !== v);
+            const e1 = unitario([VV[u1][0] - VV[v][0], VV[u1][1] - VV[v][1]]);
+            const e2 = unitario([VV[u2][0] - VV[v][0], VV[u2][1] - VV[v][1]]);
+            let u = [-(e1[0] + e2[0]), -(e1[1] + e2[1])];
+            if (Math.hypot(u[0], u[1]) < 0.3) {
+              u = [e2[1] - e1[1], e1[0] - e2[0]];
+              if (u[0] * (VV.A[0] + VV.B[0] + VV.C[0] - 3 * VV[v][0]) + u[1] * (VV.A[1] + VV.B[1] + VV.C[1] - 3 * VV[v][1]) > 0) {
+                u = [-u[0], -u[1]];
+              }
+            }
+            u = unitario(u);
+            return [VV[v][0] + d * u[0], VV[v][1] + d * u[1]];
+          };
+          const rotuloLado = (VV, l, d, evitar) => {
+            const [p0, q0] = { a: ["B", "C"], b: ["A", "C"], c: ["A", "B"] }[l];
+            const r0 = l.toUpperCase();
+            const t = unitario([VV[q0][0] - VV[p0][0], VV[q0][1] - VV[p0][1]]);
+            const m = [(VV[p0][0] + VV[q0][0]) / 2, (VV[p0][1] + VV[q0][1]) / 2];
+            let n = [-t[1], t[0]];
+            if (n[0] * (m[0] - VV[r0][0]) + n[1] * (m[1] - VV[r0][1]) < 0) {
+              n = [-n[0], -n[1]];
+            }
+            let sitio = [m[0] + d * n[0], m[1] + d * n[1]];
+            if (evitar && Math.hypot(sitio[0] - evitar[0], sitio[1] - evitar[1]) < 24) {
+              const s = (evitar[0] - sitio[0]) * t[0] + (evitar[1] - sitio[1]) * t[1] > 0 ? -1 : 1;
+              sitio = [sitio[0] + 30 * s * t[0], sitio[1] + 30 * s * t[1]];
+            }
+            return sitio;
+          };
+          const letraSegundo =
+            puntos.length === 2
+              ? rotuloVertice({ A: pantalla(puntos[1].A), B: pantalla(puntos[1].B), C: pantalla(puntos[1].C) }, Q, estrecha ? 21 : 18)
+              : null;
           dibujo = puntos.map((pts, i) => {
             const V = {};
             ["A", "B", "C"].forEach((v) => {
@@ -22776,7 +22852,7 @@ void main() {
                 ))}
                 {!segunda &&
                   ["A", "B", "C"].map((v) => {
-                    const [x, y] = fuera(V[v], estrecha ? 21 : 18);
+                    const [x, y] = rotuloVertice(V, v, estrecha ? 21 : 18);
                     return (
                       <text key={"r" + v} x={x} y={y + 6} fontSize={letra} fontStyle="italic" textAnchor="middle" fill={oscuro}>
                         {v}
@@ -22786,7 +22862,7 @@ void main() {
                 {!segunda &&
                   ["a", "b", "c"].map((l) => {
                     const [p, q] = extremos[l];
-                    const [x, y] = fuera([(V[p][0] + V[q][0]) / 2, (V[p][1] + V[q][1]) / 2], estrecha ? 18 : 15);
+                    const [x, y] = rotuloLado(V, l, estrecha ? 18 : 15, l === Rv.toLowerCase() ? letraSegundo : null);
                     return (
                       <text key={"l" + l} x={x} y={y + 6} fontSize={letra} fontStyle="italic" fontWeight={conocido(l) ? "700" : "400"} textAnchor="middle" fill={conocido(l) ? rojo : oscuro}>
                         {l}
@@ -22794,7 +22870,7 @@ void main() {
                     );
                   })}
                 {segunda && (
-                  <text x={fuera(V[Q], estrecha ? 21 : 18)[0]} y={fuera(V[Q], estrecha ? 21 : 18)[1] + 6} fontSize={letra} fontStyle="italic" textAnchor="middle" fill={oscuro}>
+                  <text x={rotuloVertice(V, Q, estrecha ? 21 : 18)[0]} y={rotuloVertice(V, Q, estrecha ? 21 : 18)[1] + 6} fontSize={letra} fontStyle="italic" textAnchor="middle" fill={oscuro}>
                     {Q + "′"}
                   </text>
                 )}
@@ -22861,13 +22937,13 @@ void main() {
                     : soluciones.length === 1
                       ? "El triángulo que sale con esos datos, con los datos en rojo."
                       : resultado.caso
-                        ? "Con esos datos no hay triángulo."
+                        ? (resultado.infinitos ? "Con esos datos hay infinitos triángulos, todos semejantes: falta un lado." : "Con esos datos no hay triángulo.")
                         : "Faltan datos para dibujar el triángulo."
                 }
               >
                 {dibujo || (
                   <text x={anchoLienzo / 2} y="140" fontSize={estrecha ? 21 : 18} textAnchor="middle" fill={resultado.caso ? "#b91c1c" : "var(--texto-suave)"}>
-                    {resultado.caso ? "No hay triángulo con esos datos" : "Elige tres datos"}
+                    {resultado.infinitos ? "Infinitos triángulos: falta un lado" : resultado.caso ? "No hay triángulo con esos datos" : "Elige tres datos"}
                   </text>
                 )}
               </svg>
@@ -22878,7 +22954,7 @@ void main() {
               {resultado.pasos.map((paso, i) => (
                 <div key={i}>
                   <p>{paso.texto}</p>
-                  <FormulaViva tex={paso.tex} />
+                  <FormulaViva tex={paso.tex.indexOf("\\ \\Longrightarrow\\ ") > 0 ? "\\begin{aligned}&" + paso.tex.replace("\\ \\Longrightarrow\\ ", "\\\\[6pt]\\Longrightarrow{}\\ &") + "\\end{aligned}" : paso.tex} />
                 </div>
               ))}
               {resultado.motivo && <p>{resultado.motivo}</p>}
@@ -22941,7 +23017,7 @@ void main() {
           const cerca = Math.abs(v) > 0.6 && Math.abs(v) <= 1.05;
           const y = Math.max(18, Math.min(334, v >= 0 ? (cerca ? Y(1) : Y(v)) - 8 : (cerca ? Y(-1) : Y(v)) + 22));
           return (
-            <text x={x + 23} y={y} fontSize="18" fontWeight="700" textAnchor="middle" fill="var(--texto-suave)">
+            <text x={x + 23} y={y} fontSize="18" fontWeight="700" textAnchor="middle" fill="var(--texto-suave)" stroke="#ffffff" strokeWidth="4" paintOrder="stroke">
               {decimalTrigo(v, 2).replace(",00", "")}
             </text>
           );
@@ -22950,6 +23026,8 @@ void main() {
           <rect x={x} y={Math.min(Y(desde), Y(hasta))} width="46" height={Math.max(Math.abs(Y(desde) - Y(hasta)), 0.8)} fill={color} />
         );
         const tope = Math.sign(dosVeces) * Math.min(Math.abs(dosVeces), 1);
+        const entreRotulos = (((angulo % 360) + 540) % 360) - 180;
+        const separaRotulos = Math.abs(entreRotulos) < 20 ? ((20 - Math.abs(entreRotulos)) / 2) * (entreRotulos < 0 ? -1 : 1) : 0;
 
         return (
           <div className="componente-interactivo">
@@ -22981,7 +23059,7 @@ void main() {
                 role="img"
                 aria-label={
                   "Con alfa igual a " + angulo + " grados, el seno de 2 alfa vale " + decimalTrigo(doble, 2) + " y el doble del seno de alfa, " +
-                  decimalTrigo(dosVeces, 2) + (pasa ? ", que pasa de 1." : ".")
+                  decimalTrigo(dosVeces, 2) + (pasa ? (dosVeces > 0 ? ", que pasa de 1." : ", que baja de menos 1.") : ".")
                 }
               >
                 <line x1={cx - R - 16} y1={cy} x2={cx + R + 16} y2={cy} stroke="var(--texto-suave)" strokeWidth="1.2" />
@@ -23002,10 +23080,10 @@ void main() {
                 <line x1={cx} y1={cy} x2={px} y2={py} stroke={azul} strokeWidth="2.4" />
                 <circle cx={qx} cy={qy} r="6.5" fill={verde} />
                 <circle cx={px} cy={py} r="6.5" fill={azul} />
-                <text x={fuera(angulo, 18)[0]} y={fuera(angulo, 18)[1]} fontSize="19" fontWeight="700" fontStyle="italic" textAnchor="middle" fill={azul}>
+                <text x={fuera(angulo - separaRotulos, 18)[0]} y={fuera(angulo - separaRotulos, 18)[1]} fontSize="19" fontWeight="700" fontStyle="italic" textAnchor="middle" fill={azul} stroke="#ffffff" strokeWidth="4" paintOrder="stroke">
                   α
                 </text>
-                <text x={fuera(2 * angulo, 22)[0]} y={fuera(2 * angulo, 22)[1]} fontSize="19" fontWeight="700" fontStyle="italic" textAnchor="middle" fill={verde}>
+                <text x={fuera(2 * angulo + separaRotulos, 22)[0]} y={fuera(2 * angulo + separaRotulos, 22)[1]} fontSize="19" fontWeight="700" fontStyle="italic" textAnchor="middle" fill={verde} stroke="#ffffff" strokeWidth="4" paintOrder="stroke">
                   2α
                 </text>
                 {tramo(x1, 0, doble, verde)}
@@ -23014,7 +23092,7 @@ void main() {
                 {Math.abs(s) > 1e-9 && <line x1={x2} y1={py} x2={x2 + 46} y2={py} stroke="#ffffff" strokeWidth="2.4" />}
                 {rotuloValor(x1, doble)}
                 {rotuloValor(x2, dosVeces)}
-                <text x={x1 + 23} y={doble < 0 ? cy - 10 : cy + 22} fontSize="18" fontWeight="700" textAnchor="middle" fill={verde}>
+                <text x={x1 + 23} y={doble < 0 ? cy - 10 : cy + 22} fontSize="18" fontWeight="700" textAnchor="middle" fill={verde} stroke="#ffffff" strokeWidth="4" paintOrder="stroke">
                   sen 2α
                 </text>
                 <text x={x2 + 23} y={dosVeces < 0 ? cy - 10 : cy + 22} fontSize="18" fontWeight="700" textAnchor="middle" fill={pasa ? rojo : azul}>
@@ -23025,13 +23103,19 @@ void main() {
 
             <div className={"veredicto-interactivo" + (pasa ? " es-fallo" : "")} aria-live="polite">
               <strong>
-                {pasa ? "2 sen α pasa de 1, y ningún seno pasa de 1" : iguales ? "Aquí coinciden, porque sen α = 0" : "sen 2α y 2 sen α no valen lo mismo"}
+                {pasa ? (dosVeces > 0 ? "2 sen α pasa de 1, y ningún seno pasa de 1" : "2 sen α baja de −1, y ningún seno baja de −1") : iguales ? "Aquí coinciden, porque sen α = 0" : "sen 2α y 2 sen α no valen lo mismo"}
               </strong>
-              <FormulaViva tex={"\\operatorname{sen}2\\alpha=2\\operatorname{sen}\\alpha\\cos\\alpha=2\\cdot" + entre(s) + "\\cdot" + entre(c) + igualTex(doble, 3)} />
+              <FormulaViva tex={"\\begin{aligned}\\operatorname{sen}2\\alpha&=2\\operatorname{sen}\\alpha\\cos\\alpha\\\\[4pt]&=2\\cdot" + entre(s) + "\\cdot" + entre(c) + igualTex(doble, 3) + "\\end{aligned}"} />
               <FormulaViva tex={"2\\operatorname{sen}\\alpha=2\\cdot" + entre(s) + igualTex(dosVeces, 3)} />
+              {!iguales && num(doble) === num(dosVeces) && (
+                <p>
+                  Con tres decimales salen iguales, pero no lo son: se diferencian en{" "}
+                  {String(Number(Math.abs(dosVeces - doble).toPrecision(2))).replace(".", ",")}.
+                </p>
+              )}
               <p>
                 El seno de 2α es 2 sen α multiplicado por cos α, que está entre −1 y 1: solo valen lo mismo cuando sen α = 0,
-                en 0° y en 180°.
+                en 0°, en 180° y en 360°.
               </p>
             </div>
           </div>
@@ -23082,7 +23166,11 @@ void main() {
         const metros = (x) => decimalTrigo(x, 1) + " m";
         const azul = "#1d4ed8";
         const naranja = "#c2410c";
-        const cercaDelMaximo = Math.abs(d - lejos) < 4;
+        const cercaDelMaximo = Math.abs(d - lejos) < 4 || Math.abs(X(d) - X(lejos)) < 62;
+        const yAngulo = Y(altura(angulo)) - 9;
+        const yOtro = Y(altura(otro)) - 9;
+        const subeAngulo = angulo > otro && yOtro - yAngulo < 20 ? yOtro - 20 : yAngulo;
+        const subeOtro = otro > angulo && yAngulo - yOtro < 20 ? yAngulo - 20 : yOtro;
 
         return (
           <div className="componente-interactivo">
@@ -23124,11 +23212,11 @@ void main() {
                 <path d={camino(angulo)} fill="none" stroke={azul} strokeWidth="3" />
                 <path d={arco(angulo, 34)} fill="none" stroke={azul} strokeWidth="2.2" />
                 {!solo && <path d={arco(otro, 52)} fill="none" stroke={naranja} strokeWidth="2.2" />}
-                <text x={X(d / 2)} y={Y(altura(angulo)) - 9} fontSize="17" fontWeight="700" textAnchor="middle" fill={azul}>
+                <text x={X(d / 2)} y={subeAngulo} fontSize="17" fontWeight="700" textAnchor="middle" fill={azul} stroke="#ffffff" strokeWidth="4" paintOrder="stroke">
                   {angulo}°
                 </text>
                 {!solo && (
-                  <text x={X(d / 2)} y={Y(altura(otro)) - 9} fontSize="17" fontWeight="700" textAnchor="middle" fill={naranja}>
+                  <text x={X(d / 2)} y={subeOtro} fontSize="17" fontWeight="700" textAnchor="middle" fill={naranja} stroke="#ffffff" strokeWidth="4" paintOrder="stroke">
                     {otro}°
                   </text>
                 )}
@@ -23255,7 +23343,7 @@ void main() {
                 />
                 {fuera && <line x1={Ax} y1={base} x2={C[0]} y2={base} stroke="#1e293b" strokeWidth="1.2" strokeDasharray="4 4" />}
                 <line x1={C[0]} y1={C[1]} x2={C[0]} y2={base} stroke={verde} strokeWidth="2" strokeDasharray="4 4" />
-                <text x={C[0] + (C[0] < Ax ? -8 : 8)} y={(C[1] + base) / 2 + 6} fontSize="18" fontWeight="700" textAnchor={C[0] < Ax ? "end" : "start"} fill={verde}>
+                <text x={C[0] + (C[0] < Ax ? -8 : 8)} y={(C[1] + base) / 2 + 6} fontSize="18" fontWeight="700" textAnchor={C[0] < Ax ? "end" : "start"} fill={verde} stroke="#ffffff" strokeWidth="4" paintOrder="stroke">
                   h
                 </text>
                 <path
@@ -23268,7 +23356,13 @@ void main() {
                 <text x={Bx + 4} y={base + 22} fontSize="18" fontStyle="italic" textAnchor="middle" fill="#1e293b">B</text>
                 <text x={C[0]} y={C[1] - 10} fontSize="18" fontStyle="italic" textAnchor="middle" fill="#1e293b">C</text>
                 {!recto && (
-                  <text x={Cg[0]} y={Cg[1] - 10} fontSize="17" textAnchor="middle" fill="var(--texto-suave)">
+                  <text
+                    x={Math.abs(C[0] - Cg[0]) < 44 ? C[0] + (Cg[0] < C[0] ? -14 : 14) : Cg[0]}
+                    y={Cg[1] - 10}
+                    fontSize="17"
+                    textAnchor={Math.abs(C[0] - Cg[0]) < 44 ? (Cg[0] < C[0] ? "end" : "start") : "middle"}
+                    fill="var(--texto-suave)"
+                  >
                     {"con " + gemelo + "°"}
                   </text>
                 )}
@@ -23318,8 +23412,8 @@ void main() {
       const RAZONES_ESCRITAS_TRIGO = [
         "cos-315", "cos30", "cos45", "cos60", "cos120", "cos135", "cos150", "cos210", "cos225", "cos240", "cos300", "cos315",
         "cos330", "cos480", "cos855", "cos930", "sen-315", "sen-240", "sen-150", "sen30", "sen45", "sen60", "sen120",
-        "sen135", "sen150", "sen210", "sen225", "sen240", "sen315", "sen330", "sen510", "sen1110", "tg-600", "tg30", "tg45",
-        "tg60", "tg120", "tg135", "tg210", "tg240", "tg300", "tg495"
+        "sen135", "sen150", "sen210", "sen225", "sen240", "sen315", "sen330", "sen510", "sen1110", "tg-600", "tg-60", "tg30", "tg45",
+        "tg60", "tg120", "tg135", "tg210", "tg240", "tg300", "tg390", "tg495"
       ];
       const ANGULOS_ESCRITOS_TRIGO = RAZONES_ESCRITAS_TRIGO.map((t) => Number(t.replace(/^[a-z]+/, "")));
       const VALORES_DEL_RETO = {
@@ -23520,7 +23614,7 @@ void main() {
                     <line x1={cx} y1={cy} x2={P[0]} y2={P[1]} stroke="#1d4ed8" strokeWidth="2.6" />
                     <path d={arcoAgudo} fill="none" stroke="#b4233a" strokeWidth="2.6" />
                     <circle cx={P[0]} cy={P[1]} r="7" fill="#1d4ed8" />
-                    <text x={cx + 48 * Math.cos(rad(medio))} y={cy - 48 * Math.sin(rad(medio)) + 6} fontSize="17" fontWeight="700" textAnchor="middle" fill="#b4233a">
+                    <text x={cx + 48 * Math.cos(rad(medio))} y={cy - 48 * Math.sin(rad(medio)) + 6} fontSize="17" fontWeight="700" textAnchor="middle" fill="#b4233a" stroke="#ffffff" strokeWidth="4" paintOrder="stroke">
                       {reto.beta}°
                     </text>
                     <text x={P[0] + (P[0] > cx ? 12 : -12)} y={P[1] + (P[1] < cy ? -8 : 20)} fontSize="17" fontWeight="700" textAnchor={P[0] > cx ? "start" : "end"} fill="#1d4ed8">
@@ -23572,6 +23666,7 @@ void main() {
       const ARTICULO_SEIS = { sen: "El", cos: "El", tg: "La", cosec: "La", sec: "La", cotg: "La" };
       const TEX_SEIS = { sen: "\\operatorname{sen}", cos: "\\cos", tg: "\\operatorname{tg}", cosec: "\\operatorname{cosec}", sec: "\\sec", cotg: "\\operatorname{cotg}" };
       const ORDEN_SEIS = ["sen", "cos", "tg", "cosec", "sec", "cotg"];
+      const NOMBRE_RAZON_SEIS = { sen: "sen α", cos: "cos α", tg: "tg α", cosec: "cosec α", sec: "sec α", cotg: "cotg α" };
 
       function exactasSeis(angulo) {
         const a = ((angulo % 360) + 360) % 360;
@@ -23714,6 +23809,13 @@ void main() {
           arrastre.current = false;
         };
 
+        const enPrimero = angulo <= 90;
+        const agudoSeis = angulo <= 90 ? angulo : angulo <= 180 ? 180 - angulo : angulo <= 270 ? angulo - 180 : 360 - angulo;
+        const conBarras = (t) => (enPrimero || t === "1" ? t : "|" + t + "|");
+        const anguloIgual =
+          agudoSeis > 0 && agudoSeis < 90
+            ? "el mismo ángulo agudo, " + (angulo < 180 ? "180° − α" : angulo < 270 ? "α − 180°" : "360° − α") + " = " + agudoSeis + "°"
+            : "el mismo ángulo";
         const parejas = {
           tg: { grande: [1, Math.abs(valor.tg || 0), Math.abs(valor.sec || 0)], nombres: ["1", "tg α", "sec α"], colores: ["#0f172a", COLORES_SEIS.tg, COLORES_SEIS.sec], letras: "OBT" },
           sec: { grande: [1, Math.abs(valor.tg || 0), Math.abs(valor.sec || 0)], nombres: ["1", "tg α", "sec α"], colores: ["#0f172a", COLORES_SEIS.tg, COLORES_SEIS.sec], letras: "OBT" },
@@ -23747,10 +23849,14 @@ void main() {
                   stroke="#0f172a"
                   strokeWidth="1.8"
                 />
-                <text x={a0[0] + 34} y="164" fontSize="16" fontStyle="italic" fill="#0f172a">α</text>
-                <text x={(a0[0] + b0[0]) / 2} y="194" fontSize="17" fontWeight="700" textAnchor="middle" fill={colores[0]}>{nombres[0]}</text>
-                <text x={b0[0] + 8} y={(b0[1] + c0[1]) / 2 + 6} fontSize="17" fontWeight="700" fill={colores[1]}>{nombres[1]}</text>
-                <text x={(a0[0] + c0[0]) / 2 - 8} y={(a0[1] + c0[1]) / 2 - 6} fontSize="17" fontWeight="700" textAnchor="end" fill={colores[2]}>{nombres[2]}</text>
+                <g stroke="#ffffff" strokeWidth="4" paintOrder="stroke">
+                {(enPrimero || ad * escala >= 78) && (
+                  <text x={a0[0] + 34} y="164" fontSize="16" fontStyle={enPrimero ? "italic" : "normal"} fill="#0f172a">{enPrimero ? "α" : agudoSeis + "°"}</text>
+                )}
+                </g>
+                <text x={(a0[0] + b0[0]) / 2} y="194" fontSize="17" fontWeight="700" textAnchor="middle" fill={colores[0]}>{conBarras(nombres[0])}</text>
+                <text x={b0[0] + 8} y={(b0[1] + c0[1]) / 2 + 6} fontSize="17" fontWeight="700" fill={colores[1]}>{conBarras(nombres[1])}</text>
+                <text x={(a0[0] + c0[0]) / 2 - 8} y={(a0[1] + c0[1]) / 2 - 6} fontSize="17" fontWeight="700" textAnchor="end" fill={colores[2]}>{conBarras(nombres[2])}</text>
                 <text x={x0} y={Math.max(16, c0[1] - 14)} fontSize="15" fontWeight="700" fill="var(--texto-suave)">{titulo}</text>
               </g>
             );
@@ -23763,22 +23869,33 @@ void main() {
           );
         }
 
+        const texSen = conBarras("\\operatorname{sen}\\alpha");
+        const texCos = conBarras("\\cos\\alpha");
         const formulas = {
-          sen: ["\\operatorname{sen}\\alpha=\\frac{AP}{OP}=\\frac{AP}{1}=AP"],
-          cos: ["\\cos\\alpha=\\frac{OA}{OP}=\\frac{OA}{1}=OA"],
-          tg: ["\\frac{BT}{OB}=\\frac{AP}{OA}\\ \\Longrightarrow\\ \\frac{\\operatorname{tg}\\alpha}{1}=\\frac{\\operatorname{sen}\\alpha}{\\cos\\alpha}"],
-          sec: ["\\frac{OT}{OB}=\\frac{OP}{OA}\\ \\Longrightarrow\\ \\frac{\\sec\\alpha}{1}=\\frac{1}{\\cos\\alpha}", "1+\\operatorname{tg}^2\\alpha=\\sec^2\\alpha"],
-          cotg: ["\\frac{DC}{OD}=\\frac{OA}{AP}\\ \\Longrightarrow\\ \\frac{\\operatorname{cotg}\\alpha}{1}=\\frac{\\cos\\alpha}{\\operatorname{sen}\\alpha}"],
-          cosec: ["\\frac{OC}{OD}=\\frac{OP}{AP}\\ \\Longrightarrow\\ \\frac{\\operatorname{cosec}\\alpha}{1}=\\frac{1}{\\operatorname{sen}\\alpha}", "1+\\operatorname{cotg}^2\\alpha=\\operatorname{cosec}^2\\alpha"]
+          sen: [texSen + "=\\frac{AP}{OP}=\\frac{AP}{1}=AP"],
+          cos: [texCos + "=\\frac{OA}{OP}=\\frac{OA}{1}=OA"],
+          tg: ["\\frac{BT}{OB}=\\frac{AP}{OA}\\ \\Longrightarrow\\ \\frac{" + conBarras("\\operatorname{tg}\\alpha") + "}{1}=\\frac{" + texSen + "}{" + texCos + "}"],
+          sec: ["\\frac{OT}{OB}=\\frac{OP}{OA}\\ \\Longrightarrow\\ \\frac{" + conBarras("\\sec\\alpha") + "}{1}=\\frac{1}{" + texCos + "}", "1+\\operatorname{tg}^2\\alpha=\\sec^2\\alpha"],
+          cotg: ["\\frac{DC}{OD}=\\frac{OA}{AP}\\ \\Longrightarrow\\ \\frac{" + conBarras("\\operatorname{cotg}\\alpha") + "}{1}=\\frac{" + texCos + "}{" + texSen + "}"],
+          cosec: ["\\frac{OC}{OD}=\\frac{OP}{AP}\\ \\Longrightarrow\\ \\frac{" + conBarras("\\operatorname{cosec}\\alpha") + "}{1}=\\frac{1}{" + texSen + "}", "1+\\operatorname{cotg}^2\\alpha=\\operatorname{cosec}^2\\alpha"]
         };
-        const explicacion = {
-          sen: "El triángulo OAP es rectángulo y su hipotenusa, el radio, mide 1: el seno es su cateto vertical, la altura del punto.",
-          cos: "El triángulo OAP es rectángulo y su hipotenusa, el radio, mide 1: el coseno es su cateto horizontal, la abscisa del punto.",
-          tg: "OAP y OBT son rectángulos y tienen el mismo ángulo α: son semejantes, y como OB mide 1, la tangente es lo que mide BT.",
-          sec: "Los mismos triángulos, OAP y OBT: como OB mide 1, la secante es lo que mide OT, del centro al corte con x = 1. Y en OBT, por Pitágoras, sale la relación de 1.2.",
-          cotg: "OAP y CDO son rectángulos y tienen el mismo ángulo α (en C, porque la recta y = 1 es paralela al eje): son semejantes, y como OD mide 1, la cotangente es lo que mide DC.",
-          cosec: "Los mismos triángulos, OAP y CDO: como OD mide 1, la cosecante es lo que mide OC, del centro al corte con y = 1. Y en CDO, por Pitágoras, sale la relación de 1.2."
-        };
+        const explicacion = enPrimero
+          ? {
+              sen: "El triángulo OAP es rectángulo y su hipotenusa, el radio, mide 1: el seno es su cateto vertical, la altura del punto.",
+              cos: "El triángulo OAP es rectángulo y su hipotenusa, el radio, mide 1: el coseno es su cateto horizontal, la abscisa del punto.",
+              tg: "OAP y OBT son rectángulos y tienen el mismo ángulo α: son semejantes, y como OB mide 1, la tangente es lo que mide BT.",
+              sec: "Los mismos triángulos, OAP y OBT: como OB mide 1, la secante es lo que mide OT, del centro al corte con x = 1. Y en OBT, por Pitágoras, sale la relación de 1.2.",
+              cotg: "OAP y CDO son rectángulos y tienen el mismo ángulo α (en C, porque la recta y = 1 es paralela al eje): son semejantes, y como OD mide 1, la cotangente es lo que mide DC.",
+              cosec: "Los mismos triángulos, OAP y CDO: como OD mide 1, la cosecante es lo que mide OC, del centro al corte con y = 1. Y en CDO, por Pitágoras, sale la relación de 1.2."
+            }
+          : {
+              sen: "El triángulo OAP es rectángulo y su hipotenusa, el radio, mide 1: su cateto vertical mide lo mismo que el seno sin el signo.",
+              cos: "El triángulo OAP es rectángulo y su hipotenusa, el radio, mide 1: su cateto horizontal mide lo mismo que el coseno sin el signo.",
+              tg: "OAP y OBT son rectángulos y tienen en O " + anguloIgual + ": son semejantes, y como OB mide 1, BT mide lo mismo que la tangente sin el signo.",
+              sec: "Los mismos triángulos, OAP y OBT: como OB mide 1, OT, del centro al corte con x = 1, mide lo mismo que la secante sin el signo. Y en OBT, por Pitágoras, sale la relación de 1.2.",
+              cotg: "OAP y CDO son rectángulos y tienen " + anguloIgual + " (en C, porque la recta y = 1 es paralela al eje): son semejantes, y como OD mide 1, DC mide lo mismo que la cotangente sin el signo.",
+              cosec: "Los mismos triángulos, OAP y CDO: como OD mide 1, OC, del centro al corte con y = 1, mide lo mismo que la cosecante sin el signo. Y en CDO, por Pitágoras, sale la relación de 1.2."
+            };
         const noExiste = {
           tg: "El lado del ángulo es paralelo a la recta x = 1 y no la corta: la tangente no existe.",
           sec: "El lado del ángulo es paralelo a la recta x = 1 y no la corta: la secante no existe.",
@@ -23793,6 +23910,85 @@ void main() {
           cotg: "El corte con y = 1 queda a la izquierda del eje: la cotangente es negativa.",
           cosec: "El corte con y = 1 queda del otro lado del centro, en la prolongación hacia atrás: la cosecante es negativa."
         };
+        const ocupadoSeis = [[B[0] + 4, 12, B[0] + 46, 30], [541, D[1] - 22, 587, D[1] - 4]];
+        const cajaSeis = ([x, y, ancla], ancho, alto) => {
+          const x0 = ancla === "start" ? x : ancla === "end" ? x - ancho : x - ancho / 2;
+          return [x0, y - 0.8 * alto, x0 + ancho, y + 0.25 * alto];
+        };
+        const libreSeis = (k) =>
+          k[0] >= 3 && k[2] <= 597 && k[1] >= 3 && k[3] <= 517 && ocupadoSeis.every((o) => k[2] <= o[0] || k[0] >= o[2] || k[3] <= o[1] || k[1] >= o[3]);
+        const salidaSeis = (k) => Math.max(0, 3 - k[0]) + Math.max(0, k[2] - 597) + Math.max(0, 3 - k[1]) + Math.max(0, k[3] - 517);
+        const pisaSeis = (k) =>
+          (salidaSeis(k) > 0 ? 1e6 + 1e4 * salidaSeis(k) : 0) +
+          ocupadoSeis.reduce((suma, o) => suma + Math.max(0, Math.min(k[2], o[2]) - Math.max(k[0], o[0])) * Math.max(0, Math.min(k[3], o[3]) - Math.max(k[1], o[1])), 0);
+        const colocaSeis = (sitios, ancho, alto) => {
+          const elegido =
+            sitios.find((sitio) => libreSeis(cajaSeis(sitio, ancho, alto))) ||
+            sitios.reduce((mejor, sitio) => (pisaSeis(cajaSeis(sitio, ancho, alto)) < pisaSeis(cajaSeis(mejor, ancho, alto)) ? sitio : mejor));
+          ocupadoSeis.push(cajaSeis(elegido, ancho, alto));
+          return elegido;
+        };
+        const alrededor = (p, d) => [
+          [p[0] + d, p[1] + 6, "start"],
+          [p[0] - d, p[1] + 6, "end"],
+          [p[0], p[1] - d + 2, "middle"],
+          [p[0], p[1] + d + 12, "middle"],
+          [p[0] + d, p[1] - d + 4, "start"],
+          [p[0] - d, p[1] - d + 4, "end"],
+          [p[0] + d, p[1] + d + 8, "start"],
+          [p[0] - d, p[1] + d + 8, "end"]
+        ];
+        const letrasSeis = [
+          ["O", [ox, oy], [ox - 14, oy + 20, "middle"]],
+          ["A", A, [A[0], oy + (s >= 0 ? 22 : -10), "middle"]],
+          ["B", B, [B[0] + 12, oy + 22, "middle"]],
+          ["D", D, [D[0] - 14, D[1] - 8, "middle"]],
+          ["P", P, [P[0] + 14 * Math.cos(r) - 26 * n[0], P[1] - 14 * Math.sin(r) - 26 * n[1] + 6, "middle"]]
+        ];
+        if (T && dentro(T) && Math.abs(T[1] - B[1]) > 12) {
+          letrasSeis.push(["T", T, [T[0] + 14, T[1] + (T[1] < oy && !(C && Math.hypot(T[0] - C[0], T[1] - C[1]) < 40) ? -6 : 18), "start"]]);
+        }
+        if (C && dentro(C) && Math.abs(C[0] - D[0]) > 12) {
+          letrasSeis.push(["C", C, [C[0], C[1] - 12, "middle"]]);
+        }
+        letrasSeis.forEach(([t, q]) => ocupadoSeis.push(t === "P" ? [q[0] - 9, q[1] - 9, q[0] + 9, q[1] + 9] : [q[0] - 5, q[1] - 5, q[0] + 5, q[1] + 5]));
+        const sitioLetra = {};
+        letrasSeis.forEach(([t, q, deSiempre]) => {
+          sitioLetra[t] = colocaSeis([deSiempre].concat(alrededor(q, 15)), 12, 16);
+        });
+        const sitioRotulo = {};
+        const ponRotulo = (k, sitios) => {
+          sitioRotulo[k] = colocaSeis(sitios, 0.62 * (letra + 1) * (k.length + 2), letra + 1);
+        };
+        if (ve("sen") && Math.abs(s) > 1e-9) {
+          const [lado, ancla, otra] = c >= 0 ? [-10, "end", "start"] : [10, "start", "end"];
+          const medio = (oy + P[1]) / 2 + 6;
+          ponRotulo("sen", [[A[0] + lado, oy + (s >= 0 ? -14 : 28), ancla], [A[0] + lado, medio, ancla], [A[0] - lado, medio, otra], [A[0] + lado, oy + (s >= 0 ? -36 : 50), ancla], [A[0] - lado, oy + (s >= 0 ? -14 : 28), otra], [A[0] - lado, oy + (s >= 0 ? -36 : 50), otra]]);
+        }
+        if (ve("cos") && Math.abs(c) > 1e-9) {
+          const y0 = oy + (s >= 0 ? 28 : -14);
+          const y1 = oy + (s >= 0 ? 50 : -36);
+          const [fuera, ancla] = c >= 0 ? [A[0] + 12, "start"] : [A[0] - 12, "end"];
+          ponRotulo("cos", [[(ox + A[0]) / 2, y0, "middle"], [fuera, y0, ancla], [(ox + A[0]) / 2, y1, "middle"], [fuera, y1, ancla]]);
+        }
+        if (ve("tg") && T && dentro(mitad(B, T)) && Math.abs(T[1] - B[1]) > 1) {
+          const y0 = Math.max(24, Math.min(450, mitad(B, T)[1] + 6));
+          const lejos = T[1] > B[1] ? 1 : -1;
+          ponRotulo("tg", [[B[0] + 12, y0, "start"], [B[0] + 12, y0 + 22 * lejos, "start"], [B[0] + 12, y0 + 44 * lejos, "start"], [B[0] - 12, y0, "end"], [B[0] + 12, y0 - 22 * lejos, "start"], [B[0] - 12, y0 + 22 * lejos, "end"], [B[0] + 12, y0 + 66 * lejos, "start"]]);
+        }
+        if (ve("cotg") && C && dentro(mitad(D, C)) && Math.abs(C[0] - D[0]) > 1) {
+          const x0 = Math.max(40, Math.min(560, mitad(D, C)[0]));
+          const [fuera, ancla] = C[0] >= D[0] ? [C[0] + 16, "start"] : [C[0] - 16, "end"];
+          ponRotulo("cotg", [[x0, D[1] - 12, "middle"], [fuera, D[1] - 12, ancla], [x0, D[1] - 34, "middle"], [fuera, D[1] - 34, ancla], [x0, D[1] + 24, "middle"]]);
+        }
+        if (ve("sec") && T && dentro(corre(mitad([ox, oy], T), -34))) {
+          const en = (f, d) => corre([ox + f * (T[0] - ox), oy + f * (T[1] - oy)], d);
+          ponRotulo("sec", [[0.5, -34], [0.5, 34], [0.7, -34], [0.3, -34], [0.7, 34], [0.3, 34]].map(([f, d]) => [en(f, d)[0], en(f, d)[1] + 6, "middle"]));
+        }
+        if (ve("cosec") && C && dentro(corre([ox + 0.8 * (C[0] - ox), oy + 0.8 * (C[1] - oy)], 34))) {
+          const en = (f, d) => corre([ox + f * (C[0] - ox), oy + f * (C[1] - oy)], d);
+          ponRotulo("cosec", [[0.8, 34], [0.6, 34], [0.4, 34], [0.8, -34], [0.6, -34], [0.4, -34]].map(([f, d]) => [en(f, d)[0], en(f, d)[1] + 6, "middle"]));
+        }
         const gradoTex = angulo + "^\\circ";
         const fuera = (k) => (k === "tg" || k === "sec" ? T && !dentro(T) : k === "cotg" || k === "cosec" ? C && !dentro(C) : false);
 
@@ -23868,9 +24064,9 @@ void main() {
                 <circle cx={ox} cy={oy} r={R} fill="none" stroke="#1e293b" strokeWidth="2.2" />
                 {linea([B[0], 512], [B[0], 10], "#64748b", 1.5, { strokeDasharray: "6 6" })}
                 {linea([20, D[1]], [585, D[1]], "#64748b", 1.5, { strokeDasharray: "6 6" })}
-                <text x={B[0] + 6} y="26" fontSize="15" fill="#64748b">x = 1</text>
-                <text x="585" y={D[1] - 8} fontSize="15" textAnchor="end" fill="#64748b">y = 1</text>
                 {linea(recta[0], recta[1], "#94a3b8", 1.4, { strokeDasharray: "3 5" })}
+                <text x={B[0] + 6} y="26" fontSize="15" fill="#64748b" stroke="#ffffff" strokeWidth="4" paintOrder="stroke">x = 1</text>
+                <text x="585" y={D[1] - 8} fontSize="15" textAnchor="end" fill="#64748b" stroke="#ffffff" strokeWidth="4" paintOrder="stroke">y = 1</text>
                 {(sola === "sen" || sola === "cos") && triangulo([ox, oy], A, P, COLORES_SEIS[sola], 0.14)}
                 {(sola === "tg" || sola === "sec") && T && triangulo([ox, oy], B, T, COLORES_SEIS[sola], 0.16)}
                 {(sola === "cotg" || sola === "cosec") && C && triangulo([ox, oy], D, C, COLORES_SEIS[sola], 0.16)}
@@ -23883,42 +24079,23 @@ void main() {
                 {ve("cosec") && C && linea(corre([ox, oy], 7), corre(C, 7), COLORES_SEIS.cosec, 4)}
                 {linea([ox, oy], P, "#0f172a", 2.6)}
                 {arcoAngulo()}
-                {[
-                  [[ox, oy], "O", -14, 20],
-                  [A, "A", c >= 0 ? 0 : 0, s >= 0 ? 22 : -10],
-                  [B, "B", 12, 22],
-                  [D, "D", -14, -8]
-                ].map(([p, t, dx, dy]) => (
-                  <g key={t}>
-                    <circle cx={p[0]} cy={p[1]} r="4" fill="#0f172a" />
-                    <text x={p[0] + dx} y={p[1] + dy} fontSize="16" fontWeight="600" textAnchor="middle" fill="#0f172a">{t}</text>
-                  </g>
-                ))}
-                {T && dentro(T) && Math.abs(T[1] - B[1]) > 12 && (
-                  <g>
-                    <circle cx={T[0]} cy={T[1]} r="4" fill="#0f172a" />
-                    <text x={T[0] + 14} y={T[1] + (T[1] < oy && !(C && Math.hypot(T[0] - C[0], T[1] - C[1]) < 40) ? -6 : 18)} fontSize="16" fontWeight="600" fill="#0f172a">
-                      T
-                    </text>
-                  </g>
-                )}
-                {C && dentro(C) && Math.abs(C[0] - D[0]) > 12 && (
-                  <g>
-                    <circle cx={C[0]} cy={C[1]} r="4" fill="#0f172a" />
-                    <text x={C[0]} y={C[1] - 12} fontSize="16" fontWeight="600" textAnchor="middle" fill="#0f172a">C</text>
-                  </g>
-                )}
-                {ve("cos") && Math.abs(c) > 1e-9 && rotulo((ox + A[0]) / 2, oy + (s >= 0 ? 28 : -14), "cos α", COLORES_SEIS.cos)}
-                {ve("sen") && Math.abs(s) > 1e-9 && rotulo(A[0] + (c >= 0 ? -10 : 10), oy + (s >= 0 ? -14 : 28), "sen α", COLORES_SEIS.sen, c >= 0 ? "end" : "start")}
-                {ve("tg") && T && dentro(mitad(B, T)) && rotulo(B[0] + 12, Math.max(24, Math.min(450, mitad(B, T)[1] + 6)), "tg α", COLORES_SEIS.tg, "start")}
-                {ve("cotg") && C && dentro(mitad(D, C)) && rotulo(Math.max(40, Math.min(560, mitad(D, C)[0])), D[1] - 12, "cotg α", COLORES_SEIS.cotg)}
-                {ve("sec") && T && dentro(corre(mitad([ox, oy], T), -34)) && rotulo(corre(mitad([ox, oy], T), -34)[0], corre(mitad([ox, oy], T), -34)[1] + 6, "sec α", COLORES_SEIS.sec)}
-                {ve("cosec") && C && (() => {
-                  const sitio = corre([ox + 0.8 * (C[0] - ox), oy + 0.8 * (C[1] - oy)], 34);
-                  return dentro(sitio) ? rotulo(sitio[0], sitio[1] + 6, "cosec α", COLORES_SEIS.cosec) : null;
-                })()}
+                {letrasSeis
+                  .filter(([t]) => t !== "P")
+                  .map(([t, q]) => (
+                    <g key={t}>
+                      <circle cx={q[0]} cy={q[1]} r="4" fill="#0f172a" />
+                      <text x={sitioLetra[t][0]} y={sitioLetra[t][1]} fontSize="16" fontWeight="600" textAnchor={sitioLetra[t][2]} fill="#0f172a" stroke="#ffffff" strokeWidth="4" paintOrder="stroke">
+                        {t}
+                      </text>
+                    </g>
+                  ))}
+                {["cos", "sen", "tg", "cotg", "sec", "cosec"]
+                  .filter((k) => sitioRotulo[k])
+                  .map((k) => (
+                    <g key={"rotulo-" + k}>{rotulo(sitioRotulo[k][0], sitioRotulo[k][1], NOMBRE_RAZON_SEIS[k], COLORES_SEIS[k], sitioRotulo[k][2])}</g>
+                  ))}
                 <circle cx={P[0]} cy={P[1]} r="8" fill="#0f172a" />
-                <text x={P[0] + 14 * Math.cos(r) - 26 * n[0]} y={P[1] - 14 * Math.sin(r) - 26 * n[1] + 6} fontSize="16" fontWeight="600" textAnchor="middle" fill="#0f172a">P</text>
+                <text x={sitioLetra.P[0]} y={sitioLetra.P[1]} fontSize="16" fontWeight="600" textAnchor={sitioLetra.P[2]} fill="#0f172a" stroke="#ffffff" strokeWidth="4" paintOrder="stroke">P</text>
                 <circle
                   cx={P[0]}
                   cy={P[1]}
@@ -23958,7 +24135,11 @@ void main() {
                   </div>
                   <p>
                     {marcadas.some((k) => k !== "sen" && k !== "cos")
-                      ? "El lado del ángulo, prolongado, corta las rectas x = 1 e y = 1: en esos cortes salen la tangente, la secante, la cotangente y la cosecante. "
+                      ? !hayTg
+                        ? "El lado del ángulo es paralelo a la recta x = 1 y no la corta: la tangente y la secante no existen. En el corte con y = 1 salen la cotangente y la cosecante. "
+                        : !hayCotg
+                          ? "El lado del ángulo es paralelo a la recta y = 1 y no la corta: la cotangente y la cosecante no existen. En el corte con x = 1 salen la tangente y la secante. "
+                          : "El lado del ángulo, prolongado, corta las rectas x = 1 e y = 1: en esos cortes salen la tangente, la secante, la cotangente y la cosecante. "
                       : ""}
                     Deja marcada una sola para ver por qué mide eso.
                   </p>
@@ -31618,7 +31799,7 @@ void main() {
       }
 
       function formatearExtremo(valor) {
-        return String(valor).replace(".", ",");
+        return String(valor).replace(".", ",").replace("-", "−");
       }
 
       function notacionIntervalo(intervalo) {
@@ -31939,7 +32120,7 @@ void main() {
                       fontSize="13"
                       textAnchor="middle"
                     >
-                      {valor}
+                      {formatearExtremo(valor)}
                     </text>
                   </g>
                 ))}
@@ -32355,13 +32536,71 @@ void main() {
         );
       }
 
+      const TOPE_DE_FORMULA_VIVA = 60;
+      function encogerFormulaViva(caja) {
+        const dentro = caja && caja.querySelector(".katex-display");
+        const cuenta = dentro && dentro.querySelector(".katex-html");
+        if (!cuenta) {
+          return;
+        }
+        dentro.style.fontSize = "";
+        const estilo = window.getComputedStyle(caja);
+        const ancho = caja.clientWidth - parseFloat(estilo.paddingLeft) - parseFloat(estilo.paddingRight);
+        let tanto = 100;
+        for (let vuelta = 0; vuelta < 3 && ancho > 0 && cuenta.scrollWidth > ancho + 1 && tanto > TOPE_DE_FORMULA_VIVA; vuelta++) {
+          tanto = Math.max(TOPE_DE_FORMULA_VIVA, Math.floor((0.99 * tanto * ancho) / cuenta.scrollWidth));
+          dentro.style.fontSize = tanto + "%";
+        }
+      }
+
       function FormulaViva({ tex }) {
+        const caja = React.useRef(null);
+        React.useLayoutEffect(() => {
+          encogerFormulaViva(caja.current);
+        }, [tex]);
+        React.useEffect(() => {
+          let viva = true;
+          let anchoVisto = -1;
+          const mide = () => {
+            if (viva) {
+              encogerFormulaViva(caja.current);
+            }
+          };
+          window.addEventListener("resize", mide);
+          document.addEventListener("letra-clase", mide);
+          if (document.fonts && document.fonts.ready) {
+            document.fonts.ready.then(mide);
+          }
+          const vigia =
+            window.ResizeObserver && caja.current
+              ? new window.ResizeObserver(() => {
+                  const ancho = caja.current ? caja.current.clientWidth : 0;
+                  if (ancho !== anchoVisto) {
+                    anchoVisto = ancho;
+                    window.requestAnimationFrame(mide);
+                  }
+                })
+              : null;
+          if (vigia) {
+            vigia.observe(caja.current);
+          }
+          return () => {
+            viva = false;
+            window.removeEventListener("resize", mide);
+            document.removeEventListener("letra-clase", mide);
+            if (vigia) {
+              vigia.disconnect();
+            }
+          };
+        }, []);
+
         if (!window.katex) {
           return <p className="formula-viva">{tex}</p>;
         }
 
         return (
           <p
+            ref={caja}
             className="formula-viva"
             dangerouslySetInnerHTML={{
               __html: window.katex.renderToString(tex, {
@@ -33155,9 +33394,26 @@ void main() {
           enteros.push(valor);
         }
 
+        const anchoRotuloPunto =
+          10.5 * ("(" + formatearExtremo(exponente) + "; " + formatearExtremo(Math.round(potencia * 100) / 100) + ")").length;
+        const [bx, by, gx, gy] = [px(exponente), py(potencia), px(potencia), py(exponente)];
+        const verdeIzquierda = gx + 16 + anchoRotuloPunto > LADO - 2;
+        const xVerde = verdeIzquierda ? gx - 16 : gx + 16;
+        const tapaAlEje = (y) => Math.max(0, Math.min(y + 6, py(0) + 32) - Math.max(y - 19, py(0) + 9));
+        const cruzan =
+          Math.min(bx + 16 + anchoRotuloPunto, verdeIzquierda ? gx - 16 : xVerde + anchoRotuloPunto) -
+            Math.max(bx + 16, verdeIzquierda ? xVerde - anchoRotuloPunto : xVerde) > -6 &&
+          Math.abs(gy + 30 - (by - 14)) < 29;
+        const rotuloAzul = { x: bx + 16, y: cruzan ? by + 30 : by - 14 };
+        const rotuloVerde = {
+          x: xVerde,
+          y: cruzan || tapaAlEje(gy + 30) > tapaAlEje(gy - 14) ? gy - 14 : gy + 30,
+          ancla: verdeIzquierda ? "end" : "start"
+        };
         const baseTex = numeroATex(base, 2);
         const exponenteTex = numeroATex(exponente, 1);
         const potenciaTex = numeroATex(potencia, 3);
+        const igualPotencia = Math.abs(potencia - Number(potencia.toFixed(3))) < 1e-9 ? "=" : "\\approx";
 
         return (
           <div className="componente-interactivo">
@@ -33273,7 +33529,7 @@ void main() {
                         fill="#55617a"
                         fontSize="20"
                       >
-                        {valor}
+                        {formatearExtremo(valor)}
                       </text>
                       <text
                         x={px(0) - 12}
@@ -33282,7 +33538,7 @@ void main() {
                         fill="#55617a"
                         fontSize="20"
                       >
-                        {valor}
+                        {formatearExtremo(valor)}
                       </text>
                     </g>
                   ))}
@@ -33337,8 +33593,8 @@ void main() {
                   strokeWidth="3"
                 />
                 <text
-                  x={px(exponente) + 16}
-                  y={py(potencia) - 14}
+                  x={rotuloAzul.x}
+                  y={rotuloAzul.y}
                   fill="#1d4ed8"
                   fontSize="22"
                   fontWeight="700"
@@ -33362,8 +33618,9 @@ void main() {
                   strokeWidth="3"
                 />
                 <text
-                  x={px(potencia) + 16}
-                  y={py(exponente) + 30}
+                  x={rotuloVerde.x}
+                  y={rotuloVerde.y}
+                  textAnchor={rotuloVerde.ancla}
                   fill="#047857"
                   fontSize="22"
                   fontWeight="700"
@@ -33397,13 +33654,13 @@ void main() {
                 baseTex +
                 "^{" +
                 exponenteTex +
-                "}=" +
+                "}" + igualPotencia +
                 potenciaTex +
                 "\\iff \\log_{" +
                 baseTex +
                 "}\\left(" +
                 potenciaTex +
-                "\\right)=" +
+                "\\right)" + igualPotencia +
                 exponenteTex
               }
             />
@@ -34025,7 +34282,8 @@ void main() {
                   tex={
                     "\\frac{A_2}{A_1}=10^{" +
                     numeroATex(diferencia, 1) +
-                    "}\\approx" +
+                    "}" +
+                    (Math.abs(diferencia - Math.round(diferencia)) < 1e-9 ? "=" : "\\approx") +
                     potenciaDeDiezATex(diferencia)
                   }
                 />
@@ -34036,7 +34294,8 @@ void main() {
                   tex={
                     "\\frac{E_2}{E_1}=10^{1{,}5\\cdot" +
                     numeroATex(diferencia, 1) +
-                    "}\\approx" +
+                    "}" +
+                    (Math.abs(1.5 * diferencia - Math.round(1.5 * diferencia)) < 1e-9 ? "=" : "\\approx") +
                     potenciaDeDiezATex(1.5 * diferencia)
                   }
                 />
@@ -34055,16 +34314,16 @@ void main() {
               </div>
               <div className="tarjeta-resultado">
                 <strong>El titular</strong>
-                <p style={{ margin: 0 }}>
+                <ParrafoConMillares>
                   {Math.abs(diferencia) < 0.05
                     ? "Con magnitudes iguales sí serían comparables."
-                    : "«El doble» confunde la escala: el seísmo 2 libera " +
+                    : "«El doble» confunde la escala: el seísmo " + (diferencia > 0 ? "2" : "1") + " libera " +
                       "unas " +
-                      Math.round(Math.pow(10, 1.5 * diferencia)).toLocaleString(
-                        "es-ES"
-                      ) +
-                      " veces la energía del seísmo 1."}
-                </p>
+                      (Math.pow(10, 1.5 * Math.abs(diferencia)) < 9.95
+                        ? String(Math.round(Math.pow(10, 1.5 * Math.abs(diferencia)) * 10) / 10).replace(".", ",")
+                        : Math.round(Math.pow(10, 1.5 * Math.abs(diferencia))).toLocaleString("es-ES")) +
+                      " veces la energía del seísmo " + (diferencia > 0 ? "1" : "2") + "."}
+                </ParrafoConMillares>
               </div>
             </div>
 
@@ -34506,6 +34765,10 @@ void main() {
             : "#1d4ed8";
 
         function grosorLegible(metros) {
+          return conEspacioDeMillares(grosorConPunto(metros));
+        }
+
+        function grosorConPunto(metros) {
           if (metros < 0.01) {
             return (metros * 1000).toFixed(1).replace(".", ",") + " mm";
           }
@@ -34802,7 +35065,7 @@ void main() {
                             strokeWidth="1.8"
                           />
                           <text
-                            x={EJE - 14}
+                            x={EJE - 17}
                             y={yLin(valor) + 5}
                             textAnchor="end"
                             fill="#33415c"
@@ -34888,7 +35151,7 @@ void main() {
                       {hitosAplastados > 0 && (
                         <text
                           x={EJE + 18}
-                          y={yLin(0) + 17}
+                          y={yLin(0) + 34}
                           fill="#33415c"
                           fontSize="13"
                           fontWeight="600"
@@ -34997,7 +35260,7 @@ void main() {
                         />
                         {k % 3 === 0 && (
                           <text
-                            x={EJE - 14}
+                            x={EJE - 17}
                             y={yMundo(Math.pow(10, k)) + 5}
                             textAnchor="end"
                             fill="#33415c"
@@ -35203,7 +35466,19 @@ void main() {
         [640, 120], [344, 108], [608, 170], [656, 66], [446, 56]
       ];
 
+      function conEspacioDeMillares(texto) {
+        return String(texto).replace(/(\d)\.(?=\d\d\d(?!\d))/g, (todo, cifra) => cifra + "\u202f");
+      }
+
+      function ParrafoConMillares({ children }) {
+        return <p style={{ margin: 0 }}>{conEspacioDeMillares(children)}</p>;
+      }
+
       function distanciaCosmicaLegible(metros) {
+        return conEspacioDeMillares(distanciaCosmicaConPunto(metros));
+      }
+
+      function distanciaCosmicaConPunto(metros) {
         if (metros === 0) {
           return "0 m";
         }
@@ -35386,6 +35661,15 @@ void main() {
           }
         }
 
+        if (marcas.length > 1) {
+          const ultima = marcas[marcas.length - 1];
+          const previa = marcas[marcas.length - 2];
+          if (ultima.x + 3.6 * ultima.texto.length > ANCHO - 4) {
+            ultima.alBorde = true;
+            ultima.callada = ANCHO - 4 - 7.2 * ultima.texto.length < previa.x + 3.6 * previa.texto.length + 2;
+          }
+        }
+
         function etiquetaPotenciaDiez(valor) {
           const exponente = Math.floor(Math.log10(valor) + 1e-9);
           const mantisa =
@@ -35415,7 +35699,7 @@ void main() {
 
         function pixelesLegibles(pixeles) {
           if (pixeles >= 10) {
-            return Math.round(pixeles).toLocaleString("es-ES") +
+            return conEspacioDeMillares(Math.round(pixeles).toLocaleString("es-ES")) +
               " píxeles";
           }
           if (pixeles >= 0.1) {
@@ -35617,20 +35901,37 @@ void main() {
                       strokeWidth="1.6"
                     />
                     <text
-                      x={marca.x}
+                      x={marca.alBorde ? ANCHO - 4 : marca.x}
                       y={EJE_Y + 26}
-                      textAnchor="middle"
+                      textAnchor={marca.alBorde ? "end" : "middle"}
                       fill="#f1f5fb"
                       fontSize="12.5"
+                      stroke="#141c3a"
+                      strokeWidth="3"
+                      strokeOpacity="0.85"
+                      paintOrder="stroke"
                     >
-                      {marca.texto}
+                      {marca.callada ? "" : marca.texto}
                     </text>
                   </g>
                 ))}
 
+                {racimos.map((racimo, indice) => (
+                  <line
+                    key={"linea-" + racimo.miembros[0].id}
+                    x1="0"
+                    y1={EJE_Y - 7}
+                    x2="0"
+                    y2={196 - (indice % 3) * 56 + 14}
+                    stroke={racimo.miembros.length === 1 ? "#9ec5e8" : "#f7c948"}
+                    strokeWidth="1.6"
+                    strokeDasharray="4 4"
+                    style={{ transform: "translateX(" + racimo.x.toFixed(1) + "px)", transition: "transform 450ms ease" }}
+                  />
+                ))}
                 {racimos.map((racimo, indice) => {
                   const fila = indice % 3;
-                  const yEtiqueta = 196 - fila * 42;
+                  const yEtiqueta = 196 - fila * 56;
                   const solo =
                     racimo.miembros.length === 1
                       ? racimo.miembros[0]
@@ -35656,15 +35957,6 @@ void main() {
                         transition: "transform 450ms ease"
                       }}
                     >
-                      <line
-                        x1="0"
-                        y1={EJE_Y - 7}
-                        x2="0"
-                        y2={yEtiqueta + 14}
-                        stroke={solo ? "#9ec5e8" : "#f7c948"}
-                        strokeWidth="1.6"
-                        strokeDasharray="4 4"
-                      />
                       <circle
                         cx="0"
                         cy={EJE_Y}
@@ -35741,6 +36033,10 @@ void main() {
                     fill="#f1f5fb"
                     fontSize="12.5"
                     fontWeight="600"
+                    stroke="#141c3a"
+                    strokeWidth="3"
+                    strokeOpacity="0.85"
+                    paintOrder="stroke"
                   >
                     {"← " +
                       fueraIzquierda +
@@ -36077,15 +36373,6 @@ void main() {
                     />
                     <text
                       x={xBarra(indice) + anchoBarra / 2}
-                      y={yDesde(pct) - 7}
-                      fill="#334155"
-                      fontSize="12.5"
-                      textAnchor="middle"
-                    >
-                      {coma(pct, 1)}
-                    </text>
-                    <text
-                      x={xBarra(indice) + anchoBarra / 2}
                       y="312"
                       fill="#526077"
                       fontSize="15"
@@ -36114,6 +36401,25 @@ void main() {
                     strokeWidth="1.6"
                   />
                 ))}
+                {porcentajes.map((pct, indice) => {
+                  const ley = yDesde(BENFORD_PORCENTAJES[indice]);
+                  const y = yDesde(pct) - 7;
+                  return (
+                    <text
+                      key={"valor" + indice}
+                      x={xBarra(indice) + anchoBarra / 2}
+                      y={ley > y - 16 && ley < y + 8 ? ley - 9 : y}
+                      fill="#334155"
+                      fontSize="12.5"
+                      textAnchor="middle"
+                      stroke="#ffffff"
+                      strokeWidth="3"
+                      paintOrder="stroke"
+                    >
+                      {coma(pct, 1)}
+                    </text>
+                  );
+                })}
               </svg>
             </div>
 
@@ -36556,8 +36862,8 @@ void main() {
                         .concat(raicesFinales)
                         .map((valor) => formatearExtremo(valor))
                         .join(", ") +
-                      ". Cada ficha descartada fue un valor no nulo del " +
-                      "polinomio; cada factor, una raíz."
+                      ". Cada ficha descartada dio un resto distinto de " +
+                      "cero; cada factor, una raíz."
                     : "Las raíces son " + nombreDeRaiz(raicesFinales[0]) + " y " +
                       nombreDeRaiz(raicesFinales[1]) + ": existían, " +
                       "pero ningún divisor entero podía encontrarlas. " +
@@ -36575,19 +36881,19 @@ void main() {
           clave: "i0",
           etiquetaTex: "(-\\infty,-1)",
           dentro: (valor) => valor < -1,
-          sugerencia: "por ejemplo -2"
+          sugerencia: "ej. −2"
         },
         {
           clave: "i1",
           etiquetaTex: "(-1,3)",
           dentro: (valor) => valor > -1 && valor < 3,
-          sugerencia: "por ejemplo 0"
+          sugerencia: "ej. 0"
         },
         {
           clave: "i2",
           etiquetaTex: "(3,+\\infty)",
           dentro: (valor) => valor > 3,
-          sugerencia: "por ejemplo 4"
+          sugerencia: "ej. 4"
         }
       ];
 
@@ -36618,7 +36924,7 @@ void main() {
           if (texto === "" || texto === "-") {
             return null;
           }
-          const numero = Number(String(texto).replace(",", "."));
+          const numero = Number(String(texto).replace(",", ".").replace("−", "-"));
           return Number.isFinite(numero) ? numero : null;
         };
 
@@ -37090,6 +37396,7 @@ void main() {
               ]
             : [];
 
+        const igualRaiz = Math.abs(Math.sqrt(Math.abs(discriminante)) % 1) < 1e-9 ? "=" : "\\approx";
         const anchoPx = (equis) => 20 + ((equis + 1) / 7) * 560;
         const altoPx = (ye) => 300 - ((ye + 10) / 24) * 280;
         let puntos = "";
@@ -37210,9 +37517,9 @@ void main() {
                   La parábola corta al eje en{" "}
                   <MatematicaEnLinea
                     tex={
-                      "x=" +
+                      "x" + igualRaiz +
                       texNumero(raices[0]) +
-                      "\\ \\text{y}\\ x=" +
+                      "\\ \\text{y}\\ x" + igualRaiz +
                       texNumero(raices[1])
                     }
                   />
@@ -37327,7 +37634,7 @@ void main() {
                         fontSize="15"
                         fill="var(--texto-suave)"
                       >
-                        {entero}
+                        {formatearExtremo(entero)}
                       </text>
                     )}
                   </g>
@@ -38037,7 +38344,8 @@ void main() {
                   texT +
                   ")=100\\cdot 0{,}8^{" +
                   texT +
-                  "}\\approx " +
+                  "}" +
+                  (Math.abs(cantidad - Math.round(cantidad * 10) / 10) < 1e-9 ? "=" : "\\approx ") +
                   texMg(cantidad) +
                   "\\ \\text{mg}"
                 }
@@ -38149,7 +38457,7 @@ void main() {
               >
                 <rect
                   x="60"
-                  y={250 - otroLado * escala}
+                  y={236 - otroLado * escala}
                   width={lado * escala}
                   height={otroLado * escala}
                   fill={
@@ -38163,7 +38471,7 @@ void main() {
                 />
                 <text
                   x={60 + (lado * escala) / 2}
-                  y="256"
+                  y="254"
                   textAnchor="middle"
                   fontSize="14"
                   fill="var(--texto-suave)"
@@ -38172,13 +38480,13 @@ void main() {
                 </text>
                 <text
                   x="46"
-                  y={250 - (otroLado * escala) / 2}
+                  y={Math.min(236 - (otroLado * escala) / 2, 192)}
                   textAnchor="middle"
                   fontSize="14"
                   fill="var(--texto-suave)"
                   transform={
                     "rotate(-90 46 " +
-                    (250 - (otroLado * escala) / 2) +
+                    Math.min(236 - (otroLado * escala) / 2, 192) +
                     ")"
                   }
                 >
@@ -38368,8 +38676,8 @@ void main() {
                   strokeDasharray="7 4"
                 />
                 <text
-                  x="565"
-                  y="308"
+                  x="570"
+                  y="280"
                   textAnchor="end"
                   fontSize="14"
                   fill="var(--texto-suave)"
@@ -38377,8 +38685,8 @@ void main() {
                   sillas x
                 </text>
                 <text
-                  x="30"
-                  y="30"
+                  x="58"
+                  y="26"
                   fontSize="14"
                   fill="var(--texto-suave)"
                 >
@@ -39230,6 +39538,22 @@ void main() {
         const ay = 272;
         const vertice = (h) => [ax + h * Math.cos(radianes) * escala, ay - h * Math.sin(radianes) * escala];
         const [rx, ty] = [ax + contiguo * escala, ay - opuesto * escala];
+        const tocaAlfa = (x0, x1, base) => x0 < 92 && x1 > 78 && base + 4 > 244 && base - 14 < 268;
+        const anchoC = 7.1 * ("c = " + decimalTrigo(opuesto, 2)).length;
+        const anchoA = 6.7 * ("a = " + decimalTrigo(hipotenusa, 1)).length;
+        const cDentro = rx + 8 + anchoC > 468;
+        const xC = cDentro ? rx - 8 : rx + 8;
+        const [c0, c1] = cDentro ? [xC - anchoC, xC] : [xC, xC + anchoC];
+        const yC = tocaAlfa(c0, c1, (ay + ty) / 2 + 5) ? Math.min((ay + ty) / 2 + 5, 240) : (ay + ty) / 2 + 5;
+        const xA = Math.max((ax + rx) / 2 - 16, anchoA + 2);
+        let yA = (ay + ty) / 2 - 10;
+        if (tocaAlfa(xA - anchoA, xA, yA)) {
+          yA = Math.min(yA, 240);
+        }
+        if (xA - anchoA < c1 + 2 && xA > c0 - 2 && Math.abs(yA - yC) < 20) {
+          yA = yC - 20;
+        }
+        const marcaRecto = Math.min(12, (rx - ax) * 0.6, (ay - ty) * 0.6);
         const [gx, gy] = vertice(10);
         const arcoAlfa = (() => {
           const radio = 34;
@@ -39282,16 +39606,16 @@ void main() {
               >
                 <path d={"M" + ax + " " + ay + "L" + gx.toFixed(1) + " " + gy.toFixed(1) + "V" + ay + "Z"} fill="none" stroke="var(--texto-suave)" strokeWidth="1.2" strokeDasharray="5 5" />
                 <path d={"M" + ax + " " + ay + "H" + rx.toFixed(1) + "V" + ty.toFixed(1) + "Z"} fill="#dbeafe" stroke="#1e3a8a" strokeWidth="2.5" strokeLinejoin="round" />
-                <path d={"M" + (rx - 12).toFixed(1) + " " + ay + "v-12h12"} fill="none" stroke="#1e3a8a" strokeWidth="1.5" />
+                <path d={"M" + (rx - marcaRecto).toFixed(1) + " " + ay + "v" + (-marcaRecto).toFixed(1) + "h" + marcaRecto.toFixed(1)} fill="none" stroke="#1e3a8a" strokeWidth="1.5" />
                 <path d={arcoAlfa} fill="none" stroke="#047857" strokeWidth="2" />
-                <text x={ax + 44} y={ay - 9} fontSize="17" fill="#047857" fontStyle="italic">α</text>
+                <text x={ax + 44} y={ay - 9} fontSize="17" fill="#047857" fontStyle="italic" stroke="#ffffff" strokeWidth="4" paintOrder="stroke">α</text>
                 <text x={(ax + rx) / 2} y={ay + 20} fontSize="15" textAnchor="middle" fill="#1e3a8a">
                   b = {decimalTrigo(contiguo, 2)}
                 </text>
-                <text x={rx + 8} y={(ay + ty) / 2 + 5} fontSize="15" fill="#b91c1c">
+                <text x={xC} y={yC} fontSize="15" textAnchor={cDentro ? "end" : "start"} fill="#b91c1c" stroke="#ffffff" strokeWidth="4" paintOrder="stroke">
                   c = {decimalTrigo(opuesto, 2)}
                 </text>
-                <text x={(ax + rx) / 2 - 16} y={(ay + ty) / 2 - 10} fontSize="15" textAnchor="end" fill="#1e3a8a">
+                <text x={xA} y={yA} fontSize="15" textAnchor="end" fill="#1e3a8a" stroke="#ffffff" strokeWidth="4" paintOrder="stroke">
                   a = {decimalTrigo(hipotenusa, 1)}
                 </text>
                 <text x="462" y="20" fontSize="13" textAnchor="end" fill="var(--texto-suave)">
@@ -40114,6 +40438,13 @@ void main() {
       ];
 
       function SolucionesEcuacionInteractivo({ configuracion, alPreparar }) {
+        const texDecimal = (v, cifras) => {
+          let texto = (Math.abs(v) < 0.0005 ? 0 : v).toFixed(cifras);
+          while (texto.indexOf(".") >= 0 && (texto.endsWith("0") || texto.endsWith("."))) {
+            texto = texto.slice(0, -1);
+          }
+          return texto.replace(".", "{,}");
+        };
         const [razon, setRazon] = React.useState(["sen", "cos", "tg"].includes(configuracion.razon) ? configuracion.razon : "sen");
         const [valor, setValor] = React.useState(Number.isFinite(Number(configuracion.valor)) ? Number(configuracion.valor) : -0.7071);
 
@@ -40132,7 +40463,7 @@ void main() {
         const k = exacto ? exacto.v : valor;
         const grado = (rad) => {
           const g = (((rad * 180) / Math.PI) % 360 + 360) % 360;
-          return Math.abs(g - Math.round(g)) < 0.01 ? Math.round(g) % 360 : Math.round(g * 100) / 100;
+          return (Math.round(g * 100) / 100) % 360;
         };
         let soluciones = [];
         if (razon === "sen") {
@@ -40149,7 +40480,7 @@ void main() {
         const textoGrado = (g) => String(g).replace(".", "{,}") + "^\\circ";
         const nombreTex = { sen: "\\operatorname{sen}", cos: "\\cos", tg: "\\operatorname{tg}" }[razon];
         const valorTex = exacto ? exacto.tex : texDecimal(valor, 2);
-        const aproximado = !exacto && razon !== "tg" ? "\\approx" : "=";
+        const igualSolucion = exacto ? "=" : "\\approx ";
 
         const cx = 220;
         const cy = 200;
@@ -40181,6 +40512,11 @@ void main() {
         const simetria = { sen: "simétricas respecto del eje vertical", cos: "simétricas respecto del eje horizontal", tg: "simétricas respecto del centro" }[razon];
         const referencia = grado(razon === "sen" ? Math.asin(Math.min(1, Math.abs(k))) : razon === "cos" ? Math.acos(Math.min(1, Math.abs(k))) : Math.atan(Math.abs(k)));
         const nombreDe = (i) => (soluciones.length === 2 && !juntas ? "x_" + (i + 1) : "x");
+        const rotuloEn = (g) => [cx + (R + 26) * Math.cos((g * Math.PI) / 180), cy - (R + 26) * Math.sin((g * Math.PI) / 180)];
+        const apartados =
+          soluciones.length === 2 &&
+          Math.abs(rotuloEn(soluciones[0])[0] - rotuloEn(soluciones[1])[0]) < 66 &&
+          Math.abs(rotuloEn(soluciones[0])[1] - rotuloEn(soluciones[1])[1]) < 20;
 
         return (
           <div className="componente-interactivo">
@@ -40209,7 +40545,7 @@ void main() {
               </div>
               <label className="control-rango">
                 <span>Valor</span>
-                <output>{decimalTrigo(valor, 2)}</output>
+                <output>{texDecimal(valor, 2).replace("{,}", ",").replace("-", "−")}</output>
                 <input
                   type="range"
                   min={razon === "tg" ? "-4" : "-1"}
@@ -40249,7 +40585,17 @@ void main() {
                     <g key={g}>
                       <line x1={cx} y1={cy} x2={x} y2={y} stroke={colorDe(i)} strokeWidth="2.6" />
                       <circle cx={x} cy={y} r="9" fill={colorDe(i)} />
-                      <text x={lx} y={ly + 5} fontSize="16" textAnchor="middle" fill={colorDe(i)} fontWeight="700">
+                      <text
+                        x={apartados ? lx + (lx < cx ? 22 : -22) : lx}
+                        y={ly + 5}
+                        fontSize="16"
+                        textAnchor={apartados ? (lx < cx ? "end" : "start") : "middle"}
+                        fill={colorDe(i)}
+                        fontWeight="700"
+                        stroke="#ffffff"
+                        strokeWidth="4"
+                        paintOrder="stroke"
+                      >
                         {String(g).replace(".", ",")}°
                       </text>
                     </g>
@@ -40262,7 +40608,7 @@ void main() {
               <strong>
                 {soluciones.length === 1 ? "Una sola solución en cada vuelta" : "Dos soluciones en cada vuelta, " + simetria}
               </strong>
-              <FormulaViva tex={nombreTex + " x" + aproximado + valorTex} />
+              <FormulaViva tex={nombreTex + " x=" + valorTex} />
               {juntas ? (
                 <>
                   <p>Con sus vueltas:</p>
@@ -40277,28 +40623,42 @@ void main() {
                     Se diferencian en <MatematicaEnLinea tex="180^\circ" />: son puntos opuestos. Se juntan en una, con{" "}
                     <MatematicaEnLinea tex="k\in\mathbb{Z}" />:
                   </p>
-                  <FormulaViva tex={"x=" + conVueltas(soluciones[0], 180)} />
+                  <FormulaViva tex={"x" + igualSolucion + conVueltas(soluciones[0], 180)} />
                 </>
               ) : (
                 <>
                   <p>
                     Entre 0° y 360°,{" "}
-                    <MatematicaEnLinea tex={soluciones.map((g, i) => nombreDe(i) + "=" + textoGrado(g)).join("\\ \\text{y}\\ ")} />
+                    <MatematicaEnLinea tex={soluciones.map((g, i) => nombreDe(i) + igualSolucion + textoGrado(g)).join("\\ \\text{y}\\ ")} />
                     . Todas, con <MatematicaEnLinea tex="k\in\mathbb{Z}" />:
                   </p>
                   <FormulaViva
                     tex={
                       "\\begin{aligned}" +
-                      soluciones.map((g, i) => nombreDe(i) + "&=" + conVueltas(g, 360)).join("\\\\") +
+                      soluciones.map((g, i) => nombreDe(i) + "&" + igualSolucion + conVueltas(g, 360)).join("\\\\") +
                       "\\end{aligned}"
                     }
                   />
                 </>
               )}
-              <p>
-                El ángulo agudo con ese valor, sin el signo, es <MatematicaEnLinea tex={textoGrado(referencia)} />; el
-                signo dice en qué cuadrantes están las soluciones.
-              </p>
+              {referencia === 0 || referencia === 90 ? (
+                <p>
+                  {soluciones.length === 1
+                    ? "Con ese valor, la solución cae sobre un eje, no en un cuadrante."
+                    : "Con ese valor, las soluciones caen sobre un eje, no en un cuadrante."}
+                </p>
+              ) : (
+                <p>
+                  El ángulo agudo con ese valor, sin el signo, {exacto ? "es" : "sale con la calculadora:"}{" "}
+                  <MatematicaEnLinea
+                    tex={
+                      (exacto ? "" : ({ sen: "\\operatorname{arcsen}", cos: "\\operatorname{arccos}", tg: "\\operatorname{arctg}" })[razon] +
+                        texDecimal(Math.abs(valor), 2) + "\\approx ") + textoGrado(referencia)
+                    }
+                  />; el
+                  signo dice en qué cuadrantes están las soluciones.
+                </p>
+              )}
             </div>
           </div>
         );
@@ -40329,16 +40689,41 @@ void main() {
         const unicos = validos.length === 2 && Math.abs(validos[0] - validos[1]) < 1e-6 ? [validos[0]] : validos;
 
         const uno = (v) => Math.round(v * 10) / 10;
-        const escala = 20;
+        const escala = Math.min(20, 422 / Math.max(1, ...unicos));
         const ox = 40;
         const oy = 280;
         const X = (x) => ox + x * escala;
         const Y = (y) => oy - y * escala;
         const cx = X(pie);
         const cy = Y(altura);
+        const xAngulo = X(0) + Math.max(42, 23 / Math.tan(A));
+        const finB = uno((X(0) + cx) / 2 - 22);
+        const baseB = uno((Y(0) + cy) / 2 - 10);
+        const corrigeB = Math.max(0, 62 - finB);
+        const finAltura = uno(cx) - 6;
+        const baseAltura = uno((cy + Y(0)) / 2);
+        const pisaAltura =
+          finB + corrigeB > finAltura - 74 && finB + corrigeB - 60 < finAltura && baseB + 4 > baseAltura - 12 && baseB - 13 < baseAltura + 3;
+        const subeB = pisaAltura ? baseAltura - 15 - (baseB + 4) : 0;
+        const rotulosB = unicos.map((x) => uno(X(x)));
+        if (rotulosB.length === 2 && rotulosB[1] - rotulosB[0] < 22) {
+          const medio = (rotulosB[0] + rotulosB[1]) / 2;
+          rotulosB[0] = medio - 11;
+          rotulosB[1] = medio + 11;
+        }
+        if (rotulosB.length > 0) {
+          rotulosB[0] = Math.max(rotulosB[0], X(0) + 13);
+        }
+        if (rotulosB.length === 2) {
+          rotulosB[1] = Math.max(rotulosB[1], rotulosB[0] + 22);
+        }
         const colores = ["#047857", "#c2410c"];
         const senB = altura / a;
         const grados = (rad) => (rad * 180) / Math.PI;
+        const igualAmbiguo = (v, cifras) => {
+          const redondo = Math.round(v * Math.pow(10, cifras)) / Math.pow(10, cifras);
+          return Math.abs(v - redondo) < 1e-6 ? "=" + String(redondo).replace(".", "{,}") : "\\approx" + texDecimal(v, cifras);
+        };
         const triangulos = unicos.map((xb) => {
           const vBA = [0 - xb, 0];
           const vBC = [pie - xb, altura];
@@ -40346,7 +40731,13 @@ void main() {
           const angB = grados(Math.acos(Math.max(-1, Math.min(1, coseno))));
           return { xb, angB, angC: 180 - angulo - angB, c: xb };
         });
-        const texDec = (v) => texDecimal(v, 2);
+        const texDec = (v, cifras) => {
+          let texto = texDecimal(v, cifras || 2);
+          while (texto.indexOf("{,}") >= 0 && (texto.endsWith("0") || texto.endsWith("{,}"))) {
+            texto = texto.endsWith("{,}") ? texto.slice(0, -3) : texto.slice(0, -1);
+          }
+          return texto;
+        };
         let titulo;
         if (unicos.length === 0) {
           titulo = disc < -1e-9 ? "Ningún triángulo: el lado a no llega a la recta" : "Ningún triángulo: los cortes quedan del otro lado de A";
@@ -40412,19 +40803,21 @@ void main() {
                   stroke="#047857"
                   strokeWidth="2"
                 />
-                <text x={X(0) + 42} y={Y(0) - 10} fontSize="15" fill="#047857">{angulo}°</text>
-                <text x={uno((X(0) + cx) / 2 - 22)} y={uno((Y(0) + cy) / 2 - 10)} fontSize="15" textAnchor="end" fill="#1e293b">
-                  b = {decimalTrigo(b, 1)}
+                <text x={xAngulo} y={Y(0) - 10} fontSize="15" fill="#047857" stroke="#ffffff" strokeWidth="4" paintOrder="stroke">{angulo}°</text>
+                <g transform={"translate(" + corrigeB + " " + subeB + ")"}>
+                <text x={uno((X(0) + cx) / 2 - 22)} y={uno((Y(0) + cy) / 2 - 10)} fontSize="15" textAnchor="end" fill="#1e293b" stroke="#ffffff" strokeWidth="4" paintOrder="stroke">
+                  b = {decimalTrigo(b, 1).replace(",0", "")}
                 </text>
-                <text x={X(0) - 8} y={Y(0) + 20} fontSize="15" fill="#1e293b">A</text>
+                </g>
+                <text x={X(0) - 8} y={Y(0) + 20} fontSize="15" fill="#1e293b" stroke="#ffffff" strokeWidth="4" paintOrder="stroke">A</text>
                 <text x={uno(cx)} y={uno(cy) - 12} fontSize="15" textAnchor="middle" fill="#1e293b">C</text>
-                <text x={uno(cx) - 6} y={uno((cy + Y(0)) / 2)} fontSize="13" textAnchor="end" fill="#64748b">
+                <text x={uno(cx) - 6} y={uno((cy + Y(0)) / 2)} fontSize="13" textAnchor="end" fill="#64748b" stroke="#ffffff" strokeWidth="4" paintOrder="stroke">
                   altura {decimalTrigo(altura, 2)}
                 </text>
                 {triangulos.map((t, i) => (
                   <g key={"b" + i}>
                     <circle cx={uno(X(t.xb))} cy={Y(0)} r="7" fill={colores[i]} />
-                    <text x={uno(X(t.xb))} y={Y(0) + 24} fontSize="15" textAnchor="middle" fill={colores[i]} fontWeight="700">
+                    <text x={rotulosB[i]} y={Y(0) + 24} fontSize="15" textAnchor="middle" fill={colores[i]} fontWeight="700" stroke="#ffffff" strokeWidth="4" paintOrder="stroke">
                       {"B" + (triangulos.length > 1 ? (i === 0 ? "₁" : "₂") : "")}
                     </text>
                   </g>
@@ -40437,7 +40830,7 @@ void main() {
               <FormulaViva
                 tex={
                   "\\operatorname{sen}\\hat B=\\frac{b\\operatorname{sen}\\hat A}{a}=\\frac{" + texDec(b) + "\\operatorname{sen}" + angulo + "^\\circ}{" +
-                  texDecimal(a, 1) + "}\\approx" + texDecimal(senB, 3)
+                  texDec(a, 1) + "}" + igualAmbiguo(senB, 3)
                 }
               />
               <p>
@@ -40458,8 +40851,8 @@ void main() {
                       {i > 0 ? "; " : ""}
                       <MatematicaEnLinea
                         tex={
-                          (triangulos.length > 1 ? "B_" + (i + 1) : "\\hat B") + "\\approx" + texDecimal(t.angB, 2) + "^\\circ,\\ \\hat C\\approx" +
-                          texDecimal(t.angC, 2) + "^\\circ,\\ c\\approx" + texDecimal(t.c, 2)
+                          (triangulos.length > 1 ? "B_" + (i + 1) : "\\hat B") + igualAmbiguo(t.angB, 2) + "^\\circ,\\ \\hat C" +
+                          igualAmbiguo(t.angC, 2) + "^\\circ,\\ c" + igualAmbiguo(t.c, 2)
                         }
                       />
                     </span>
