@@ -25345,6 +25345,614 @@ Bachillerato</p>
         construir: rectificacionCircConstruir
       };
 
+      // ---- Las láminas de clase de la unidad 8: las piezas de tangencias
+      // que se reproducen a escala (desde el 9 de diciembre de 2026) ----
+      //
+      // Cada pieza tiene sus medidas reales, en milímetros, y su geometría
+      // se calcula con `f` píxeles por milímetro real: en el trazado, la
+      // escala del ejercicio por los píxeles de un milímetro del papel; en
+      // la figura acotada del enunciado, lo que quepa. Los datos no se
+      // cambian: el asa solo lleva el dibujo de un sitio a otro.
+
+      // La cuchara. El mango acaba en una circunferencia de radio 16; el
+      // cuenco, de radio 34, tiene el centro a 202 mm, y la punta, de radio
+      // 20, 42 mm más allá. Dos arcos de radio 90 abrazan el cuenco y la
+      // punta; los bordes del mango son las tangentes desde el centro del
+      // cuenco a la circunferencia del mango, y dos arcos de radio 26 los
+      // enlazan con el cuenco. De cada mitad (la de arriba y la de abajo):
+      // G, el centro del arco grande, con sus puntos de tangencia A2 (en el
+      // cuenco) y A3 (en la punta); T, el del borde en el mango; F, el centro
+      // del enlace, con E (en el borde) y B (en el cuenco).
+      var CUCHARA = { largo: 202, punta: 42, mango: 16, cuenco: 34, pico: 20, arco: 90, enlace: 26 };
+
+      function cucharaGeometria(O, f) {
+        var m = CUCHARA;
+        var O2 = pt(O.x + m.largo * f, O.y);
+        var O3 = pt(O2.x + m.punta * f, O.y);
+        var r1 = m.mango * f;
+        var r2 = m.cuenco * f;
+        var r3 = m.pico * f;
+        var R = m.arco * f;
+        var e = m.enlace * f;
+        var M = entre(O, O2, 0.5);
+        var centros = cortesCircunferencias(O2, R - r2, O3, R - r3);
+        var tangencias = cortesCircunferencias(O, r1, M, distancia(M, O));
+        var largoEnlace = Math.sqrt((r2 + e) * (r2 + e) - e * e);
+        var mitad = function (i) {
+          var s = i === 0 ? -1 : 1;
+          // El arco grande de arriba tiene el centro abajo, y al revés.
+          var G = centros[1 - i];
+          var T = tangencias[i];
+          var u = unitario(O2, T);
+          var n = pt(-u.y, u.x);
+          if (n.y * s < 0) {
+            n = pt(u.y, -u.x);
+          }
+          var E = avanzar(O2, u, largoEnlace);
+          var F = avanzar(E, n, e);
+          return {
+            s: s, G: G, T: T, u: u, n: n, E: E, F: F,
+            B: avanzar(O2, unitario(O2, F), r2),
+            A2: avanzar(O2, unitario(G, O2), r2),
+            A3: avanzar(O3, unitario(G, O3), r3)
+          };
+        };
+        return {
+          O1: O, O2: O2, O3: O3, M: M, r1: r1, r2: r2, r3: r3, R: R, e: e,
+          mitades: [mitad(0), mitad(1)]
+        };
+      }
+
+      // El contorno de la cuchara, de un tirón: el borde de arriba, su
+      // enlace, el cuenco, el arco grande, la punta y, de vuelta por abajo,
+      // hasta cerrar por el extremo del mango.
+      function cucharaContorno(g, estilo) {
+        var a = g.mitades[0];
+        var b = g.mitades[1];
+        return [
+          seg(a.T, a.E, estilo),
+          arcoEntre(a.F, a.E, a.B, estilo),
+          arcoEntre(g.O2, a.B, a.A2, estilo),
+          arcoEntre(a.G, a.A2, a.A3, estilo),
+          arcoEntre(g.O3, a.A3, b.A3, estilo),
+          arcoEntre(b.G, b.A3, b.A2, estilo),
+          arcoEntre(g.O2, b.A2, b.B, estilo),
+          arcoEntre(b.F, b.B, b.E, estilo),
+          seg(b.E, b.T, estilo),
+          arcoEntre(g.O1, b.T, a.T, estilo, true)
+        ];
+      }
+
+      // Una letra pequeña junto a un punto de tangencia: en estas piezas hay
+      // muchos y muy juntos.
+      function letraDeTangencia(p, texto, hacia) {
+        return rotulo(pt(p.x + hacia.x, p.y + hacia.y), texto, { cuerpo: 18 });
+      }
+
+      // Una medida tomada con la regla, que solo se ve en su paso.
+      function medidaConRegla(p, q, texto, sep) {
+        return con(cota(p, q, texto, sep), { recta: true, efimero: true, herramienta: "regla" });
+      }
+
+      // Una abertura del compás, que solo se ve en su paso.
+      function medidaDelCompas(p, texto) {
+        return rotulo(p, texto, { recta: true, cuerpo: 14, efimero: true, herramienta: "compas" });
+      }
+
+      // La cuchara es larga y estrecha: su lámina, algo más ancha que las
+      // demás y baja, para que quepa con todas sus letras.
+      var LIENZO_CUCHARA = [660, 320];
+
+      function cucharaConstruir(d) {
+        var escala = d.a / d.n;
+        var g = cucharaGeometria(d.O, d.px * escala);
+        var mm = function (real) {
+          return conComa(real * escala, 2);
+        };
+        var m = CUCHARA;
+        var O1 = g.O1;
+        var O2 = g.O2;
+        var O3 = g.O3;
+        var a = g.mitades[0];
+        var b = g.mitades[1];
+        var rG = g.R - g.r2;
+        var rG3 = g.R - g.r3;
+        var rF = g.r2 + g.e;
+        var rM = distancia(g.M, O1);
+        var med = mediatrizHasta(O1, O2, [], 0.52);
+        // Los centros de los arcos grandes: un arquito desde el cuenco y otro
+        // desde la punta, arriba y abajo.
+        var centrosGrandes = arcosConCompas(null, [
+          arquito(O2, rG, angulo(O2, a.G), 0.22, 1),
+          arquito(O2, rG, angulo(O2, b.G), 0.22, 1)
+        ]);
+        var centrosGrandes3 = arcosConCompas(null, [
+          arquito(O3, rG3, angulo(O3, a.G), 0.18, 1),
+          arquito(O3, rG3, angulo(O3, b.G), 0.18, 1)
+        ]);
+        // La paralela a cada borde del mango, a la distancia del enlace: una
+        // perpendicular corta, con la medida llevada con el compás, y el
+        // tramo de la paralela que hace falta.
+        var paralela = function (h) {
+          var pieP = avanzar(h.E, h.u, 40);
+          var q = avanzar(pieP, h.n, g.e);
+          var ang = angulo(pieP, q);
+          return [
+            seg(pieP, avanzar(q, h.n, 12), "aux"),
+            recto(pieP, avanzar(pieP, h.u, 10), q),
+            arco(pieP, g.e, ang - 0.16, ang + 0.16),
+            seg(avanzar(q, h.u, 34), avanzar(h.F, h.u, -34), "aux")
+          ];
+        };
+        var centrosEnlaces = arcosConCompas(null, [
+          arquito(O2, rF, angulo(O2, a.F), 0.14, 1),
+          arquito(O2, rF, angulo(O2, b.F), 0.14, 1)
+        ]);
+        var tangenciasEnlace = function (h) {
+          return [
+            seg(h.F, avanzar(h.E, h.n, -8), "aux"),
+            recto(h.E, h.F, avanzar(h.E, h.u, -10)),
+            seg(h.F, O2, "aux"),
+            punto(h.E, "", null),
+            punto(h.B, "", null)
+          ];
+        };
+        return {
+          base: [
+            rotulo(pt(46, 28), "E " + d.a + ":" + d.n, { recta: true, cuerpo: 19, fijo: true })
+          ],
+          pasos: [
+            [
+              seg(pt(O1.x - g.r1 - 16, O1.y), pt(O3.x + g.r3 + 16, O1.y), "aux"),
+              punto(O1, "O₁", pt(-14, 17)),
+              medidaConRegla(O1, O2, mm(m.largo), -30),
+              punto(O2, "O₂", pt(16, -15)),
+              medidaConRegla(O2, O3, mm(m.punta), -30),
+              punto(O3, "O₃", pt(2, 20))
+            ],
+            [
+              abrir(O1, polar(O1, g.r1, 0)),
+              arco(O1, g.r1, 0, TAU),
+              medidaDelCompas(pt(O1.x, O1.y - g.r1 - 12), mm(m.mango)),
+              abrir(O2, polar(O2, g.r2, 0)),
+              arco(O2, g.r2, 0, TAU),
+              medidaDelCompas(pt(O2.x - 30, O2.y - g.r2 - 12), mm(m.cuenco)),
+              abrir(O3, polar(O3, g.r3, 0)),
+              arco(O3, g.r3, 0, TAU),
+              medidaDelCompas(pt(O3.x + 26, O3.y - g.r3 - 10), mm(m.pico))
+            ],
+            centrosGrandes.trazos.concat(
+              [medidaDelCompas(pt(a.G.x - 50, a.G.y - 14), mm(m.arco - m.cuenco))],
+              centrosGrandes3.trazos,
+              [
+                medidaDelCompas(pt(a.G.x + 52, a.G.y + 16), mm(m.arco - m.pico)),
+                punto(a.G, "O₄", pt(-17, 16)),
+                punto(b.G, "O₅", pt(-17, -13))
+              ]
+            ),
+            [
+              seg(a.G, b.G, "aux"),
+              seg(b.G, avanzar(a.A3, unitario(b.G, a.A3), 14), "aux"),
+              seg(a.G, avanzar(b.A3, unitario(a.G, b.A3), 14), "aux"),
+              punto(a.A2, "", null),
+              letraDeTangencia(a.A2, "T₁", pt(-15, -12)),
+              punto(a.A3, "", null),
+              letraDeTangencia(a.A3, "T₂", pt(16, -12)),
+              punto(b.A2, "", null),
+              letraDeTangencia(b.A2, "T₃", pt(-15, 14)),
+              punto(b.A3, "", null),
+              letraDeTangencia(b.A3, "T₄", pt(16, 14)),
+              abrir(b.G, a.A2),
+              arcoEntre(b.G, a.A2, a.A3, "aux"),
+              llevar(b.G, a.A3, a.G, b.A2),
+              arcoEntre(a.G, b.A2, b.A3, "aux")
+            ],
+            med.trazos.concat([
+              punto(g.M, "M", pt(27, 31)),
+              abrir(g.M, O1),
+              arco(g.M, rM, Math.PI - 0.185, Math.PI + 0.185),
+              punto(a.T, "", null),
+              letraDeTangencia(a.T, "T₅", pt(-14, -12)),
+              punto(b.T, "", null),
+              letraDeTangencia(b.T, "T₆", pt(-14, 14)),
+              seg(avanzar(a.T, a.u, 16), O2, "aux"),
+              seg(avanzar(b.T, b.u, 16), O2, "aux")
+            ]),
+            paralela(a).concat(
+              [medidaDelCompas(mezclaEn(avanzar(a.E, a.u, 40), a.u, 20, a.n, g.e * 0.5), mm(m.enlace))],
+              paralela(b),
+              centrosEnlaces.trazos,
+              [
+                medidaDelCompas(pt(a.F.x + 22, a.F.y - 30), mm(m.cuenco + m.enlace)),
+                punto(a.F, "O₆", pt(-13, -15)),
+                punto(b.F, "O₇", pt(-13, 17))
+              ]
+            ),
+            tangenciasEnlace(a).concat(
+              [
+                letraDeTangencia(a.E, "T₇", pt(-14, -13)),
+                letraDeTangencia(a.B, "T₈", pt(15, -3))
+              ],
+              tangenciasEnlace(b),
+              [
+                letraDeTangencia(b.E, "T₉", pt(-14, 15)),
+                letraDeTangencia(b.B, "T₁₀", pt(19, 6)),
+                abrir(a.F, a.E),
+                arcoEntre(a.F, a.E, a.B, "aux"),
+                llevar(a.F, a.B, b.F, b.B),
+                arcoEntre(b.F, b.B, b.E, "aux")
+              ]
+            ),
+            cucharaContorno(g, "sol")
+          ],
+          porque: null
+        };
+      }
+
+      construcciones["lamina-cuchara"] = {
+        lienzo: LIENZO_CUCHARA,
+        datos: function () {
+          return { O: pt(66, 160), a: 3, n: 5, px: 3.52 };
+        },
+        asas: function (d) {
+          return { O: d.O };
+        },
+        mover: function (d, nombre, p) {
+          return moverDato(d, nombre, p);
+        },
+        valido: function (d) {
+          return d.a > 0 && d.n > 0 && d.px > 0 && cabe(cucharaConstruir(d), 6, LIENZO_CUCHARA);
+        },
+        construir: cucharaConstruir
+      };
+
+      // La pieza del punto A. En A, una circunferencia de 70 mm de diámetro
+      // y un agujero de 40 con un plano a 35 mm de su extremo izquierdo.
+      // Tres lóbulos de radio 20: dos en la vertical de A, a 60 mm (O1,
+      // arriba, y O2, abajo: 120 entre los dos), y otro 50 mm a su izquierda
+      // (O3). Un arco de radio 115 abraza los de O1 y O2 por la derecha; el
+      // borde recto de arriba es la tangente exterior común al lóbulo de O3
+      // y a la circunferencia de A; un arco de radio 15 lo enlaza con el
+      // lóbulo de O1, otro de 10 enlaza por abajo el lóbulo de O3 con la
+      // circunferencia de A, y otro de 15, esta con el lóbulo de O2. Cada
+      // enlace lleva su centro (C) y sus dos puntos de tangencia.
+      var PIEZA_A = { diametro: 70, agujero: 40, plano: 35, lobulo: 20, alto: 120, ancho: 50, arco: 115, enlace: 15, pequeno: 10 };
+
+      function piezaGeometria(A, f) {
+        var m = PIEZA_A;
+        var rA = (m.diametro / 2) * f;
+        var rH = (m.agujero / 2) * f;
+        var r = m.lobulo * f;
+        var R = m.arco * f;
+        var e = m.enlace * f;
+        var p = m.pequeno * f;
+        var O1 = pt(A.x, A.y - (m.alto / 2) * f);
+        var O2 = pt(A.x, A.y + (m.alto / 2) * f);
+        var O3 = pt(A.x - m.ancho * f, A.y);
+        var izquierdo = function (cortes) {
+          return cortes[0].x > cortes[1].x ? cortes[1] : cortes[0];
+        };
+        var alto = function (cortes) {
+          return cortes[0].y > cortes[1].y ? cortes[1] : cortes[0];
+        };
+        var bajo = function (cortes) {
+          return cortes[0].y > cortes[1].y ? cortes[0] : cortes[1];
+        };
+        // El arco grande: su centro, a R − r de O1 y de O2, a la izquierda.
+        var K = izquierdo(cortesCircunferencias(O1, R - r, O2, R - r));
+        // La tangente exterior común de arriba, con la auxiliar de radio
+        // rA − r y la circunferencia de diámetro O3A.
+        var M = entre(O3, A, 0.5);
+        var P = alto(cortesCircunferencias(A, rA - r, M, distancia(M, A)));
+        var u = unitario(A, P);
+        var TL = avanzar(O3, u, r);
+        var TA = avanzar(A, u, rA);
+        var w = unitario(TL, TA);
+        // El enlace de arriba: en la paralela a la tangente y a r + e de O1.
+        var C5 = cortesRectaCircunferencia(avanzar(TL, u, e), avanzar(TA, u, e), O1, r + e)[0];
+        // Los de abajo: el pequeño, entre el lóbulo de O3 y la circunferencia
+        // de A; el otro, entre esta y el lóbulo de O2.
+        var C6 = bajo(cortesCircunferencias(O3, r + p, A, rA + p));
+        var C7 = izquierdo(cortesCircunferencias(A, rA + e, O2, r + e));
+        var xPlano = A.x - rH + m.plano * f;
+        var yPlano = Math.sqrt(rH * rH - (xPlano - A.x) * (xPlano - A.x));
+        return {
+          A: A, O1: O1, O2: O2, O3: O3, rA: rA, rH: rH, r: r, R: R, e: e, p: p,
+          K: K, T1: avanzar(O1, unitario(K, O1), r), T2: avanzar(O2, unitario(K, O2), r),
+          M: M, P: P, u: u, w: w, TL: TL, TA: TA,
+          C5: C5, E5: avanzar(C5, u, -e), B5: avanzar(O1, unitario(O1, C5), r),
+          C6: C6, L6: avanzar(O3, unitario(O3, C6), r), A6: avanzar(A, unitario(A, C6), rA),
+          C7: C7, A7: avanzar(A, unitario(A, C7), rA), B7: avanzar(O2, unitario(O2, C7), r),
+          plano: [pt(xPlano, A.y - yPlano), pt(xPlano, A.y + yPlano)]
+        };
+      }
+
+      // El contorno de la pieza y sus líneas de dentro: el borde recto, el
+      // enlace de arriba, el lóbulo de O1, el arco grande, el lóbulo de O2,
+      // el enlace de abajo, el pequeño y el lóbulo de O3; después, lo que
+      // queda de la tangente, la circunferencia de A (que por la izquierda
+      // se funde con el lóbulo) y el agujero con su plano.
+      function piezaContorno(g, estilo) {
+        return [
+          seg(g.TL, g.E5, estilo),
+          arcoEntre(g.C5, g.E5, g.B5, estilo),
+          arcoEntre(g.O1, g.B5, g.T1, estilo),
+          arcoEntre(g.K, g.T1, g.T2, estilo),
+          arcoEntre(g.O2, g.T2, g.B7, estilo),
+          arcoEntre(g.C7, g.B7, g.A7, estilo),
+          arcoEntre(g.A, g.A7, g.A6, estilo),
+          arcoEntre(g.C6, g.A6, g.L6, estilo),
+          arcoEntre(g.O3, g.L6, g.TL, estilo, true),
+          seg(g.E5, g.TA, estilo),
+          arcoEntre(g.A, g.TA, g.A7, estilo, true),
+          arcoEntre(g.A, g.plano[0], g.plano[1], estilo, true),
+          seg(g.plano[0], g.plano[1], estilo)
+        ];
+      }
+
+      function enTriangulo(q, a, b, c) {
+        var lado = function (p1, p2) {
+          return (q.x - p2.x) * (p1.y - p2.y) - (p1.x - p2.x) * (q.y - p2.y);
+        };
+        var d1 = lado(a, b);
+        var d2 = lado(b, c);
+        var d3 = lado(c, a);
+        return !((d1 < 0 || d2 < 0 || d3 < 0) && (d1 > 0 || d2 > 0 || d3 > 0));
+      }
+
+      // Que el punto q sea de la zona rayada: el lóbulo de O3, la
+      // circunferencia de A y lo que las une (por arriba, hasta la tangente;
+      // por abajo, hasta el enlace pequeño), sin el agujero.
+      function piezaEnLaZona(g, q) {
+        var enA = distancia(q, g.A);
+        if (enA < g.rH && q.x < g.plano[0].x) {
+          return false;
+        }
+        return (
+          enA < g.rA ||
+          distancia(q, g.O3) < g.r ||
+          enTriangulo(q, g.O3, g.TL, g.TA) ||
+          enTriangulo(q, g.O3, g.TA, g.A) ||
+          (enTriangulo(q, g.O3, g.A, g.C6) && distancia(q, g.C6) > g.p)
+        );
+      }
+
+      // El rayado a 45 grados de una zona: de cada recta inclinada, separada
+      // `paso` de la anterior, los tramos que caen dentro. `dentro` dice si un
+      // punto es de la zona; se rastrea la caja que va de `desde` a `hasta`.
+      // Los tramos de menos de 16 no se trazan: junto a una letra o al
+      // contorno quedarían como motas.
+      function rayado(dentro, desde, hasta, paso) {
+        var u = pt(Math.SQRT1_2, -Math.SQRT1_2);
+        var n = pt(Math.SQRT1_2, Math.SQRT1_2);
+        var centro = entre(desde, hasta, 0.5);
+        var medio = distancia(desde, hasta) / 2;
+        var tramos = [];
+        var c;
+        var t;
+        var q;
+        var primero;
+        var ultimo;
+        var cerrar = function () {
+          if (primero && distancia(primero, ultimo) > 16) {
+            tramos.push(seg(primero, ultimo, "aux", { sinRegla: true, ritmo: 0.15, pausa: 0 }));
+          }
+          primero = null;
+        };
+        for (c = -medio; c <= medio; c += paso) {
+          primero = null;
+          for (t = -medio; t <= medio; t += 0.5) {
+            q = mezclaEn(centro, u, t, n, c);
+            if (dentro(q)) {
+              primero = primero || q;
+              ultimo = q;
+            } else {
+              cerrar();
+            }
+          }
+          cerrar();
+        }
+        return tramos;
+      }
+
+      var LIENZO_PIEZA = [560, 600];
+
+      function piezaConstruir(d) {
+        var escala = d.a / d.n;
+        var g = piezaGeometria(d.A, d.px * escala);
+        var m = PIEZA_A;
+        var mm = function (real) {
+          return conComa(real * escala, 2);
+        };
+        var A = g.A;
+        var O1 = g.O1;
+        var O2 = g.O2;
+        var O3 = g.O3;
+        var rK = g.R - g.r;
+        var rAux = g.rA - g.r;
+        var rM = distancia(g.M, A);
+        var med = mediatrizHasta(O3, A, [], 0.52);
+        var centroGrande = arcosConCompas(null, [
+          arquito(O1, rK, angulo(O1, g.K), 0.07, 1),
+          arquito(O2, rK, angulo(O2, g.K), 0.07, 1)
+        ]);
+        // La recta de O4 a cada lóbulo, solo donde hace falta: un trozo al
+        // salir de O4 y otro del centro del lóbulo al punto de tangencia.
+        // Entera, cruzaría los enlaces, que ya van cargados de líneas.
+        var rectaDelArco = function (O, T) {
+          var v = unitario(g.K, O);
+          return [
+            seg(g.K, avanzar(g.K, v, 52), "aux"),
+            seg(avanzar(O, v, -30), avanzar(T, v, 14), "aux")
+          ];
+        };
+        // Las letras que caen dentro de la zona rayada: el rayado se
+        // interrumpe a su alrededor, como en un plano.
+        var letraO3 = pt(-14, 18);
+        var letraM = pt(-17, 20);
+        var letraT8 = pt(24, -18);
+        var letraT9 = pt(27, -9);
+        // Del centro de un enlace a su punto de tangencia con la
+        // circunferencia de A: la recta apunta a A, pero solo se traza hasta
+        // pasar un poco del punto.
+        var haciaA = function (C, T) {
+          return seg(C, avanzar(T, unitario(C, A), 14), "aux");
+        };
+        // (El subíndice cuelga a la derecha y hacia abajo: el hueco de una
+        // letra con subíndice va un poco corrido hacia allí.)
+        var huecos = [
+          { c: pt(O3.x + letraO3.x + 3, O3.y + letraO3.y + 2), w: 18, h: 13 },
+          { c: pt(g.M.x + letraM.x, g.M.y + letraM.y), w: 15, h: 12 },
+          { c: pt(g.A6.x + letraT8.x + 3, g.A6.y + letraT8.y + 2), w: 17, h: 12 },
+          { c: pt(g.A7.x + letraT9.x + 3, g.A7.y + letraT9.y + 2), w: 17, h: 12 }
+        ];
+        var enLaZona = function (q) {
+          return piezaEnLaZona(g, q) && !huecos.some(function (hueco) {
+            return Math.abs(q.x - hueco.c.x) < hueco.w && Math.abs(q.y - hueco.c.y) < hueco.h;
+          });
+        };
+        // La paralela a la tangente, a la distancia del enlace.
+        var pieP = avanzar(g.E5, g.w, -34);
+        var q5 = avanzar(pieP, g.u, g.e);
+        var a5 = angulo(pieP, q5);
+        var centro6 = arcosConCompas(null, [arquito(O3, g.r + g.p, angulo(O3, g.C6), 0.13, 1)]);
+        var centro6A = arcosConCompas(null, [arquito(A, g.rA + g.p, angulo(A, g.C6), 0.09, 1)]);
+        var centro7 = arcosConCompas(null, [arquito(A, g.rA + g.e, angulo(A, g.C7), 0.08, 1)]);
+        var centro7B = arcosConCompas(null, [arquito(O2, g.r + g.e, angulo(O2, g.C7), 0.11, 1)]);
+        return {
+          base: [
+            rotulo(pt(LIENZO_PIEZA[0] - 52, 30), "E " + d.a + ":" + d.n, { recta: true, cuerpo: 19, fijo: true }),
+            punto(A, "A", pt(15, 18), { forma: "hueco" })
+          ],
+          pasos: [
+            [
+              seg(pt(g.K.x - 16, A.y), pt(A.x + g.rA + 40, A.y), "aux"),
+              seg(pt(A.x, O1.y - g.r - 14), pt(A.x, O2.y + g.r + 14), "aux"),
+              medidaConRegla(A, O1, mm(m.alto / 2), 26),
+              punto(O1, "O₁", pt(-18, -12)),
+              medidaConRegla(A, O2, mm(m.alto / 2), -26),
+              punto(O2, "O₂", pt(-18, 12)),
+              medidaConRegla(O3, A, mm(m.ancho), -30),
+              punto(O3, "O₃", letraO3)
+            ],
+            [
+              abrir(A, polar(A, g.rA, 0)),
+              arco(A, g.rA, 0, TAU),
+              medidaDelCompas(polar(A, g.rA + 14, -0.5), mm(m.diametro / 2)),
+              abrir(A, polar(A, g.rH, 0)),
+              arco(A, g.rH, 0, TAU),
+              medidaDelCompas(polar(A, g.rH * 0.62, 2.4), mm(m.agujero / 2)),
+              medidaConRegla(pt(A.x - g.rH, A.y), pt(g.plano[0].x, A.y), mm(m.plano), -(g.rH + 10)),
+              seg(avanzar(g.plano[0], pt(0, -1), 12), avanzar(g.plano[1], pt(0, 1), 12), "aux"),
+              abrir(O1, polar(O1, g.r, 0)),
+              arco(O1, g.r, 0, TAU),
+              llevar(O1, polar(O1, g.r, 0), O2, polar(O2, g.r, 0)),
+              arco(O2, g.r, 0, TAU),
+              llevar(O2, polar(O2, g.r, 0), O3, polar(O3, g.r, 0)),
+              arco(O3, g.r, 0, TAU),
+              medidaDelCompas(pt(O3.x, O3.y - g.r - 12), mm(m.lobulo))
+            ],
+            centroGrande.trazos.concat([
+              medidaDelCompas(pt(g.K.x + 6, g.K.y - 34), mm(m.arco - m.lobulo)),
+              punto(g.K, "O₄", pt(0, 27))
+            ], rectaDelArco(O1, g.T1), rectaDelArco(O2, g.T2), [
+              punto(g.T1, "", null),
+              letraDeTangencia(g.T1, "T₁", pt(17, -9)),
+              punto(g.T2, "", null),
+              letraDeTangencia(g.T2, "T₂", pt(17, 12)),
+              abrir(g.K, g.T1),
+              arcoEntre(g.K, g.T1, g.T2, "aux")
+            ]),
+            [
+              abrir(A, polar(A, rAux, 0)),
+              arco(A, rAux, 0, TAU, "guia", { sinRegla: true }),
+              medidaDelCompas(polar(A, rAux - 15, 2), mm(m.diametro / 2 - m.lobulo))
+            ].concat(med.trazos, [
+              punto(g.M, "M", letraM),
+              abrir(g.M, A),
+              arquito(g.M, rM, angulo(g.M, g.P), 0.3, 1),
+              punto(g.P, "P", pt(-11, 26)),
+              seg(A, avanzar(g.TA, g.u, 10), "aux"),
+              seg(O3, avanzar(g.TL, g.u, 10), "aux"),
+              punto(g.TL, "", null),
+              letraDeTangencia(g.TL, "T₃", pt(-24, -8)),
+              punto(g.TA, "", null),
+              letraDeTangencia(g.TA, "T₄", pt(20, -19)),
+              seg(avanzar(g.TL, g.w, -22), avanzar(g.TA, g.w, 12), "aux")
+            ]),
+            [
+              seg(pieP, avanzar(q5, g.u, 12), "aux"),
+              recto(pieP, avanzar(pieP, g.w, -10), q5),
+              arco(pieP, g.e, a5 - 0.18, a5 + 0.18),
+              medidaDelCompas(mezclaEn(pieP, g.w, -20, g.u, g.e * 0.5), mm(m.enlace)),
+              seg(avanzar(q5, g.w, -30), avanzar(g.C5, g.w, 34), "aux"),
+              abrir(O1, polar(O1, g.r + g.e, angulo(O1, g.C5) - 0.13)),
+              arquito(O1, g.r + g.e, angulo(O1, g.C5), 0.13, 1),
+              medidaDelCompas(pt(g.C5.x + 14, g.C5.y - 24), mm(m.lobulo + m.enlace)),
+              punto(g.C5, "O₅", pt(-24, -12)),
+              seg(g.C5, avanzar(g.E5, g.u, -8), "aux"),
+              recto(g.E5, g.C5, avanzar(g.E5, g.w, 10)),
+              seg(g.C5, O1, "aux"),
+              punto(g.E5, "", null),
+              letraDeTangencia(g.E5, "T₅", pt(-21, -9)),
+              punto(g.B5, "", null),
+              letraDeTangencia(g.B5, "T₆", pt(10, -27)),
+              abrir(g.C5, g.E5),
+              arcoEntre(g.C5, g.E5, g.B5, "aux")
+            ],
+            // En el paso de los enlaces de abajo no van las aberturas del
+            // compás junto a los arquitos: no hay sitio, y las dice el texto.
+            centro6.trazos.concat(
+              centro6A.trazos,
+              [
+                punto(g.C6, "O₆", pt(-5, 24)),
+                seg(g.C6, O3, "aux"),
+                haciaA(g.C6, g.A6),
+                punto(g.L6, "", null),
+                letraDeTangencia(g.L6, "T₇", pt(-16, 9)),
+                punto(g.A6, "", null),
+                letraDeTangencia(g.A6, "T₈", letraT8),
+                abrir(g.C6, g.L6),
+                arcoEntre(g.C6, g.L6, g.A6, "aux")
+              ],
+              centro7.trazos,
+              centro7B.trazos,
+              [
+                punto(g.C7, "O₇", pt(-24, 3)),
+                haciaA(g.C7, g.A7),
+                seg(g.C7, O2, "aux"),
+                punto(g.A7, "", null),
+                letraDeTangencia(g.A7, "T₉", letraT9),
+                punto(g.B7, "", null),
+                letraDeTangencia(g.B7, "T₁₀", pt(-26, 9)),
+                abrir(g.C7, g.A7),
+                arcoEntre(g.C7, g.A7, g.B7, "aux")
+              ]
+            ),
+            piezaContorno(g, "sol"),
+            rayado(enLaZona, pt(O3.x - g.r, A.y - g.rA), pt(A.x + g.rA, A.y + g.rA), 11)
+          ],
+          porque: null
+        };
+      }
+
+      construcciones["lamina-pieza"] = {
+        lienzo: LIENZO_PIEZA,
+        datos: function () {
+          return { A: pt(300, 300), a: 4, n: 5, px: 4.2 };
+        },
+        asas: function (d) {
+          return { A: d.A };
+        },
+        mover: function (d, nombre, p) {
+          return moverDato(d, nombre, p);
+        },
+        valido: function (d) {
+          return d.a > 0 && d.n > 0 && d.px > 0 && cabe(piezaConstruir(d), 6, LIENZO_PIEZA);
+        },
+        construir: piezaConstruir
+      };
+
       // ---- La unidad 9, las curvas técnicas: óvalo, ovoide, voluta y
       // espiral (desde el 20 de octubre de 2026) ----
 
@@ -34715,6 +35323,103 @@ Bachillerato</p>
             arcoMm(b3, e3, -60, 0, 12, 0, 360, "dato")
           );
           return lista;
+        }
+      };
+
+      // La cota de un radio en un croquis: la línea del centro c al punto p
+      // del arco, con su punta de flecha en p, y la cifra, en `donde`. Con
+      // `largo`, la línea no llega al centro: solo ese trozo, desde el arco.
+      function cotaDeRadio(c, p, texto, donde, largo) {
+        var u = unitario(p, c);
+        var n = pt(-u.y, u.x);
+        return [
+          seg(largo ? avanzar(p, u, largo) : c, p, "aux"),
+          seg(p, mezclaEn(p, u, 11, n, 3.6), "aux"),
+          seg(p, mezclaEn(p, u, 11, n, -3.6), "aux"),
+          rotulo(donde, texto, { recta: true, cuerpo: 17, fijo: true })
+        ];
+      }
+
+      // Una cota con la cifra puesta a mano: la biblioteca la centra junto
+      // a su línea, y en una cota vertical la pisaría.
+      function cotaConCifra(a, b, sep, texto, donde) {
+        return [
+          con(cota(a, b, "", sep), { recta: true }),
+          rotulo(donde, texto, { recta: true, cuerpo: 17, fijo: true })
+        ];
+      }
+
+      // La cuchara de la lámina de piezas de tangencias, con sus cotas: el
+      // croquis del enunciado del ejercicio 44.
+      figuras.lamina_cuchara = {
+        lienzo: [960, 380],
+        trazos: function () {
+          var g = cucharaGeometria(pt(112, 222), 2.75);
+          var a = g.mitades[0];
+          var b = g.mitades[1];
+          var alto = -172;
+          var lista = [
+            seg(pt(g.O1.x - g.r1 - 26, g.O1.y), pt(g.O3.x + g.r3 + 26, g.O1.y), "aux")
+          ].concat(cucharaContorno(g, "dato"));
+          lista.push(
+            con(cota(g.O1, g.O2, "202", alto), { recta: true }),
+            con(cota(g.O2, g.O3, "42", alto), { recta: true }),
+            punto(g.O1, "", null),
+            punto(g.O2, "", null),
+            punto(g.O3, "", null),
+            punto(b.G, "", null),
+            punto(a.F, "", null)
+          );
+          return lista.concat(
+            cotaDeRadio(g.O1, polar(g.O1, g.r1, 128 * GRADO), "R16", polar(g.O1, g.r1 + 26, 128 * GRADO)),
+            cotaDeRadio(g.O2, polar(g.O2, g.r2, 118 * GRADO), "R34", polar(g.O2, g.r2 + 24, 118 * GRADO)),
+            cotaDeRadio(g.O3, polar(g.O3, g.r3, 22 * GRADO), "R20", polar(g.O3, g.r3 + 30, 22 * GRADO)),
+            cotaDeRadio(b.G, polar(b.G, g.R, 72 * GRADO), "R90", polar(b.G, g.R + 22, 72 * GRADO)),
+            cotaDeRadio(a.F, polar(a.F, g.e, 62 * GRADO), "R26", pt(a.F.x - 4, a.F.y - 16))
+          );
+        }
+      };
+
+      // El croquis de la pieza del punto A, con las cotas de la lámina: 50,
+      // 35, los diámetros de 40 y de 70, 120, y los radios de 115, 15, 10,
+      // 15 y 20. Los centros de los enlaces no se marcan: hay que hallarlos.
+      figuras.lamina_pieza = {
+        lienzo: [510, 600],
+        trazos: function () {
+          var f = 3;
+          var A = pt(248, 322);
+          var g = piezaGeometria(A, f);
+          var en = function (x, y) {
+            return pt(A.x + x * f, A.y + y * f);
+          };
+          var cifra35 = pt(A.x - 17, A.y - 24 * f - 15);
+          var enLaZona = function (q) {
+            return piezaEnLaZona(g, q) && !(Math.abs(q.x - cifra35.x) < 16 && Math.abs(q.y - cifra35.y) < 11);
+          };
+          var hacia = function (c, grados, radio) {
+            return polar(c, radio, grados * GRADO);
+          };
+          return [
+            seg(en(-76, 0), en(46, 0), "aux"),
+            seg(en(0, -86), en(0, 86), "aux"),
+            seg(en(-9, -60), en(9, -60), "aux"),
+            seg(en(-9, 60), en(9, 60), "aux"),
+            seg(en(-50, -9), en(-50, 9), "aux")
+          ].concat(
+            rayado(enLaZona, pt(g.O3.x - g.r, A.y - g.rA), pt(A.x + g.rA, A.y + g.rA), 10),
+            piezaContorno(g, "dato"),
+            [punto(A, "A", pt(15, 18), { forma: "hueco" })],
+            cotaConCifra(g.O3, A, -92 * f, "50", pt(A.x - 25 * f, A.y - 92 * f - 15)),
+            cotaConCifra(en(-20, 0), en(15, 0), -24 * f, "35", cifra35),
+            cotaConCifra(en(0, -20), en(0, 20), -50 * f, "Ø40", pt(A.x + 50 * f + 24, A.y)),
+            cotaConCifra(g.O1, g.O2, -68 * f, "120", pt(A.x + 68 * f + 22, A.y)),
+            cotaDeRadio(g.K, hacia(g.K, -25, g.R), "R115", pt(A.x + 40, A.y - 152), 66),
+            cotaDeRadio(g.C5, hacia(g.C5, 21.6, g.e), "R15", pt(g.C5.x - 23, g.C5.y - 9)),
+            cotaDeRadio(g.C6, hacia(g.C6, -78, g.p), "R10", pt(g.C6.x - 19, g.C6.y + 16)),
+            cotaDeRadio(g.C7, hacia(g.C7, -10.4, g.e), "R15", pt(g.C7.x - 24, g.C7.y + 6)),
+            cotaDeRadio(g.O2, hacia(g.O2, 140, g.r), "R20", hacia(g.O2, 140, g.r + 28)),
+            cotaDeRadio(hacia(A, 60, g.rA + 22), hacia(A, 60, g.rA), "Ø70", pt(A.x + 72, A.y + 124))
+          );
         }
       };
 
