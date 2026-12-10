@@ -1607,6 +1607,10 @@ function crearLogicaMisionMarte(fuente32) {
       { id: "resta", peso: 1, enumerar: enumerar6("resta") },
       { id: "tres", peso: 1, enumerar: enumerar6("tres") }
     ],
+    /* (2026-12-10, lo pidió él; reparto-etapa6) Primero el resultado, a partes iguales entre estos seis (véase
+       intentarRepartido). Los resultados 5, 6 y −3 (ocho preguntas de la resta) ya no salen, pero siguen en las
+       listas: una partida guardada puede tener una */
+    repartir: { valores: [-2, -1, 1, 2, 3, 4], de: function (pub) { return exponenteDe(valor6(pub), pub.base); } },
     modeloDe: function (pub) { return pub.forma; },
     clave: function (pub) {
       var a = pub.args;
@@ -1939,7 +1943,36 @@ function crearLogicaMisionMarte(fuente32) {
     var todas = enumerarModelo(m).filter(vale);
     return todas.length ? todas[enteroUniforme(todas.length)] : null;
   }
+  /* (2026-12-10, lo pidió él; reparto-etapa6) Las etapas con «repartir» (la 6): primero el resultado, a partes
+     iguales entre los suyos que tienen preguntas por ver; luego el tipo, por su peso, entre los que pueden dar ese
+     resultado; y dentro, cualquiera de sus preguntas con ese resultado, todas por igual. Sin ningún resultado por
+     ver, null: la etapa está agotada. Antes, en la 6, el 1 y el 2 salían 3 de cada 4 veces: copiar el resultado del
+     vecino valía 1 de cada 3 y teclear 1 acertaba 4 de cada 10; así, 1 de cada 6 */
+  var cacheRepartir = new Map();
+  function listaRepartir(et, m) { /* las preguntas del modelo que pueden salir, con su clave y su resultado */
+    if (!cacheRepartir.has(m)) {
+      cacheRepartir.set(m, (m.enumerar ? listaEnumerada(m) : enumerarModelo(m))
+        .filter(function (pub) { return pub && !et.excluida(pub); })
+        .map(function (pub) { return { pub: pub, clave: et.clave(pub), resultado: et.repartir.de(pub) }; }));
+    }
+    return cacheRepartir.get(m);
+  }
+  function intentarRepartido(et, vistas) {
+    var listas = et.modelos.map(function (m) {
+      return listaRepartir(et, m).filter(function (x) { return !vistas.has(x.clave); });
+    });
+    var valores = et.repartir.valores.filter(function (r) {
+      return listas.some(function (l) { return l.some(function (x) { return x.resultado === r; }); });
+    });
+    if (!valores.length) return null;
+    var r = valores[enteroUniforme(valores.length)], cuales = [], pesos = [];
+    var conR = listas.map(function (l) { return l.filter(function (x) { return x.resultado === r; }); });
+    conR.forEach(function (l, i) { if (l.length) { cuales.push(i); pesos.push(et.modelos[i].peso); } });
+    var l = conR[cuales[elegirPorPeso(pesos)]];
+    return l[enteroUniforme(l.length)].pub;
+  }
   function intentarEtapa(et, vistas) {
+    if (et.repartir) return intentarRepartido(et, vistas);
     var disponibles = et.modelos.slice();
     while (disponibles.length) {
       var i = elegirPorPeso(disponibles.map(function (m) { return m.peso; }));
