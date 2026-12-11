@@ -28520,11 +28520,165 @@ void main() {
       }
 
 
+      function GirosEnElExponenteInfografia({ configuracion, alPreparar }) {
+        const cx = 176;
+        const cy = 204;
+        const R = 112;
+        const punto = (grados, radio) => [cx + radio * Math.cos((grados * Math.PI) / 180), cy - radio * Math.sin((grados * Math.PI) / 180)];
+        const arco = (desde, hasta) => {
+          const [x1, y1] = punto(desde, R);
+          const [x2, y2] = punto(hasta, R);
+          return "M" + n1(x1) + " " + n1(y1) + "A" + R + " " + R + " 0 0 0 " + n1(x2) + " " + n1(y2);
+        };
+        const circulo =
+          "M" + (cx + R) + " " + cy + "A" + R + " " + R + " 0 1 0 " + (cx - R) + " " + cy +
+          "A" + R + " " + R + " 0 1 0 " + (cx + R) + " " + cy;
+        const punta = (grados) => {
+          const [x, y] = punto(grados, R);
+          const t = (grados * Math.PI) / 180;
+          const dx = -Math.sin(t);
+          const dy = -Math.cos(t);
+          return (
+            "M" + n1(x - 7 * dx + 5 * dy) + " " + n1(y - 7 * dy - 5 * dx) + "L" + n1(x + 3 * dx) + " " + n1(y + 3 * dy) +
+            "L" + n1(x - 7 * dx - 5 * dy) + " " + n1(y - 7 * dy + 5 * dx)
+          );
+        };
+        const anillo = (grados) => {
+          const [x, y] = punto(grados, R);
+          return "M" + n1(x + 14) + " " + n1(y) + "a14 14 0 1 0 -28 0a14 14 0 1 0 28 0";
+        };
+        const e = cursiva("e");
+        const i = cursiva("i");
+        const pi = cursiva("π");
+        const elevado = (n) => (
+          <>
+            {e}
+            <Sup>
+              {cursiva("iπ")}
+              {n ? "/" + n : ""}
+            </Sup>
+          </>
+        );
+        const giros = [
+          { desde: 0, hasta: 30, t: 1.7, dura: 0.5 },
+          { desde: 30, hasta: 90, t: 3.1, dura: 0.7 },
+          { desde: 90, hasta: 180, t: 6.3, dura: 0.9 }
+        ];
+        const radio30 = "M" + cx + " " + cy + "L" + n1(punto(30, R)[0]) + " " + n1(punto(30, R)[1]);
+        const columna = 494;
+
+        return (
+          <Infografia
+            configuracion={configuracion}
+            alPreparar={alPreparar}
+            tono={tonoDeLaUnidad()}
+            titulo="En el exponente, los giros se suman"
+            duracion={12.4}
+            alto="384"
+            descripcion={
+              "La circunferencia de radio 1 en el plano complejo. Desde el 1, con un giro de pi sextos se llega a e " +
+              "elevado a i pi sextos. Con otro giro de pi tercios se llega a i: pi sextos más pi tercios es pi " +
+              "medios, un cuarto de vuelta, y e elevado a i pi sextos por e elevado a i pi tercios es e elevado a " +
+              "i pi medios, que es i. Con otro cuarto de vuelta se llega a menos 1: pi medios más pi medios es pi, " +
+              "y e elevado a i pi medios por e elevado a i pi medios es e elevado a i pi, que es i por i, menos 1. " +
+              "De ahí sale la identidad de Euler: e elevado a i pi, más 1, es igual a 0."
+            }
+            texto={
+              <>
+                El exponente dice cuánto se gira desde el <MatesConSigno tex="1" signo="," /> en radianes, y al multiplicar, los
+                giros se suman. Con <Mates tex="\pi/6" /> y <Mates tex="\pi/3" /> se llega a <MatesConSigno tex="i" signo="," /> un
+                cuarto de vuelta. Con otro cuarto se llega a <MatesConSigno tex="-1" signo="," /> que es{" "}
+                <MatesConSigno tex="i\cdot i" signo=":" /> media vuelta son <Mates tex="\pi" /> radianes, y por eso{" "}
+                <MatesConSigno tex="e^{i\pi}=-1" signo="." />
+              </>
+            }
+            rotulos={
+              <g>
+                <Rotulo t={1.2} x={cx + R + 10} y={cy + 28} fontSize="23" textAnchor="start">
+                  1
+                </Rotulo>
+                <Rotulo t={2.1} x={punto(13, R + 13)[0]} y={punto(13, R + 13)[1] + 9} fontSize="23" textAnchor="start">
+                  {pi}/6
+                </Rotulo>
+                <Rotulo t={2.5} x={punto(30, R + 12)[0]} y={punto(30, R + 12)[1]} fontSize="24" textAnchor="start">
+                  {elevado(6)}
+                </Rotulo>
+                <Rotulo t={3.7} x={punto(64, R + 13)[0]} y={punto(64, R + 13)[1] + 2} fontSize="23" textAnchor="start">
+                  {pi}/3
+                </Rotulo>
+                <Rotulo t={3.95} x={cx - 12} y={cy - R - 12} fontSize="25" textAnchor="end">
+                  {i}
+                </Rotulo>
+                <Rotulo t={7.1} x={punto(135, R + 13)[0]} y={punto(135, R + 13)[1] + 2} fontSize="23" textAnchor="end">
+                  {pi}/2
+                </Rotulo>
+                <Rotulo t={7.35} x={cx - R - 10} y={cy + 28} fontSize="23" textAnchor="end">
+                  −1
+                </Rotulo>
+
+                <Rotulo t={4.3} x={columna} y="58" fontSize="26">
+                  {elevado(6)}
+                  {POR}
+                  {elevado(3)} = {elevado(2)}
+                </Rotulo>
+                <Rotulo t={4.8} x={columna} y="92" fontSize="23" opacity="0.94">
+                  {pi}/6 + {pi}/3 = {pi}/2
+                </Rotulo>
+                <Rotulo t={5.4} x={columna} y="132" fontSize="28">
+                  {elevado(2)} = {i}
+                </Rotulo>
+
+                <Rotulo t={7.7} x={columna} y="194" fontSize="26">
+                  {elevado(2)}
+                  {POR}
+                  {elevado(2)} = {elevado()}
+                </Rotulo>
+                <Rotulo t={8.2} x={columna} y="228" fontSize="23" opacity="0.94">
+                  {pi}/2 + {pi}/2 = {pi}
+                </Rotulo>
+                <Rotulo t={8.9} x={columna} y="268" fontSize="28">
+                  {elevado()} = {i}
+                  {POR}
+                  {i} = −1
+                </Rotulo>
+
+                <Rotulo t={10.8} x={columna} y="331" fontSize="34">
+                  {elevado()} + 1 = 0
+                </Rotulo>
+                <Rotulo t={11.4} x={columna} y="366" fontSize="25" opacity="0.96">
+                  {palabra("la identidad de Euler")}
+                </Rotulo>
+              </g>
+            }
+          >
+            <Trazo t={0.2} dura={0.45} d={"M" + (cx - R - 36) + " " + cy + "H" + (cx + R + 38)} strokeOpacity="0.5" strokeWidth="1.3" />
+            <Trazo t={0.3} dura={0.45} d={"M" + cx + " " + (cy + R + 32) + "V" + (cy - R - 38)} strokeOpacity="0.5" strokeWidth="1.3" />
+            <Halo t={0.5} dura={0.7} d={circulo} grosor={1.6} />
+            <Punto t={1.1} cx={n1(cx + R)} cy={cy} r="5.5" />
+            <Velo t={2.3} d={radio30} strokeOpacity="0.5" strokeWidth="1.4" strokeDasharray="3 5" />
+            {giros.map((g) => (
+              <g key={g.desde}>
+                <Luz t={g.t} dura={g.dura} d={arco(g.desde, g.hasta)} />
+                <Trazo t={g.t} dura={g.dura} d={arco(g.desde, g.hasta)} strokeWidth="3.4" />
+                <Trazo t={g.t + g.dura * 0.5} dura={0.15} d={punta((g.desde + g.hasta) / 2)} strokeWidth="2.4" />
+                <Punto t={g.t + g.dura} cx={n1(punto(g.hasta, R)[0])} cy={n1(punto(g.hasta, R)[1])} r="5.5" />
+              </g>
+            ))}
+            <Luz t={9.7} dura={0.3} d={arco(0, 30)} />
+            <Luz t={9.95} dura={0.35} d={arco(30, 90)} />
+            <Luz t={10.25} dura={0.45} d={arco(90, 180)} />
+            <Halo t={10.55} dura={0.4} d={anillo(180)} grosor={2.2} />
+          </Infografia>
+        );
+      }
+
+
       window.Infografias = {
         "infografia-potencias-i": PotenciasDeIInfografia,
         "infografia-conjugado": ConjugadoInfografia,
         "infografia-potencia-polar": PotenciaPolarInfografia,
         "infografia-argumento-cuadrantes": ArgumentoCuadrantesInfografia,
+        "infografia-giros-exponente": GirosEnElExponenteInfografia,
         "infografia-doble-observacion": DobleObservacionInfografia,
         "infografia-dividir-vueltas": DividirVueltasInfografia,
         "infografia-radian": RadianInfografia,
