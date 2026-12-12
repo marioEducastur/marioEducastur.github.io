@@ -4513,8 +4513,12 @@ Bachillerato</p>
           id="toc-las-láminas-de-clase"><span
           class="toc-section-number">9</span> Las láminas de
           clase</a></li>
+          <li><a href="#los-ejercicios-de-morís"
+          id="toc-los-ejercicios-de-morís"><span
+          class="toc-section-number">10</span> Los ejercicios de
+          Morís</a></li>
           <li><a href="#en-otras-webs" id="toc-en-otras-webs"><span
-          class="toc-section-number">10</span> En otras webs</a></li>
+          class="toc-section-number">11</span> En otras webs</a></li>
           </ul>
         </nav>
               </aside>
@@ -7701,10 +7705,50 @@ Bachillerato</p>
                 </div>
                 </section>
                 </section>
-                <section id="en-otras-webs" class="level2 solo-web"
+                <section id="los-ejercicios-de-morís" class="level2"
                 data-number="10">
-                <h2 class="solo-web" data-number="10"><span
-                class="header-section-number">10</span> En otras
+                <h2 data-number="10"><span
+                class="header-section-number">10</span> Los ejercicios
+                de Morís</h2>
+                <p>Del libro de Morís, <em>Dibujo Técnico 1. Ejercicios
+                y problemas resueltos</em>, estos ejercicios son de esta
+                unidad. Están en su página, en el orden del libro, con
+                su enunciado, la solución del libro y el paso a paso,
+                con el trazado. La página pide contraseña.</p>
+                <ul>
+                <li><a
+                href="moris_1_geometria_plana.html#ejercicio-21">Ejercicio
+                21</a>: la circunferencia tangente a una recta y a otra
+                circunferencia en un punto de esta.</li>
+                <li><a
+                href="moris_1_geometria_plana.html#ejercicio-22">Ejercicio
+                22</a>: la circunferencia que pasa por dos puntos y es
+                tangente a otra, con el centro radical.</li>
+                <li><a
+                href="moris_1_geometria_plana.html#ejercicio-23">Ejercicio
+                23</a>: las circunferencias que pasan por dos puntos y
+                son tangentes a una recta, con el medio
+                proporcional.</li>
+                <li><a
+                href="moris_1_geometria_plana.html#ejercicio-24">Ejercicio
+                24</a>: las circunferencias tangentes a dos rectas que
+                se cortan y que pasan por un punto, con una
+                homotecia.</li>
+                <li><a
+                href="moris_1_geometria_plana.html#ejercicio-25">Ejercicio
+                25</a>: dos paralelas enlazadas con un arco tangente a
+                una de ellas en un punto dado.</li>
+                <li><a
+                href="moris_1_geometria_plana.html#ejercicio-26">Ejercicio
+                26</a>: una recta y una circunferencia enlazadas por los
+                dos lados, con un arco tangente a la recta y otro de
+                radio dado.</li>
+                </ul>
+                </section>
+                <section id="en-otras-webs" class="level2 solo-web"
+                data-number="11">
+                <h2 class="solo-web" data-number="11"><span
+                class="header-section-number">11</span> En otras
                 webs</h2>
                 <p>Dos páginas de otros autores, recomendadas en clase
                 para preparar las tangencias. Se abren en otra
@@ -35680,6 +35724,724 @@ Bachillerato</p>
             libretaCabe(libretaTalesConstruir(d));
         },
         construir: libretaTalesConstruir
+      };
+
+      // ---- Los libros de Morís (desde el 9 de diciembre de 2026) ----
+      //
+      // Los trazados de los ejercicios de Morís que no encajan en ninguna
+      // construcción de las unidades o que siguen el método del libro (regla
+      // 15 de AGENTS.md). Como en el diario: longitudes en milímetros con su
+      // `escala`, ángulos en grados y los pasos de la solución de su
+      // ejercicio (`pasos-de="solucion"`). Las letras las coloca
+      // `letreroHolgado`, y `diarioCabe` comprueba que no pisen nada y que
+      // todo quepa en la lámina.
+
+      // La recta que pasa por todos los puntos de la lista, del primero al
+      // último en su dirección y `mas` píxeles más a cada lado.
+      function morisTramo(puntos, mas) {
+        var u = unitario(puntos[0], puntos[1]);
+        var t = puntos.map(function (p) {
+          return sobre(p, puntos[0], u);
+        });
+        var t0 = Math.min.apply(null, t);
+        var t1 = Math.max.apply(null, t);
+        return seg(avanzar(puntos[0], u, t0 - mas), avanzar(puntos[0], u, t1 + mas), "aux");
+      }
+
+      // El extremo del tramo de la recta por p con la dirección u que queda
+      // hacia u, a 8 píxeles del borde de la lámina: para las semirrectas.
+      function morisHastaElBorde(p, u) {
+        var t = tramoEnLaLamina(p, u, 8);
+        return sobre(t[1], p, u) > sobre(t[0], p, u) ? t[1] : t[0];
+      }
+
+      // ---- 22: la circunferencia que pasa por A y B y es tangente a otra ----
+      //
+      // Con el centro radical, como Morís. Todas las circunferencias que
+      // pasan por A y B tienen el eje radical AB. Una auxiliar de ellas, de
+      // centro Q en la mediatriz de AB, a `q` mm de su punto medio N, del
+      // lado contrario a O, corta a la dada en dos puntos, y su cuerda común
+      // corta a la recta AB en el centro radical, C. Las tangentes desde C
+      // (con la circunferencia de diámetro OC, de centro M) tocan a la dada
+      // en T₁ y T₂, los puntos de tangencia de las soluciones, cuyos centros
+      // están en la mediatriz de AB y en las rectas OT₁ y OT₂. O₁ es el de
+      // la mayor.
+      function morisPPCGeometria(d) {
+        var R = d.R * d.escala;
+        var N = entre(d.A, d.B, 0.5);
+        var n = normalArriba(unitario(d.A, d.B));
+        var w = sobre(d.O, N, n) > 0 ? pt(-n.x, -n.y) : n;
+        var Q = avanzar(N, w, d.q * d.escala);
+        var rq = distancia(Q, d.A);
+        var cuerda = cortesCircunferencias(d.O, R, Q, rq);
+        var C;
+        var M;
+        var T;
+        var sol;
+        if (!cuerda) {
+          return null;
+        }
+        C = corteRectas(d.A, d.B, cuerda[0], cuerda[1]);
+        if (!C || distancia(C, d.O) < R + 20) {
+          return null;
+        }
+        M = entre(d.O, C, 0.5);
+        T = cortesCircunferencias(d.O, R, M, distancia(M, d.O));
+        if (!T) {
+          return null;
+        }
+        sol = T.map(function (t) {
+          var X = corteRectas(N, avanzar(N, w, 1), d.O, t);
+          return X ? { T: t, O: X, r: distancia(X, t) } : null;
+        });
+        if (!sol[0] || !sol[1]) {
+          return null;
+        }
+        if (sol[1].r > sol[0].r) {
+          sol.reverse();
+        }
+        return {
+          R: R, N: N, w: w, Q: Q, rq: rq, cuerda: cuerda, C: C, M: M, rM: distancia(M, d.O),
+          T1: sol[0].T, O1: sol[0].O, r1: sol[0].r, T2: sol[1].T, O2: sol[1].O, r2: sol[1].r
+        };
+      }
+
+      function morisPPCConstruir(d) {
+        var g = morisPPCGeometria(d);
+        var O = d.O;
+        var A = d.A;
+        var B = d.B;
+        var med = mediatrizHasta(A, B, [g.O1, g.O2, g.Q].map(function (X) {
+          return alturaEnLaMediatriz(A, B, X);
+        }));
+        var medOC = mediatrizHasta(O, g.C, []);
+        var aQ = angulo(g.Q, A);
+        var aT1 = angulo(g.M, g.T1);
+        var marcas = arquitos(g.M, g.rM, aT1 - 0.18, [aT1, angulo(g.M, g.T2)], 0.18);
+        var tangente = function (t) {
+          return seg(g.C, avanzar(t, unitario(g.C, t), 30), "aux");
+        };
+        var a1 = angulo(g.O1, g.T1);
+        var a2 = angulo(g.O2, g.T2);
+        var base = [arco(O, g.R, 0, TAU, "dato")];
+        var pasos = [
+          med.trazos,
+          [
+            abrir(g.Q, A),
+            arco(g.Q, g.rq, aQ, aQ + TAU, "aux"),
+            punto(g.Q, ""),
+            punto(g.cuerda[0], ""),
+            punto(g.cuerda[1], "")
+          ],
+          [morisTramo([A, B, g.C], 16), morisTramo([g.cuerda[0], g.cuerda[1], g.C], 16)],
+          [seg(O, g.C, "aux")].concat(medOC.trazos, [abrir(g.M, polar(g.M, g.rM, aT1 - 0.18))], marcas.trazos,
+            [tangente(g.T1), tangente(g.T2)]),
+          [morisTramo([O, g.T1, g.O1], 14), morisTramo([O, g.T2, g.O2], 14)],
+          [
+            abrir(g.O1, g.T1),
+            arco(g.O1, g.r1, a1, a1 + TAU, "sol"),
+            abrir(g.O2, g.T2),
+            arco(g.O2, g.r2, a2, a2 + TAU, "sol")
+          ]
+        ];
+        var porque = aprisa([igual(g.C, g.T1), igual(g.C, g.T2)]);
+        var letras = letreroHolgado(base.concat.apply(base, pasos).concat(porque),
+          [O, A, B, g.C, g.M, g.T1, g.T2, g.O1, g.O2, g.Q, g.cuerda[0], g.cuerda[1]]);
+        base.push(
+          punto(O, "O", letras.letra(O, "O"), { forma: "hueco" }),
+          punto(A, "A", letras.letra(A, "A"), { forma: "hueco" }),
+          punto(B, "B", letras.letra(B, "B"), { forma: "hueco" })
+        );
+        pasos[2].push(punto(g.C, "C", letras.letra(g.C, "C")));
+        pasos[3].push(
+          punto(g.T1, "T₁", letras.letra(g.T1, "T₁")),
+          punto(g.T2, "T₂", letras.letra(g.T2, "T₂")),
+          punto(g.M, "M", letras.letra(g.M, "M"))
+        );
+        pasos[4].push(punto(g.O1, "O₁", letras.letra(g.O1, "O₁")), punto(g.O2, "O₂", letras.letra(g.O2, "O₂")));
+        if (d.cifras) {
+          // Solo el radio de la dada: los de las soluciones no caben junto a
+          // ellas sin confundirse, y los da el texto.
+          base.push(letras.medida(anclasDelArco(O, g.R, 0, TAU), 14, "R " + conComa(d.R)));
+        }
+        return { base: base, pasos: pasos, porque: porque };
+      }
+
+      construcciones["moris-por-dos-puntos-tangente-a-otra"] = {
+        datos: function () {
+          return { O: pt(222, 196), R: 32.32, A: pt(329.4, 211.5), B: pt(241.6, 278.4), escala: 4.6, q: 12 };
+        },
+        asas: function (d) {
+          return { O: d.O, A: d.A, B: d.B };
+        },
+        mover: function (d, nombre, p) {
+          return moverDato(d, nombre, p);
+        },
+        valido: function (d) {
+          var g = morisPPCGeometria(d);
+          return Boolean(g) && distancia(d.A, d.B) > 40 && g.r2 > 20 && distancia(g.O1, g.O2) > 20 &&
+            distancia(g.T1, g.T2) > 40 && diarioCabe(morisPPCConstruir(d));
+        },
+        construir: morisPPCConstruir
+      };
+
+      // ---- 23: las circunferencias que pasan por A y B y son tangentes a r ----
+      //
+      // Como Morís: la recta AB corta a r en C, y los puntos de tangencia
+      // están en r a la distancia √(CA·CB) de C, a los dos lados. El medio
+      // proporcional sale por el cateto, en la misma recta AB: la
+      // semicircunferencia de diámetro CB, de centro K, del lado `lado` (1,
+      // el de la normal de arriba de CB), y la perpendicular a AB por A, que
+      // la corta en X; la cuerda CX es el medio proporcional. Los centros
+      // están en la mediatriz de AB y en las perpendiculares a r por T₁ y T₂.
+      // `P` y `Q` son dos puntos de r; T₁ queda hacia Q, y A, entre C y B.
+      function morisPPRGeometria(d) {
+        var C = corteRectas(d.A, d.B, d.P, d.Q);
+        var u;
+        var ca;
+        var cb;
+        var n;
+        var X;
+        var ct;
+        var v;
+        var nr;
+        var m;
+        var N;
+        var T1;
+        var T2;
+        var O1;
+        var O2;
+        if (!C) {
+          return null;
+        }
+        u = unitario(C, d.B);
+        ca = sobre(d.A, C, u);
+        cb = distancia(C, d.B);
+        if (!(ca > 0) || !(ca < cb)) {
+          return null;
+        }
+        n = normalArriba(u);
+        if ((d.lado || 1) < 0) {
+          n = pt(-n.x, -n.y);
+        }
+        X = avanzar(d.A, n, Math.sqrt(ca * (cb - ca)));
+        ct = Math.sqrt(ca * cb);
+        v = unitario(d.P, d.Q);
+        nr = normalArriba(v);
+        if (sobre(d.A, C, nr) < 0) {
+          nr = pt(-nr.x, -nr.y);
+        }
+        N = entre(d.A, d.B, 0.5);
+        m = normalArriba(unitario(d.A, d.B));
+        T1 = avanzar(C, v, ct);
+        T2 = avanzar(C, v, -ct);
+        O1 = corteRectas(N, avanzar(N, m, 1), T1, avanzar(T1, nr, 1));
+        O2 = corteRectas(N, avanzar(N, m, 1), T2, avanzar(T2, nr, 1));
+        if (!O1 || !O2) {
+          return null;
+        }
+        return {
+          C: C, u: u, ca: ca, cb: cb, K: entre(C, d.B, 0.5), n: n, X: X, ct: ct, v: v, nr: nr, N: N,
+          T1: T1, T2: T2, O1: O1, O2: O2, r1: distancia(O1, T1), r2: distancia(O2, T2)
+        };
+      }
+
+      function morisPPRConstruir(d) {
+        var g = morisPPRGeometria(d);
+        var A = d.A;
+        var B = d.B;
+        var r = tramoEnLaLamina(d.P, g.v, 8);
+        var aC = angulo(g.K, g.C);
+        var s = sobre(avanzar(g.K, g.n, 1), g.K, normalArriba(unitario(g.K, g.C))) > 0 ? 1 : -1;
+        var aX = angulo(g.C, g.X);
+        var marcas = arquitos(g.C, g.ct, aX, [angulo(g.C, g.T1), angulo(g.C, g.T2)], 0.15);
+        var med = mediatrizHasta(A, B, [alturaEnLaMediatriz(A, B, g.O1), alturaEnLaMediatriz(A, B, g.O2)]);
+        var a1 = angulo(g.O1, g.T1);
+        var a2 = angulo(g.O2, g.T2);
+        var base = [seg(r[0], r[1], "dato")];
+        var pasos = [
+          [morisTramo([A, B, g.C], 16)],
+          mediatrizDibujada(g.C, B, 0.6).concat([
+            punto(g.K, ""),
+            abrir(g.K, g.C),
+            arco(g.K, g.cb / 2, aC, aC - s * Math.PI, "aux"),
+            seg(A, avanzar(g.X, g.n, 14), "aux"),
+            recto(A, B, g.X),
+            seg(g.C, g.X, "aux")
+          ]),
+          [abrir(g.C, g.X)].concat(marcas.trazos),
+          med.trazos.concat([
+            seg(g.T1, avanzar(g.O1, g.nr, 14), "aux"),
+            recto(g.T1, avanzar(g.T1, g.v, 10), avanzar(g.T1, g.nr, 10)),
+            seg(g.T2, avanzar(g.O2, g.nr, 14), "aux"),
+            recto(g.T2, avanzar(g.T2, g.v, -10), avanzar(g.T2, g.nr, 10))
+          ]),
+          [
+            abrir(g.O1, g.T1),
+            arco(g.O1, g.r1, a1, a1 + TAU, "sol"),
+            abrir(g.O2, g.T2),
+            arco(g.O2, g.r2, a2, a2 + TAU, "sol")
+          ]
+        ];
+        var porque = aprisa([igual(g.C, g.X), igual(g.C, g.T1), igual(g.C, g.T2)]);
+        var letras = letreroHolgado(base.concat.apply(base, pasos).concat(porque),
+          [A, B, g.C, g.K, g.X, g.T1, g.T2, g.O1, g.O2]);
+        base.push(
+          letras.nombre(anclasDeLaRecta(r[0], r[1]), 15, "r"),
+          punto(A, "A", letras.letra(A, "A"), { forma: "hueco" }),
+          punto(B, "B", letras.letra(B, "B"), { forma: "hueco" })
+        );
+        pasos[0].push(punto(g.C, "C", letras.letra(g.C, "C")));
+        pasos[1].push(punto(g.X, "X", letras.letra(g.X, "X")));
+        pasos[2].push(punto(g.T1, "T₁", letras.letra(g.T1, "T₁")), punto(g.T2, "T₂", letras.letra(g.T2, "T₂")));
+        pasos[3].push(punto(g.O1, "O₁", letras.letra(g.O1, "O₁")), punto(g.O2, "O₂", letras.letra(g.O2, "O₂")));
+        if (d.cifras) {
+          pasos[4].push(
+            letras.medida(anclasDelArco(g.O1, g.r1, 0, TAU), 14, "R " + conComa(g.r1 / d.escala)),
+            letras.medida(anclasDelArco(g.O2, g.r2, 0, TAU), 14, "R " + conComa(g.r2 / d.escala))
+          );
+        }
+        return { base: base, pasos: pasos, porque: porque };
+      }
+
+      construcciones["moris-por-dos-puntos-tangente-a-una-recta"] = {
+        datos: function () {
+          return { A: pt(215, 148), B: pt(213.7, 247.8), P: pt(63.7, 134.9), Q: pt(364.1, 25.4), escala: 4.2, lado: 1 };
+        },
+        asas: function (d) {
+          return { A: d.A, B: d.B };
+        },
+        mover: function (d, nombre, p) {
+          return moverDato(d, nombre, p);
+        },
+        valido: function (d) {
+          var g = morisPPRGeometria(d);
+          return Boolean(g) && g.ca > 20 && g.cb - g.ca > 30 && g.r2 > 20 && distancia(g.T1, g.T2) > 60 &&
+            diarioCabe(morisPPRConstruir(d));
+        },
+        construir: morisPPRConstruir
+      };
+
+      // ---- 24: las circunferencias tangentes a dos rectas que pasan por P ----
+      //
+      // Con la homotecia de centro V, como Morís: una circunferencia
+      // cualquiera tangente a r y a s, de centro O en la bisectriz, a `vo` mm
+      // de V, corta a la recta VP en A₂, el corte cercano a V, y en A₁, como
+      // en la figura del libro. Las paralelas por P a OA₁ y a OA₂ cortan a la
+      // bisectriz en los centros O₁ y O₂: son las homotéticas de la auxiliar
+      // que llevan A₁ y A₂ a P. `fr`
+      // y `fs` son las direcciones de r y de s desde V, en grados.
+      function morisDosRectasGeometria(d) {
+        var ur = polar(pt(0, 0), 1, d.fr * GRADO);
+        var us = polar(pt(0, 0), 1, d.fs * GRADO);
+        var b = unitario(pt(0, 0), pt(ur.x + us.x, ur.y + us.y));
+        var O = avanzar(d.V, b, d.vo * d.escala);
+        var Tr = pie(d.V, avanzar(d.V, ur, 1), O);
+        var rho = distancia(O, Tr);
+        var cortes = cortesRectaCircunferencia(d.V, d.P, O, rho);
+        var O1;
+        var O2;
+        var enR;
+        var enS;
+        if (!cortes) {
+          return null;
+        }
+        O1 = corteRectas(d.P, pt(d.P.x + cortes[1].x - O.x, d.P.y + cortes[1].y - O.y), d.V, O);
+        O2 = corteRectas(d.P, pt(d.P.x + cortes[0].x - O.x, d.P.y + cortes[0].y - O.y), d.V, O);
+        if (!O1 || !O2) {
+          return null;
+        }
+        enR = function (X) {
+          return pie(d.V, avanzar(d.V, ur, 1), X);
+        };
+        enS = function (X) {
+          return pie(d.V, avanzar(d.V, us, 1), X);
+        };
+        return {
+          ur: ur, us: us, b: b, O: O, Tr: Tr, rho: rho, A1: cortes[1], A2: cortes[0], O1: O1, O2: O2,
+          r1: distancia(O1, d.P), r2: distancia(O2, d.P),
+          T1: enR(O1), T2: enR(O2), T3: enS(O1), T4: enS(O2)
+        };
+      }
+
+      function morisDosRectasConstruir(d) {
+        var g = morisDosRectasGeometria(d);
+        var V = d.V;
+        var P = d.P;
+        var finR = morisHastaElBorde(V, g.ur);
+        var finS = morisHastaElBorde(V, g.us);
+        var bis = bisectrizDibujada(V, avanzar(V, g.ur, 10), avanzar(V, g.us, 10),
+          acotar(distancia(V, g.O) * 0.45, 30, 70), distancia(V, g.O2) + 30);
+        var aO = angulo(g.O, g.Tr);
+        var paralela = function (X) {
+          var w = unitario(P, X);
+          return seg(avanzar(P, w, -16), avanzar(X, w, 16), "aux");
+        };
+        var radio = function (X, T) {
+          return [seg(X, T, "aux"), recto(T, X, V)];
+        };
+        var a1 = angulo(g.O1, P);
+        var a2 = angulo(g.O2, P);
+        var base = [seg(V, finR, "dato"), seg(V, finS, "dato")];
+        var pasos = [
+          bis.trazos,
+          radio(g.O, g.Tr).concat([abrir(g.O, g.Tr), arco(g.O, g.rho, aO, aO + TAU, "aux")]),
+          [seg(V, avanzar(P, unitario(V, P), 18), "aux")],
+          [seg(g.O, g.A1, "aux"), seg(g.O, g.A2, "aux"), paralela(g.O1), paralela(g.O2)],
+          radio(g.O1, g.T1).concat(radio(g.O1, g.T3), radio(g.O2, g.T2), radio(g.O2, g.T4), [
+            abrir(g.O1, P),
+            arco(g.O1, g.r1, a1, a1 + TAU, "sol"),
+            abrir(g.O2, P),
+            arco(g.O2, g.r2, a2, a2 + TAU, "sol")
+          ])
+        ];
+        var porque = null;
+        var letras = letreroHolgado(base.concat.apply(base, pasos),
+          [V, P, g.O, g.A1, g.A2, g.O1, g.O2, g.T1, g.T2, g.T3, g.T4]);
+        base.push(
+          letras.nombre([avanzar(finR, g.ur, -24), avanzar(finR, g.ur, -70)], 15, "r"),
+          letras.nombre([avanzar(finS, g.us, -24), avanzar(finS, g.us, -70)], 15, "s"),
+          punto(V, "V", letras.letra(V, "V"), { forma: "hueco" }),
+          punto(P, "P", letras.letra(P, "P"), { forma: "hueco" })
+        );
+        pasos[1].push(punto(g.O, "O", letras.letra(g.O, "O")));
+        pasos[2].push(punto(g.A1, "A₁", letras.letra(g.A1, "A₁")), punto(g.A2, "A₂", letras.letra(g.A2, "A₂")));
+        pasos[3].push(punto(g.O1, "O₁", letras.letra(g.O1, "O₁")), punto(g.O2, "O₂", letras.letra(g.O2, "O₂")));
+        pasos[4].push(
+          punto(g.T1, "T₁", letras.letra(g.T1, "T₁")),
+          punto(g.T2, "T₂", letras.letra(g.T2, "T₂")),
+          punto(g.T3, "T₃", letras.letra(g.T3, "T₃")),
+          punto(g.T4, "T₄", letras.letra(g.T4, "T₄"))
+        );
+        if (d.cifras) {
+          pasos[4].push(
+            letras.medida(anclasDelArco(g.O1, g.r1, 0, TAU), 14, "R " + conComa(g.r1 / d.escala)),
+            letras.medida(anclasDelArco(g.O2, g.r2, 0, TAU), 14, "R " + conComa(g.r2 / d.escala))
+          );
+        }
+        return { base: base, pasos: pasos, porque: porque };
+      }
+
+      construcciones["moris-tangentes-a-dos-rectas-por-un-punto"] = {
+        datos: function () {
+          return { V: pt(36, 200), fr: -16.7, fs: 16.7, P: pt(349.4, 133.8), escala: 4, vo: 48 };
+        },
+        asas: function (d) {
+          return { V: d.V, P: d.P };
+        },
+        mover: function (d, nombre, p) {
+          return moverDato(d, nombre, p);
+        },
+        valido: function (d) {
+          var g = morisDosRectasGeometria(d);
+          var aP = angulo(d.V, d.P);
+          return Boolean(g) && giro(d.fr * GRADO, aP) * giro(aP, d.fs * GRADO) > 0 &&
+            distancia(g.A1, g.A2) > 20 && distancia(g.O1, g.O2) > 30 && g.r1 > 20 &&
+            diarioCabe(morisDosRectasConstruir(d));
+        },
+        construir: morisDosRectasConstruir
+      };
+
+      // ---- 25: dos paralelas enlazadas con un arco tangente a una ----
+      //
+      // El arco es tangente a s en su punto A y pasa por el punto B de r, la
+      // paralela: es la circunferencia tangente a una recta en un punto y que
+      // pasa por otro (unidad 8), con el centro en la perpendicular a s por A
+      // y en la mediatriz de AB. No es tangente a r. `fi` es la dirección de
+      // las dos rectas, en grados.
+      function morisParalelasGeometria(d) {
+        var g = tangenteRectaPuntoGeometria({ T: d.A, fi: d.fi, P: d.B });
+        return isFinite(g.radio) ? g : null;
+      }
+
+      function morisParalelasConstruir(d) {
+        var g = morisParalelasGeometria(d);
+        var A = d.A;
+        var B = d.B;
+        var s = tramoEnLaLamina(A, g.u, 8);
+        var r = tramoEnLaLamina(B, g.u, 8);
+        var med = mediatrizHasta(A, B, [alturaEnLaMediatriz(A, B, g.O)]);
+        var base = [seg(s[0], s[1], "dato"), seg(r[0], r[1], "dato")];
+        var pasos = [
+          anguloDado(A, d.fi || 0, 90, sobre(g.N, pt(0, 0), normalArriba(g.u)) > 0 ? 1 : -1, g.radio + 26, "", 24).trazos,
+          [seg(A, B, "aux")].concat(med.trazos),
+          [abrir(g.O, A), arcoEntre(g.O, A, B, "sol")]
+        ];
+        var porque = aprisa([igual(g.O, A), igual(g.O, B), seg(g.O, B, "guia", { sinRegla: true })]);
+        var letras = letreroHolgado(base.concat.apply(base, pasos).concat(porque), [A, B, g.O]);
+        base.push(
+          letras.nombre(anclasDeLaRecta(s[0], s[1]), 15, "s"),
+          letras.nombre(anclasDeLaRecta(r[0], r[1]), 15, "r"),
+          punto(A, "A", letras.letra(A, "A"), { forma: "hueco" }),
+          punto(B, "B", letras.letra(B, "B"), { forma: "hueco" })
+        );
+        pasos[1].push(punto(g.O, "O", letras.letra(g.O, "O")));
+        if (d.cifras) {
+          pasos[2].push(letras.medida(anclasDelArco(g.O, g.radio, angulo(g.O, A), angulo(g.O, A) +
+            giro(angulo(g.O, A), angulo(g.O, B))), 14, "R " + conComa(g.radio / d.escala)));
+        }
+        return { base: base, pasos: pasos, porque: porque };
+      }
+
+      construcciones["moris-enlace-de-dos-paralelas"] = {
+        datos: function () {
+          return { A: pt(380, 320), fi: 0, B: pt(165.9, 139.8), escala: 5.5 };
+        },
+        asas: function (d) {
+          return { A: d.A, B: d.B };
+        },
+        mover: function (d, nombre, p) {
+          return moverDato(d, nombre, p);
+        },
+        valido: function (d) {
+          var g = morisParalelasGeometria(d);
+          return Boolean(g) && g.radio > 30 && distancia(d.A, d.B) > 60 &&
+            Math.abs(sobre(d.B, d.A, normalArriba(g.u))) > 30 && diarioCabe(morisParalelasConstruir(d));
+        },
+        construir: morisParalelasConstruir
+      };
+
+      // ---- 26: una recta y una circunferencia enlazadas por los dos lados ----
+      //
+      // La recta r, por B y A, y la circunferencia c, de centro O y radio R.
+      // Por la derecha, un arco tangente a r en A y a c: su centro O₂ está en
+      // la perpendicular a r por A, a la misma distancia de O que del punto
+      // C, a R de A del otro lado de r (la circunferencia tangente a una
+      // recta en un punto y a otra, de la unidad 8). Por la izquierda, un
+      // arco de radio R₂ que pasa por B y es tangente a c: su centro O₁ está
+      // a R + R₂ de O y a R₂ de B, del otro lado de r, como el de Morís. Ese
+      // arco no es tangente a r. El enlace sigue por c de T₁ a T₂.
+      function morisRectaCircunferenciaGeometria(d) {
+        var R = d.R * d.escala;
+        var R2 = d.R2 * d.escala;
+        var f = haciaElPunto(d.B, d.A, d.O);
+        var C = avanzar(d.A, f.w, -R);
+        var x = equidistanteEnLaRecta(d.A, f.w, d.O, C);
+        var cortes = cortesCircunferencias(d.O, R + R2, d.B, R2);
+        var O1;
+        var O2;
+        if (x === null || !(x > 0) || !cortes) {
+          return null;
+        }
+        O1 = sobre(cortes[0], d.B, f.w) < sobre(cortes[1], d.B, f.w) ? cortes[0] : cortes[1];
+        if (sobre(O1, d.B, f.w) >= 0) {
+          return null;
+        }
+        O2 = avanzar(d.A, f.w, x);
+        return {
+          R: R, R2: R2, u: f.u, w: f.w, C: C, O1: O1, O2: O2, r2: x,
+          T1: avanzar(d.O, unitario(d.O, O1), R),
+          T2: avanzar(d.O, unitario(d.O, O2), R)
+        };
+      }
+
+      function morisRectaCircunferenciaConstruir(d) {
+        var g = morisRectaCircunferenciaGeometria(d);
+        var O = d.O;
+        var A = d.A;
+        var B = d.B;
+        var r = tramoEnLaLamina(B, g.u, 8);
+        var tomar = angulo(O, A);
+        var aC = angulo(A, g.C);
+        var med = mediatrizHastaElCentro(O, g.C, g.O2);
+        var a1 = angulo(O, g.O1);
+        var b1 = angulo(B, g.O1);
+        var base = [seg(r[0], r[1], "dato"), arco(O, g.R, 0, TAU, "dato")];
+        var pasos = [
+          [
+            seg(avanzar(g.C, g.w, -14), avanzar(g.O2, g.w, 22), "aux"),
+            recto(A, avanzar(A, g.u, 10), avanzar(A, g.w, 10)),
+            abrir(O, polar(O, g.R, tomar)),
+            llevar(O, polar(O, g.R, tomar), A, polar(A, g.R, aC - 0.2)),
+            arco(A, g.R, aC - 0.2, aC + 0.2)
+          ],
+          [seg(O, g.C, "aux")].concat(med.trazos, [morisTramo([O, g.T2, g.O2], 14)]),
+          [
+            abrir(O, polar(O, g.R + g.R2, a1 - 0.22)),
+            arco(O, g.R + g.R2, a1 - 0.22, a1 + 0.22),
+            abrir(B, polar(B, g.R2, b1 - 0.4)),
+            arco(B, g.R2, b1 - 0.4, b1 + 0.4),
+            morisTramo([O, g.T1, g.O1], 14)
+          ],
+          [
+            abrir(g.O2, A),
+            arcoEntre(g.O2, A, g.T2, "sol"),
+            abrir(O, g.T2),
+            arcoEntre(O, g.T2, g.T1, "sol"),
+            abrir(g.O1, g.T1),
+            arcoEntre(g.O1, g.T1, B, "sol")
+          ]
+        ];
+        var porque = aprisa([igual(g.O2, O), igual(g.O2, g.C), igual(g.O1, B, 2), igual(g.O1, g.T1, 2)]);
+        var letras = letreroHolgado(base.concat.apply(base, pasos).concat(porque),
+          [O, A, B, g.C, g.O1, g.O2, g.T1, g.T2]);
+        base.push(
+          letras.nombre(anclasDeLaRecta(r[0], r[1]), 15, "r"),
+          letras.nombre(anclasDelArco(O, g.R, -2.4, -0.7), 14, "c"),
+          punto(O, "O", letras.letra(O, "O"), { forma: "hueco" }),
+          punto(A, "A", letras.letra(A, "A"), { forma: "hueco" }),
+          punto(B, "B", letras.letra(B, "B"), { forma: "hueco" })
+        );
+        pasos[0].push(punto(g.C, "C", letras.letra(g.C, "C")));
+        pasos[1].push(punto(g.O2, "O₂", letras.letra(g.O2, "O₂")), punto(g.T2, "T₂", letras.letra(g.T2, "T₂")));
+        pasos[2].push(punto(g.O1, "O₁", letras.letra(g.O1, "O₁")), punto(g.T1, "T₁", letras.letra(g.T1, "T₁")));
+        if (d.cifras) {
+          base.push(letras.medida([O], g.R * 0.55, "R " + conComa(d.R)));
+          pasos[3].push(
+            letras.medida(anclasDelArco(g.O2, g.r2, angulo(g.O2, A), angulo(g.O2, A) +
+              giro(angulo(g.O2, A), angulo(g.O2, g.T2))), 14, "R " + conComa(g.r2 / d.escala)),
+            letras.medida(anclasDelArco(g.O1, g.R2, angulo(g.O1, B), angulo(g.O1, B) +
+              giro(angulo(g.O1, B), angulo(g.O1, g.T1))), 14, "R " + conComa(d.R2))
+          );
+        }
+        return { base: base, pasos: pasos, porque: porque };
+      }
+
+      construcciones["moris-enlace-de-recta-y-circunferencia"] = {
+        datos: function () {
+          return { O: pt(311.6, 125), R: 26.64, A: pt(465.6, 258.5), B: pt(134.5, 258.5), escala: 3.8, R2: 25 };
+        },
+        asas: function (d) {
+          return { O: d.O, A: d.A, B: d.B };
+        },
+        mover: function (d, nombre, p) {
+          return moverDato(d, nombre, p);
+        },
+        valido: function (d) {
+          var g = morisRectaCircunferenciaGeometria(d);
+          return Boolean(g) && Math.abs(sobre(d.O, d.A, g.w)) > g.R + 20 && sobre(d.A, d.B, g.u) > 2 * g.R &&
+            g.r2 > 20 && diarioCabe(morisRectaCircunferenciaConstruir(d));
+        },
+        construir: morisRectaCircunferenciaConstruir
+      };
+
+      // ---- 28: el ovoide dados los dos ejes ----
+      //
+      // Como Morís: el eje menor BC, de `b` mm, con su centro O₁, y la
+      // semicircunferencia de arriba, que corta a la mediatriz en A; desde A,
+      // el eje mayor, de `a` mm, hasta D. En O₁D, un punto O₂ cualquiera: aquí,
+      // a `d2` mm de D. DO₂, llevado desde C sobre CB, da E, y la mediatriz de
+      // EO₂ corta a la recta BC en O₃, el centro del arco que pasa por C, que
+      // toca por dentro al de O₂ (O₃C − O₃O₂ = O₃C − O₃E = DO₂); O₄ es el
+      // simétrico de O₃.
+      function morisOvoideGeometria(d) {
+        var e = d.escala;
+        var O1 = d.O1;
+        var rb = (d.b * e) / 2;
+        var B = pt(O1.x - rb, O1.y);
+        var C = pt(O1.x + rb, O1.y);
+        var A = pt(O1.x, O1.y - rb);
+        var D = pt(O1.x, A.y + d.a * e);
+        var r2 = d.d2 * e;
+        var O2 = pt(O1.x, D.y - r2);
+        var E = pt(C.x - r2, O1.y);
+        var h = O2.y - O1.y;
+        // O₃ = O₁ − (k, 0), a la misma distancia de E que de O₂.
+        var k = (h * h - (rb - r2) * (rb - r2)) / (2 * (rb - r2));
+        var O3;
+        var O4;
+        var R3;
+        if (!(rb > r2) || !(h > 0) || !(k > rb)) {
+          return null;
+        }
+        O3 = pt(O1.x - k, O1.y);
+        O4 = pt(O1.x + k, O1.y);
+        R3 = k + rb;
+        return {
+          rb: rb, B: B, C: C, A: A, D: D, r2: r2, O2: O2, E: E, k: k, O3: O3, O4: O4, R3: R3,
+          Td: avanzar(O3, unitario(O3, O2), R3),
+          Ti: avanzar(O4, unitario(O4, O2), R3)
+        };
+      }
+
+      function morisOvoideConstruir(d) {
+        var g = morisOvoideGeometria(d);
+        var O1 = d.O1;
+        var med = mediatrizHasta(g.B, g.C, [g.rb, -(g.D.y - O1.y)]);
+        var medE = mediatrizHastaElCentro(g.E, g.O2, g.O3);
+        var aD = angulo(g.A, g.D);
+        var aO2 = angulo(g.D, g.O2);
+        var aE = angulo(g.C, g.E);
+        var base = [seg(g.B, g.C, "dato")];
+        var pasos = [
+          med.trazos.concat([
+            abrir(O1, g.B),
+            arco(O1, g.rb, Math.PI, 2 * Math.PI, "aux")
+          ]),
+          [
+            abrir(g.A, polar(g.A, d.a * d.escala, aD - 0.06)),
+            arco(g.A, d.a * d.escala, aD - 0.06, aD + 0.06),
+            abrir(g.D, polar(g.D, g.r2, aO2 - 0.15)),
+            arco(g.D, g.r2, aO2 - 0.15, aO2 + 0.15)
+          ],
+          [
+            abrir(g.D, polar(g.D, g.r2, aO2)),
+            llevar(g.D, polar(g.D, g.r2, aO2), g.C, polar(g.C, g.r2, aE - 0.3)),
+            arco(g.C, g.r2, aE - 0.3, aE + 0.3)
+          ].concat(medE.trazos, [
+            morisTramo([g.O3, g.O4, g.B, g.C], 14),
+            abrir(O1, g.O3),
+            girarCorto(O1, g.k, Math.PI, 0.1),
+            arco(O1, g.k, 0.1, -0.1)
+          ]),
+          [
+            rectaDeCentros(g.O3, g.Td),
+            rectaDeCentros(g.O4, g.Ti),
+            punto(g.Td, ""),
+            punto(g.Ti, "")
+          ],
+          [
+            abrir(O1, g.B),
+            arco(O1, g.rb, Math.PI, 2 * Math.PI, "sol"),
+            abrir(g.O3, g.C),
+            arcoEntre(g.O3, g.C, g.Td, "sol"),
+            abrir(g.O2, g.Td),
+            arcoEntre(g.O2, g.Td, g.Ti, "sol"),
+            abrir(g.O4, g.Ti),
+            arcoEntre(g.O4, g.Ti, g.B, "sol")
+          ]
+        ];
+        var porque = aprisa([igual(g.O3, g.E), igual(g.O3, g.O2), igual(g.C, g.E, 2), igual(g.D, g.O2, 2)]);
+        var letras = letreroHolgado(base.concat.apply(base, pasos).concat(porque),
+          // Sin los dos puntos de tangencia del arco pequeño, que no llevan
+          // letra: con ellos, la de O₂ no podría mirar hacia ningún lado de
+          // abajo y se iría lejos. `diarioCabe` sigue viendo sus puntos.
+          [g.B, g.C, O1, g.A, g.D, g.O2, g.E, g.O3, g.O4]);
+        base.push(
+          punto(g.B, "B", letras.letra(g.B, "B"), { forma: "hueco" }),
+          punto(g.C, "C", letras.letra(g.C, "C"), { forma: "hueco" })
+        );
+        pasos[0].push(punto(O1, "O₁", letras.letra(O1, "O₁")), punto(g.A, "A", letras.letra(g.A, "A")));
+        pasos[1].push(punto(g.D, "D", letras.letra(g.D, "D")), punto(g.O2, "O₂", letras.letra(g.O2, "O₂")));
+        pasos[2].push(
+          punto(g.E, "E", letras.letra(g.E, "E")),
+          punto(g.O3, "O₃", letras.letra(g.O3, "O₃")),
+          punto(g.O4, "O₄", letras.letra(g.O4, "O₄"))
+        );
+        if (d.cifras) {
+          base.push(letras.medida(anclasDe(g.B, g.C), 16, "b = " + conComa(d.b)));
+          // El eje mayor, abajo, a un lado: junto a AD no cabe.
+          pasos[1].push(letras.medida([pt(g.O3.x + 30, g.D.y - 10), pt(g.O4.x - 30, g.D.y - 10)], 4,
+            "a = " + conComa(d.a)));
+        }
+        return { base: base, pasos: pasos, porque: porque };
+      }
+
+      construcciones["moris-ovoide-dos-ejes"] = {
+        datos: function () {
+          return { O1: pt(300, 140), a: 70, b: 45, d2: 10, escala: 4.8 };
+        },
+        asas: function (d) {
+          return { O1: d.O1 };
+        },
+        mover: function (d, nombre, p) {
+          return moverDato(d, nombre, p);
+        },
+        valido: function (d) {
+          var g = morisOvoideGeometria(d);
+          return Boolean(g) && g.r2 > 15 && diarioCabe(morisOvoideConstruir(d));
+        },
+        construir: morisOvoideConstruir
       };
 
       var figuras = {};
