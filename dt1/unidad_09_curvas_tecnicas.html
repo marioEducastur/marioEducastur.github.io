@@ -35583,6 +35583,978 @@ Bachillerato</p>
         construir: morisPieza4Construir
       };
 
+      // El problema 5. La pieza es simétrica respecto de su centro, el punto
+      // medio de OC. Arriba, el agujero de 36, de centro O; 66 más abajo, el
+      // de C, y, con esos centros, los arcos de fuera, de radio 34. En las
+      // circunferencias de 34, a 30 grados del eje, los centros de las
+      // orejas, de radio 14: P1 y P2, arriba, y P3 y P4, abajo. P1 y P4
+      // llevan un orificio de 14; P2 y P3, el extremo redondo de una ranura
+      // de 14 de ancho que llega hasta el agujero grande. Arriba y abajo,
+      // entre las orejas, las muescas de 6, de centro N, con E1 y E2, sus
+      // puntos de tangencia; a los lados, la cintura, los arcos de 20
+      // tangentes por fuera a las dos circunferencias de 34, de centro W, con
+      // K1 y K2, y entre cada oreja y su arco de 34, un enlace de 5, por
+      // fuera, de centro F, con G1 (en el arco) y G2 (en la oreja). En medio,
+      // la ranura rectangular de 32 por 10, 28 por debajo de O.
+      var PIEZA_M5 = { distancia: 66, agujero: 18, arco: 34, angulo: 30, oreja: 14, orificio: 7, ranura: 7, muesca: 6, cintura: 20, enlace: 5, ancho: 32, alto: 10, bajada: 28 };
+
+      function morisPieza5Geometria(O, f) {
+        var m = PIEZA_M5;
+        var a = (m.angulo * Math.PI) / 180;
+        var C = pt(O.x, O.y + m.distancia * f);
+        var P = [[O, -1, -1], [O, 1, -1], [C, -1, 1], [C, 1, 1]].map(function (o) {
+          return pt(o[0].x + o[1] * m.arco * f * Math.sin(a), o[0].y + o[2] * m.arco * f * Math.cos(a));
+        });
+        // De los dos cortes, el de arriba (sy = −1) o el de abajo (sy = 1).
+        var muesca = function (p, q, sy) {
+          var c = cortesCircunferencias(p, (m.oreja + m.muesca) * f, q, (m.oreja + m.muesca) * f);
+          var N = sy * (c[1].y - c[0].y) > 0 ? c[1] : c[0];
+          return { N: N, E1: avanzar(N, unitario(N, p), m.muesca * f), E2: avanzar(N, unitario(N, q), m.muesca * f) };
+        };
+        var cintura = function (s) {
+          var W = delLado(cortesCircunferencias(O, (m.arco + m.cintura) * f, C, (m.arco + m.cintura) * f), s);
+          return { W: W, K1: avanzar(O, unitario(O, W), m.arco * f), K2: avanzar(C, unitario(C, W), m.arco * f) };
+        };
+        var enlace = function (c, p, s) {
+          var F = delLado(cortesCircunferencias(c, (m.arco + m.enlace) * f, p, (m.oreja + m.enlace) * f), s);
+          return { F: F, G1: avanzar(c, unitario(c, F), m.arco * f), G2: avanzar(p, unitario(p, F), m.oreja * f) };
+        };
+        // Cada ranura, de c (el agujero grande) a p: sus lados, de A1 a B1 y
+        // de A2 a B2, a 7 de la recta cp, y u, su dirección.
+        var ranura = function (c, p) {
+          var u = unitario(c, p);
+          var n = pt(-u.y, u.x);
+          var H = avanzar(c, u, Math.sqrt(m.agujero * m.agujero - m.ranura * m.ranura) * f);
+          return {
+            c: c, p: p, u: u,
+            A1: avanzar(H, n, m.ranura * f), A2: avanzar(H, n, -m.ranura * f),
+            B1: avanzar(p, n, m.ranura * f), B2: avanzar(p, n, -m.ranura * f)
+          };
+        };
+        var y0 = O.y + m.bajada * f;
+        var y1 = y0 + m.alto * f;
+        var x0 = O.x - (m.ancho / 2) * f;
+        var x1 = O.x + (m.ancho / 2) * f;
+        return {
+          O: O,
+          C: C,
+          P: P,
+          arriba: muesca(P[0], P[1], -1),
+          abajo: muesca(P[2], P[3], 1),
+          cinturas: [cintura(-1), cintura(1)],
+          enlaces: [enlace(O, P[0], -1), enlace(O, P[1], 1), enlace(C, P[2], -1), enlace(C, P[3], 1)],
+          ranuras: [ranura(O, P[1]), ranura(C, P[2])],
+          caja: [pt(x0, y0), pt(x1, y0), pt(x1, y1), pt(x0, y1)]
+        };
+      }
+
+      // El extremo redondo de una ranura: media circunferencia, por fuera.
+      function morisExtremo(r, radio, estilo) {
+        var au = Math.atan2(r.u.y, r.u.x);
+        return arco(r.p, radio, au + Math.PI / 2, au - Math.PI / 2, estilo);
+      }
+
+      // El contorno del problema 5, de un tirón desde la muesca de arriba y
+      // en el sentido de las agujas del reloj: la oreja P2, su enlace, el
+      // arco de 34 de O, la cintura, el arco de 34 de C, el enlace y la oreja
+      // P4, la muesca de abajo y, de vuelta por la izquierda, lo mismo.
+      // Dentro, los agujeros grandes, abiertos por las ranuras, las ranuras,
+      // los dos orificios y la ranura rectangular.
+      function morisPieza5Contorno(g, f, estilo) {
+        var m = PIEZA_M5;
+        var P = g.P;
+        var e = g.enlaces;
+        var w = g.cinturas;
+        var a = g.arriba;
+        var b = g.abajo;
+        var trazos = [
+          arcoEntre(a.N, a.E1, a.E2, estilo),
+          arcoEntre(P[1], a.E2, e[1].G2, estilo),
+          arcoEntre(e[1].F, e[1].G2, e[1].G1, estilo),
+          arcoEntre(g.O, e[1].G1, w[1].K1, estilo),
+          arcoEntre(w[1].W, w[1].K1, w[1].K2, estilo),
+          arcoEntre(g.C, w[1].K2, e[3].G1, estilo),
+          arcoEntre(e[3].F, e[3].G1, e[3].G2, estilo),
+          arcoEntre(P[3], e[3].G2, b.E2, estilo),
+          arcoEntre(b.N, b.E2, b.E1, estilo),
+          arcoEntre(P[2], b.E1, e[2].G2, estilo),
+          arcoEntre(e[2].F, e[2].G2, e[2].G1, estilo),
+          arcoEntre(g.C, e[2].G1, w[0].K2, estilo),
+          arcoEntre(w[0].W, w[0].K2, w[0].K1, estilo),
+          arcoEntre(g.O, w[0].K1, e[0].G1, estilo),
+          arcoEntre(e[0].F, e[0].G1, e[0].G2, estilo),
+          arcoEntre(P[0], e[0].G2, a.E1, estilo)
+        ];
+        g.ranuras.forEach(function (r) {
+          trazos.push(
+            arcoEntre(r.c, r.A1, r.A2, estilo, true),
+            seg(r.A1, r.B1, estilo),
+            seg(r.A2, r.B2, estilo),
+            morisExtremo(r, m.ranura * f, estilo)
+          );
+        });
+        [P[0], P[3]].forEach(function (p) {
+          trazos.push(arco(p, m.orificio * f, 0, TAU, estilo));
+        });
+        g.caja.forEach(function (p, k) {
+          trazos.push(seg(p, g.caja[(k + 1) % 4], estilo));
+        });
+        return trazos;
+      }
+
+      // Un enlace por fuera de dos circunferencias, de centros c1 y c2: los
+      // arquitos de radios r1 y r2 (los de ellas más el del enlace), que se
+      // cortan en su centro, X; las rectas Xc1 y Xc2, que dan los puntos de
+      // tangencia, A y B, y el arco. Los arquitos, de `largo` píxeles a cada
+      // lado del corte (16, si no se dice).
+      function morisEnlace(c1, r1, c2, r2, X, A, B, nombres, letras, medidas, largo) {
+        var l = largo || 16;
+        return arcosConCompas(null, [
+          arquito(c1, r1, angulo(c1, X), l / r1, 1),
+          arquito(c2, r2, angulo(c2, X), l / r2, 1)
+        ]).trazos.concat(medidas || [], [
+          punto(X, nombres[0], letras[0]),
+          seg(X, avanzar(A, unitario(X, A), 6), "aux"),
+          seg(X, avanzar(B, unitario(X, B), 6), "aux"),
+          punto(A, "", null),
+          letraDeTangencia(A, nombres[1], letras[1]),
+          punto(B, "", null),
+          letraDeTangencia(B, nombres[2], letras[2]),
+          abrir(X, A),
+          arcoEntre(X, A, B, "aux")
+        ]);
+      }
+
+      var LIENZO_M5 = [460, 700];
+
+      function morisPieza5Construir(d) {
+        var escala = d.a / d.n;
+        var f = d.px * escala;
+        var g = morisPieza5Geometria(d.O, f);
+        var m = PIEZA_M5;
+        var mm = function (real) {
+          return conComa(real * escala, 2);
+        };
+        var O = g.O;
+        var C = g.C;
+        var P = g.P;
+        var e = g.enlaces;
+        var w = g.cinturas;
+        var r1 = g.ranuras[0];
+        var r2 = g.ranuras[1];
+        var r34 = m.arco * f;
+        var arriba = pt(O.x, O.y - 100);
+        var abajo = pt(C.x, C.y + 100);
+        var conAngulos = { efimero: true, herramienta: "portaangulos" };
+        var treinta = function (c, a) {
+          return rotulo(polar(c, 64, a), "30°", con({ recta: true, cuerpo: 14 }, conAngulos));
+        };
+        var rMuesca = (m.oreja + m.muesca) * f;
+        var rCintura = (m.arco + m.cintura) * f;
+        var rArco = (m.arco + m.enlace) * f;
+        var rOreja = (m.oreja + m.enlace) * f;
+        return {
+          base: [
+            rotulo(pt(LIENZO_M5[0] - 52, 30), "E " + d.a + ":" + d.n, { recta: true, cuerpo: 19, fijo: true }),
+            punto(O, "O", pt(10, 10), { forma: "hueco" })
+          ],
+          pasos: [
+            [
+              seg(pt(O.x, O.y - 46 * f), pt(C.x, C.y + 46 * f), "aux"),
+              seg(pt(O.x - (m.arco + 8) * f, O.y), pt(O.x + (m.arco + 8) * f, O.y), "aux"),
+              medidaConRegla(O, C, "", -160),
+              numeroAparte(O, C, mm(m.distancia), -160),
+              seg(pt(C.x - (m.arco + 8) * f, C.y), pt(C.x + (m.arco + 8) * f, C.y), "aux"),
+              punto(C, "C", pt(16, -16)),
+              abrir(O, polar(O, r34, -0.35)),
+              arco(O, r34, 0, TAU),
+              medidaDelCompas(pt(polar(O, r34 + 18, -0.35).x + 4, polar(O, r34 + 18, -0.35).y - 2), mm(m.arco)),
+              llevar(O, polar(O, r34, -0.35), C, polar(C, r34, -0.35)),
+              arco(C, r34, 0, TAU),
+              seg(O, avanzar(P[0], unitario(O, P[0]), 18), "aux"),
+              seg(O, avanzar(P[1], unitario(O, P[1]), 18), "aux"),
+              seg(C, avanzar(P[2], unitario(C, P[2]), 18), "aux"),
+              seg(C, avanzar(P[3], unitario(C, P[3]), 18), "aux"),
+              marcaAngulo(O, P[0], arriba, 48, 1, conAngulos),
+              treinta(O, -Math.PI / 2 - 0.27),
+              marcaAngulo(O, arriba, P[1], 48, 1, conAngulos),
+              treinta(O, -Math.PI / 2 + 0.27),
+              marcaAngulo(C, abajo, P[2], 48, 1, conAngulos),
+              treinta(C, Math.PI / 2 + 0.27),
+              marcaAngulo(C, P[3], abajo, 48, 1, conAngulos),
+              treinta(C, Math.PI / 2 - 0.27),
+              punto(P[0], "P₁", pt(0, -40)),
+              punto(P[1], "P₂", pt(4, 22)),
+              punto(P[2], "P₃", pt(-4, -22)),
+              punto(P[3], "P₄", pt(0, 40))
+            ],
+            [
+              abrir(O, polar(O, m.agujero * f, 0.6)),
+              arco(O, m.agujero * f, 0, TAU),
+              medidaDelCompas(polar(O, m.agujero * f - 20, 0.6), mm(m.agujero)),
+              llevar(O, polar(O, m.agujero * f, 0.6), C, polar(C, m.agujero * f, 0.6)),
+              arco(C, m.agujero * f, 0, TAU),
+              abrir(P[0], polar(P[0], m.oreja * f, Math.PI)),
+              arco(P[0], m.oreja * f, 0, TAU),
+              medidaDelCompas(pt(polar(P[0], m.oreja * f + 15, Math.PI + 0.48).x - 4, polar(P[0], m.oreja * f + 15, Math.PI + 0.48).y - 2), mm(m.oreja)),
+              llevar(P[0], polar(P[0], m.oreja * f, Math.PI), P[1], polar(P[1], m.oreja * f, Math.PI)),
+              arco(P[1], m.oreja * f, 0, TAU),
+              llevar(P[1], polar(P[1], m.oreja * f, Math.PI), P[2], polar(P[2], m.oreja * f, Math.PI)),
+              arco(P[2], m.oreja * f, 0, TAU),
+              llevar(P[2], polar(P[2], m.oreja * f, Math.PI), P[3], polar(P[3], m.oreja * f, Math.PI)),
+              arco(P[3], m.oreja * f, 0, TAU),
+              abrir(P[3], polar(P[3], m.orificio * f, 0)),
+              arco(P[3], m.orificio * f, 0, TAU),
+              medidaDelCompas(polar(P[3], m.oreja * f + 18, 0.5), mm(m.orificio)),
+              llevar(P[3], polar(P[3], m.orificio * f, 0), P[0], polar(P[0], m.orificio * f, 0)),
+              arco(P[0], m.orificio * f, 0, TAU),
+              llevar(P[0], polar(P[0], m.orificio * f, 0), P[1], r1.B1),
+              morisExtremo(r1, m.ranura * f),
+              llevar(P[1], r1.B2, P[2], r2.B1),
+              morisExtremo(r2, m.ranura * f),
+              seg(r1.A1, r1.B1),
+              seg(r1.A2, r1.B2),
+              seg(r2.A1, r2.B1),
+              seg(r2.A2, r2.B2)
+            ].concat(g.caja.map(function (p, k) {
+              return seg(p, g.caja[(k + 1) % 4]);
+            })),
+            morisEnlace(P[0], rMuesca, P[1], rMuesca, g.arriba.N, g.arriba.E1, g.arriba.E2, ["O₁", "T₁", "T₂"],
+              [pt(26, -20), pt(-22, -4), pt(22, -4)],
+              [medidaDelCompas(polar(P[1], rMuesca + 38, angulo(P[1], g.arriba.N)), mm(m.oreja + m.muesca))])
+              .concat(morisEnlace(P[2], rMuesca, P[3], rMuesca, g.abajo.N, g.abajo.E1, g.abajo.E2, ["O₂", "T₃", "T₄"],
+                [pt(-26, 20), pt(-22, 4), pt(22, 4)])),
+            morisEnlace(O, rCintura, C, rCintura, w[0].W, w[0].K1, w[0].K2, ["O₃", "T₅", "T₆"],
+              [pt(-20, 0), pt(16, 0), pt(16, 0)],
+              [medidaDelCompas(polar(O, rCintura - 18, angulo(O, w[0].W) - 0.12), mm(m.arco + m.cintura))])
+              .concat(morisEnlace(O, rCintura, C, rCintura, w[1].W, w[1].K1, w[1].K2, ["O₄", "T₇", "T₈"],
+                [pt(20, 0), pt(-16, 0), pt(-16, 0)])),
+            morisEnlace(O, rArco, P[0], rOreja, e[0].F, e[0].G1, e[0].G2, ["O₅", "T₉", "T₁₀"],
+              [pt(-22, 0), pt(14, 14), pt(-22, -13)],
+              [medidaDelCompas(polar(O, 0.55 * rArco, angulo(O, e[0].F) + 0.1), mm(m.arco + m.enlace)),
+                medidaDelCompas(polar(P[0], rOreja + 14, angulo(P[0], e[0].F) + 0.6), mm(m.oreja + m.enlace))], 9)
+              .concat(
+                morisEnlace(O, rArco, P[1], rOreja, e[1].F, e[1].G1, e[1].G2, ["O₆", "T₁₁", "T₁₂"],
+                  [pt(22, 0), pt(-14, 14), pt(22, -13)], null, 9),
+                morisEnlace(C, rArco, P[2], rOreja, e[2].F, e[2].G1, e[2].G2, ["O₇", "T₁₃", "T₁₄"],
+                  [pt(-22, 0), pt(14, -14), pt(-22, 13)], null, 9),
+                morisEnlace(C, rArco, P[3], rOreja, e[3].F, e[3].G1, e[3].G2, ["O₈", "T₁₅", "T₁₆"],
+                  [pt(22, 0), pt(-14, -14), pt(22, 13)], null, 9)
+              ),
+            morisPieza5Contorno(g, f, "sol")
+          ],
+          porque: null
+        };
+      }
+
+      construcciones["moris-pieza-5"] = {
+        lienzo: LIENZO_M5,
+        datos: function () {
+          return { O: pt(230, 215), a: 2, n: 3, px: 6 };
+        },
+        asas: function (d) {
+          return { O: d.O };
+        },
+        mover: function (d, nombre, p) {
+          return moverDato(d, nombre, p);
+        },
+        valido: function (d) {
+          return d.a > 0 && d.n > 0 && d.px > 0 && cabe(morisPieza5Construir(d), 6, LIENZO_M5);
+        },
+        construir: morisPieza5Construir
+      };
+
+      // El problema 6. Abajo, B y, 60 a su derecha, C; arriba, A, 82 por
+      // encima de B y 56 a la izquierda de C, y en medio, D, 40 por encima
+      // de B y 22 a su derecha. A, B y C llevan un agujero de 28 y una oreja
+      // de radio 27 (la de B no está acotada: se toma como las otras); D, un
+      // agujero de 20. Por la derecha, la recta tangente a las orejas de A y
+      // de C, paralela a AC (T1 y T2), y por abajo, la tangente a las de B y
+      // C (T3 y T4). Por la izquierda, el arco cóncavo de radio 30, de centro
+      // L, tangente por fuera a las orejas de A y de B (T7 y T8), y por
+      // dentro de la pieza, el arco de 83, de centro K, que las envuelve,
+      // tangente por dentro a las dos (T5 y T6); K y L casi coinciden. Los
+      // enlaces de 10, de centros F (el de arriba y el de abajo), unen por
+      // fuera el arco de 83 con la oreja de C, con G1 en el arco y G2 en la
+      // oreja. A la derecha del arco de 83, la zona sin rayar del croquis es
+      // más delgada: se dibujan sus contornos.
+      var PIEZA_M6 = { ax: 4, ay: 82, cx: 60, dx: 22, dy: 40, agujero: 14, oreja: 27, orificio: 10, envolvente: 83, concavo: 30, enlace: 10 };
+
+      function morisPieza6Geometria(B, f) {
+        var m = PIEZA_M6;
+        var r = m.oreja * f;
+        var A = pt(B.x + m.ax * f, B.y - m.ay * f);
+        var C = pt(B.x + m.cx * f, B.y);
+        var D = pt(B.x + m.dx * f, B.y - m.dy * f);
+        var u = unitario(A, C);
+        var n = pt(u.y, -u.x);
+        var K = delLado(cortesCircunferencias(A, (m.envolvente - m.oreja) * f, B, (m.envolvente - m.oreja) * f), -1);
+        var L = delLado(cortesCircunferencias(A, (m.concavo + m.oreja) * f, B, (m.concavo + m.oreja) * f), -1);
+        var c = cortesCircunferencias(K, (m.envolvente + m.enlace) * f, C, (m.oreja + m.enlace) * f);
+        var enlace = function (F) {
+          return { F: F, G1: avanzar(K, unitario(K, F), m.envolvente * f), G2: avanzar(C, unitario(C, F), r) };
+        };
+        return {
+          A: A, B: B, C: C, D: D, K: K, L: L, n: n,
+          T1: avanzar(A, n, r), T2: avanzar(C, n, r),
+          T3: pt(B.x, B.y + r), T4: pt(C.x, C.y + r),
+          T5: avanzar(K, unitario(K, A), m.envolvente * f), T6: avanzar(K, unitario(K, B), m.envolvente * f),
+          T7: avanzar(A, unitario(A, L), r), T8: avanzar(B, unitario(B, L), r),
+          arriba: enlace(c[0].y < c[1].y ? c[0] : c[1]),
+          abajo: enlace(c[0].y < c[1].y ? c[1] : c[0])
+        };
+      }
+
+      // El contorno del problema 6. Por fuera, de un tirón: la recta de la
+      // derecha, la oreja de C, la recta de abajo, la oreja de B, el arco de
+      // 30 y la oreja de A, por arriba. Dentro, el arco de 83, los enlaces,
+      // la oreja de C del enlace de arriba a la recta y de la de abajo al
+      // otro enlace, la de B del arco de 83 a la recta de abajo y los cuatro
+      // agujeros.
+      function morisPieza6Contorno(g, f, estilo) {
+        var m = PIEZA_M6;
+        var s = g.arriba;
+        var i = g.abajo;
+        return [
+          seg(g.T1, g.T2, estilo),
+          arcoEntre(g.C, g.T2, g.T4, estilo),
+          seg(g.T4, g.T3, estilo),
+          arcoEntre(g.B, g.T3, g.T8, estilo),
+          arcoEntre(g.L, g.T8, g.T7, estilo),
+          arcoEntre(g.A, g.T7, g.T1, estilo, true),
+          arcoEntre(g.K, g.T5, g.T6, estilo),
+          arcoEntre(s.F, s.G1, s.G2, estilo),
+          arcoEntre(i.F, i.G1, i.G2, estilo),
+          arcoEntre(g.C, s.G2, g.T2, estilo),
+          arcoEntre(g.C, g.T4, i.G2, estilo),
+          arcoEntre(g.B, g.T6, g.T3, estilo),
+          arco(g.A, m.agujero * f, 0, TAU, estilo),
+          arco(g.B, m.agujero * f, 0, TAU, estilo),
+          arco(g.C, m.agujero * f, 0, TAU, estilo),
+          arco(g.D, m.orificio * f, 0, TAU, estilo)
+        ];
+      }
+
+      var LIENZO_M6 = [540, 590];
+
+      function morisPieza6Construir(d) {
+        var escala = d.a / d.n;
+        var f = d.px * escala;
+        var g = morisPieza6Geometria(d.B, f);
+        var m = PIEZA_M6;
+        var mm = function (real) {
+          return conComa(real * escala, 2);
+        };
+        var A = g.A;
+        var B = g.B;
+        var C = g.C;
+        var D = g.D;
+        var K = g.K;
+        var s = g.arriba;
+        var i = g.abajo;
+        var r = m.oreja * f;
+        var largo = (m.oreja + 8) * f;
+        var rK = (m.envolvente - m.oreja) * f;
+        var rL = (m.concavo + m.oreja) * f;
+        var rF = (m.envolvente + m.enlace) * f;
+        var rC = (m.oreja + m.enlace) * f;
+        var alturaA = pt(B.x, A.y);
+        var alturaD = pt(B.x, D.y);
+        return {
+          base: [
+            rotulo(pt(LIENZO_M6[0] - 52, 30), "E " + d.a + ":" + d.n, { recta: true, cuerpo: 19, fijo: true }),
+            punto(B, "B", pt(-16, 16), { forma: "hueco" })
+          ],
+          pasos: [
+            [
+              seg(pt(B.x - largo, B.y), pt(C.x + (m.oreja + 3) * f, C.y), "aux"),
+              seg(pt(B.x, B.y - largo), pt(B.x, B.y + largo), "aux"),
+              medidaConRegla(B, C, mm(m.cx), 30),
+              punto(C, "C", pt(10, 10)),
+              seg(pt(C.x, C.y - largo), pt(C.x, C.y + largo), "aux"),
+              seg(pt(C.x, C.y - largo), pt(C.x, A.y - 8 * f), "aux", { efimero: true, herramienta: "regla" }),
+              medidaConRegla(B, alturaA, "", -60),
+              numeroAparte(B, alturaA, mm(m.ay), -60),
+              seg(pt(A.x - largo, A.y), pt(A.x + largo, A.y), "aux"),
+              seg(pt(A.x + largo, A.y), pt(C.x + 8 * f, A.y), "aux", { efimero: true, herramienta: "regla" }),
+              medidaConRegla(A, pt(C.x, A.y), mm(m.cx - m.ax), -30),
+              seg(pt(A.x, A.y - largo), pt(A.x, A.y + (m.oreja + 2) * f), "aux"),
+              punto(A, "A", pt(-16, -16)),
+              medidaConRegla(B, alturaD, "", 24),
+              con(numeroAparte(B, alturaD, mm(m.dy), 24), { p: pt(numeroAparte(B, alturaD, mm(m.dy), 24).p.x - 4, numeroAparte(B, alturaD, mm(m.dy), 24).p.y) }),
+              seg(alturaD, pt(D.x + (m.orificio + 5) * f, D.y), "aux"),
+              medidaConRegla(alturaD, D, mm(m.dx), -16),
+              seg(pt(D.x, D.y - (m.orificio + 8) * f), pt(D.x, D.y + (m.orificio + 8) * f), "aux"),
+              punto(D, "D", pt(14, -14))
+            ],
+            [
+              abrir(A, polar(A, m.agujero * f, -0.6)),
+              arco(A, m.agujero * f, 0, TAU),
+              medidaDelCompas(polar(A, m.agujero * f - 20, -0.6), mm(m.agujero)),
+              llevar(A, polar(A, m.agujero * f, -0.6), B, polar(B, m.agujero * f, -0.6)),
+              arco(B, m.agujero * f, 0, TAU),
+              llevar(B, polar(B, m.agujero * f, -0.6), C, polar(C, m.agujero * f, -0.6)),
+              arco(C, m.agujero * f, 0, TAU),
+              abrir(C, polar(C, r, 0.6)),
+              arco(C, r, 0, TAU),
+              medidaDelCompas(polar(C, r + 16, 0.6), mm(m.oreja)),
+              llevar(C, polar(C, r, 0.6), B, polar(B, r, 0.6)),
+              arco(B, r, 0, TAU),
+              llevar(B, polar(B, r, 0.6), A, polar(A, r, 0.6)),
+              arco(A, r, 0, TAU),
+              abrir(D, polar(D, m.orificio * f, 0.6)),
+              arco(D, m.orificio * f, 0, TAU),
+              medidaDelCompas(pt(polar(D, m.orificio * f + 14, 0.6).x + 3, polar(D, m.orificio * f + 14, 0.6).y + 2), mm(m.orificio))
+            ],
+            [
+              seg(A, C, "aux"),
+              seg(A, avanzar(g.T1, g.n, 10), "aux"),
+              seg(C, avanzar(g.T2, g.n, 10), "aux"),
+              recto(A, C, g.T1),
+              recto(C, g.T2, A),
+              punto(g.T1, "", null),
+              letraDeTangencia(g.T1, "T₁", pt(20, -2)),
+              punto(g.T2, "", null),
+              letraDeTangencia(g.T2, "T₂", pt(20, -4)),
+              seg(avanzar(g.T1, unitario(g.T2, g.T1), 14), avanzar(g.T2, unitario(g.T1, g.T2), 14), "aux"),
+              punto(g.T3, "", null),
+              letraDeTangencia(g.T3, "T₃", pt(-16, 14)),
+              punto(g.T4, "", null),
+              letraDeTangencia(g.T4, "T₄", pt(16, 14)),
+              seg(pt(g.T3.x - 14, g.T3.y), pt(g.T4.x + 14, g.T4.y), "aux")
+            ],
+            arcosConCompas(null, [
+              arquito(A, rK, angulo(A, K), 16 / rK, 1),
+              arquito(B, rK, angulo(B, K), 16 / rK, 1)
+            ]).trazos.concat([
+              medidaDelCompas(pt(polar(A, rK * 0.55, angulo(A, K) + 0.12).x - 8, polar(A, rK * 0.55, angulo(A, K) + 0.12).y), mm(m.envolvente - m.oreja)),
+              punto(K, "O₁", pt(30, 0)),
+              seg(K, avanzar(g.T5, unitario(K, g.T5), 8), "aux"),
+              seg(K, avanzar(g.T6, unitario(K, g.T6), 8), "aux"),
+              punto(g.T5, "", null),
+              letraDeTangencia(g.T5, "T₅", pt(3, -16)),
+              punto(g.T6, "", null),
+              letraDeTangencia(g.T6, "T₆", pt(20, 8)),
+              abrir(K, g.T5),
+              arcoEntre(K, g.T5, g.T6, "aux")
+            ]),
+            morisEnlace(A, rL, B, rL, g.L, g.T7, g.T8, ["O₂", "T₇", "T₈"],
+              [pt(-26, 0), pt(-18, 0), pt(0, 18)],
+              [medidaDelCompas(pt(polar(B, rL * 0.55, angulo(B, g.L) - 0.12).x - 4, polar(B, rL * 0.55, angulo(B, g.L) - 0.12).y + 9), mm(m.concavo + m.oreja))]),
+            morisEnlace(K, rF, C, rC, s.F, s.G1, s.G2, ["O₃", "T₉", "T₁₀"],
+              [pt(-14, -16), pt(-16, -12), pt(-10, 15)],
+              [medidaDelCompas(polar(K, 0.5 * rF, angulo(K, s.F) - 0.15), mm(m.envolvente + m.enlace)),
+                medidaDelCompas(pt(polar(C, rC * 0.55, angulo(C, s.F) + 0.3).x + 4, polar(C, rC * 0.55, angulo(C, s.F) + 0.3).y), mm(m.oreja + m.enlace))], 9)
+              .concat(morisEnlace(K, rF, C, rC, i.F, i.G1, i.G2, ["O₄", "T₁₁", "T₁₂"],
+                [pt(26, 4), pt(-18, -6), pt(14, -12)], null, 9)),
+            morisPieza6Contorno(g, f, "sol")
+          ],
+          porque: null
+        };
+      }
+
+      construcciones["moris-pieza-6"] = {
+        lienzo: LIENZO_M6,
+        datos: function () {
+          return { B: pt(195, 452), a: 2, n: 3, px: 5.6 };
+        },
+        asas: function (d) {
+          return { B: d.B };
+        },
+        mover: function (d, nombre, p) {
+          return moverDato(d, nombre, p);
+        },
+        valido: function (d) {
+          return d.a > 0 && d.n > 0 && d.px > 0 && cabe(morisPieza6Construir(d), 6, LIENZO_M6);
+        },
+        construir: morisPieza6Construir
+      };
+
+      // El problema 7. En medio, la circunferencia de 80 de diámetro, de
+      // centro O, entera, como en el croquis y en la solución del libro;
+      // dentro, el agujero doble: dos circunferencias de 26, de centros C y
+      // D, a 23 de O a cada lado, unidas por arcos de radio 24, de centros
+      // N1 (arriba) y N2 (abajo), con E1 a E4, sus puntos de tangencia.
+      // Arriba a la derecha, el saliente de 36 de diámetro, de centro A, 55
+      // a la derecha de O y 56 más arriba, con un agujero de 18, y abajo, a
+      // 75 de O, el de 30, de centro B, con uno de 14; los dos, enteros. La
+      // recta de arriba es la tangente exterior común a la circunferencia
+      // de O y al saliente de A (S, el punto de la auxiliar, y M, el punto
+      // medio de OA). Los enlaces cóncavos de 52 (entre O y A) y de 25
+      // (entre O y B) tocan a las dos por fuera, de centros F1 y F2, y el
+      // arco de 112, de centro K, las envuelve por la izquierda, tangente
+      // por dentro a la de O y al saliente de B. A la derecha del círculo,
+      // la zona sin rayar del croquis es más delgada.
+      var PIEZA_M7 = { grande: 40, agujero: 13, reparto: 23, cintura: 24, ax: 55, ay: 56, salienteA: 18, agujeroA: 9, abajo: 75, salienteB: 15, agujeroB: 7, enlaceA: 52, enlaceB: 25, envolvente: 112 };
+
+      function morisPieza7Geometria(O, f) {
+        var m = PIEZA_M7;
+        var A = pt(O.x + m.ax * f, O.y - m.ay * f);
+        var B = pt(O.x, O.y + m.abajo * f);
+        var C = pt(O.x - m.reparto * f, O.y);
+        var D = pt(O.x + m.reparto * f, O.y);
+        var rc = (m.agujero + m.cintura) * f;
+        var c = cortesCircunferencias(C, rc, D, rc);
+        var N1 = c[0].y < c[1].y ? c[0] : c[1];
+        var N2 = c[0].y < c[1].y ? c[1] : c[0];
+        var hacia = function (N, X) {
+          return avanzar(N, unitario(N, X), m.cintura * f);
+        };
+        var M = entre(O, A, 0.5);
+        var cs = cortesCircunferencias(O, (m.grande - m.salienteA) * f, M, distancia(M, O));
+        var S = cs[0].x < cs[1].x ? cs[0] : cs[1];
+        var v = unitario(O, S);
+        var F1 = delLado(cortesCircunferencias(O, (m.grande + m.enlaceA) * f, A, (m.salienteA + m.enlaceA) * f), 1);
+        var F2 = delLado(cortesCircunferencias(O, (m.grande + m.enlaceB) * f, B, (m.salienteB + m.enlaceB) * f), 1);
+        var K = delLado(cortesCircunferencias(O, (m.envolvente - m.grande) * f, B, (m.envolvente - m.salienteB) * f), 1);
+        return {
+          O: O, A: A, B: B, C: C, D: D, N1: N1, N2: N2,
+          E1: hacia(N1, C), E2: hacia(N1, D), E3: hacia(N2, C), E4: hacia(N2, D),
+          M: M, S: S, v: v,
+          T1: avanzar(O, v, m.grande * f), T2: avanzar(A, v, m.salienteA * f),
+          F1: F1, G1: avanzar(O, unitario(O, F1), m.grande * f), G2: avanzar(A, unitario(A, F1), m.salienteA * f),
+          F2: F2, H1: avanzar(O, unitario(O, F2), m.grande * f), H2: avanzar(B, unitario(B, F2), m.salienteB * f),
+          K: K, J1: avanzar(K, unitario(K, O), m.envolvente * f), J2: avanzar(K, unitario(K, B), m.envolvente * f)
+        };
+      }
+
+      // El contorno del problema 7: la circunferencia de O y los dos
+      // salientes, enteros; la recta, los enlaces y el arco de 112; los
+      // agujeros de A y de B y el doble: la circunferencia de C por la
+      // izquierda, el arco de abajo, la de D por la derecha y el de arriba.
+      function morisPieza7Contorno(g, f, estilo) {
+        var m = PIEZA_M7;
+        return [
+          arco(g.O, m.grande * f, 0, TAU, estilo),
+          arco(g.A, m.salienteA * f, 0, TAU, estilo),
+          arco(g.B, m.salienteB * f, 0, TAU, estilo),
+          seg(g.T1, g.T2, estilo),
+          arcoEntre(g.F1, g.G1, g.G2, estilo),
+          arcoEntre(g.F2, g.H1, g.H2, estilo),
+          arcoEntre(g.K, g.J1, g.J2, estilo),
+          arco(g.A, m.agujeroA * f, 0, TAU, estilo),
+          arco(g.B, m.agujeroB * f, 0, TAU, estilo),
+          arcoEntre(g.C, g.E1, g.E3, estilo, true),
+          arcoEntre(g.N2, g.E3, g.E4, estilo),
+          arcoEntre(g.D, g.E4, g.E2, estilo, true),
+          arcoEntre(g.N1, g.E2, g.E1, estilo)
+        ];
+      }
+
+      var LIENZO_M7 = [550, 640];
+
+      function morisPieza7Construir(d) {
+        var escala = d.a / d.n;
+        var f = d.px * escala;
+        var g = morisPieza7Geometria(d.O, f);
+        var m = PIEZA_M7;
+        var mm = function (real) {
+          return conComa(real * escala, 2);
+        };
+        var O = g.O;
+        var A = g.A;
+        var B = g.B;
+        var C = g.C;
+        var D = g.D;
+        var K = g.K;
+        var R = m.grande * f;
+        var bajoA = pt(A.x, O.y);
+        var rc = (m.agujero + m.cintura) * f;
+        var rAux = (m.grande - m.salienteA) * f;
+        var med = mediatrizConCompas(O, A, 0.56 * distancia(O, A), 0.07, 10, 10);
+        return {
+          base: [
+            rotulo(pt(LIENZO_M7[0] - 52, 30), "E " + d.a + ":" + d.n, { recta: true, cuerpo: 19, fijo: true }),
+            punto(O, "O", pt(18, 42), { forma: "hueco" })
+          ],
+          pasos: [
+            [
+              seg(pt(O.x - R - 8 * f, O.y), pt(A.x + 8 * f, O.y), "aux"),
+              seg(pt(O.x, O.y - R - 8 * f), pt(B.x, B.y + (m.salienteB + 8) * f), "aux"),
+              medidaConRegla(O, bajoA, mm(m.ax), 70),
+              seg(bajoA, pt(A.x, A.y - (m.salienteA + 8) * f), "aux"),
+              medidaConRegla(bajoA, A, "", -30),
+              numeroAparte(bajoA, A, mm(m.ay), -30),
+              seg(pt(A.x - (m.salienteA + 8) * f, A.y), pt(A.x + (m.salienteA + 8) * f, A.y), "aux"),
+              punto(A, "A", pt(10, 10)),
+              medidaConRegla(O, B, "", 60),
+              numeroAparte(O, B, mm(m.abajo), 60),
+              seg(pt(B.x - (m.salienteB + 8) * f, B.y), pt(B.x + (m.salienteB + 8) * f, B.y), "aux"),
+              punto(B, "B", pt(-32, -14)),
+              medidaConRegla(O, D, mm(m.reparto), -30),
+              seg(pt(C.x, O.y - (m.agujero + 6) * f), pt(C.x, O.y + (m.agujero + 6) * f), "aux"),
+              seg(pt(D.x, O.y - (m.agujero + 6) * f), pt(D.x, O.y + (m.agujero + 6) * f), "aux"),
+              punto(C, "C", pt(-16, 16)),
+              punto(D, "D", pt(10, -10))
+            ],
+            [
+              abrir(O, polar(O, R, -2.2)),
+              arco(O, R, 0, TAU),
+              medidaDelCompas(polar(O, R + 19, -2.25), mm(m.grande)),
+              abrir(C, polar(C, m.agujero * f, Math.PI)),
+              arco(C, m.agujero * f, 0, TAU),
+              medidaDelCompas(pt(polar(C, m.agujero * f + 16, Math.PI - 0.5).x + -20, polar(C, m.agujero * f + 16, Math.PI - 0.5).y + 4), mm(m.agujero)),
+              llevar(C, polar(C, m.agujero * f, Math.PI), D, polar(D, m.agujero * f, Math.PI)),
+              arco(D, m.agujero * f, 0, TAU),
+              abrir(A, polar(A, m.salienteA * f, -0.6)),
+              arco(A, m.salienteA * f, 0, TAU),
+              medidaDelCompas(polar(A, m.salienteA * f + 16, -0.6), mm(m.salienteA)),
+              abrir(A, polar(A, m.agujeroA * f, 0.6)),
+              arco(A, m.agujeroA * f, 0, TAU),
+              medidaDelCompas(polar(A, m.agujeroA * f + 14, 2.4), mm(m.agujeroA)),
+              abrir(B, polar(B, m.salienteB * f, 0.6)),
+              arco(B, m.salienteB * f, 0, TAU),
+              medidaDelCompas(polar(B, m.salienteB * f + 16, 0.6), mm(m.salienteB)),
+              abrir(B, polar(B, m.agujeroB * f, -0.6)),
+              arco(B, m.agujeroB * f, 0, TAU),
+              medidaDelCompas(pt(polar(B, m.salienteB * f + 16, -0.6).x + 2, polar(B, m.salienteB * f + 16, -0.6).y + -1), mm(m.agujeroB))
+            ],
+            morisEnlace(C, rc, D, rc, g.N1, g.E1, g.E2, ["O₁", "T₁", "T₂"],
+              [pt(24, 0), pt(-5, 13), pt(5, 13)],
+              [medidaDelCompas(pt(polar(D, 0.55 * rc, angulo(D, g.N1) + 0.2).x + 7, polar(D, 0.55 * rc, angulo(D, g.N1) + 0.2).y + -4), mm(m.agujero + m.cintura))])
+              .concat(morisEnlace(C, rc, D, rc, g.N2, g.E3, g.E4, ["O₂", "T₃", "T₄"],
+                [pt(26, 0), pt(-5, -13), pt(5, -13)])),
+            [
+              abrir(O, polar(O, rAux, -2.4)),
+              arco(O, rAux, 0, TAU, "guia"),
+              medidaDelCompas(polar(O, rAux + 18, -1.05), mm(m.grande - m.salienteA))
+            ].concat(med.trazos, [
+              punto(g.M, "", null),
+              abrir(g.M, O),
+              arquito(g.M, distancia(g.M, O), angulo(g.M, g.S), 0.12, 1),
+              punto(g.S, "P₁", pt(-20, -4)),
+              seg(O, avanzar(g.T1, g.v, 8), "aux"),
+              seg(A, avanzar(g.T2, g.v, 8), "aux"),
+              punto(g.T1, "", null),
+              letraDeTangencia(g.T1, "T₅", pt(-18, -10)),
+              punto(g.T2, "", null),
+              letraDeTangencia(g.T2, "T₆", pt(-14, -16)),
+              seg(avanzar(g.T1, unitario(g.T2, g.T1), 14), avanzar(g.T2, unitario(g.T1, g.T2), 14), "aux")
+            ]),
+            morisEnlace(O, (m.grande + m.enlaceA) * f, A, (m.salienteA + m.enlaceA) * f, g.F1, g.G1, g.G2, ["O₃", "T₇", "T₈"],
+              [pt(15, 6), pt(10, 24), pt(-3, -14)],
+              [medidaDelCompas(polar(O, 0.55 * (m.grande + m.enlaceA) * f, angulo(O, g.F1) + 0.26), mm(m.grande + m.enlaceA)),
+                medidaDelCompas(pt(polar(A, 0.55 * (m.salienteA + m.enlaceA) * f, angulo(A, g.F1) + 0.15).x + -2, polar(A, 0.55 * (m.salienteA + m.enlaceA) * f, angulo(A, g.F1) + 0.15).y + 1), mm(m.salienteA + m.enlaceA))]),
+            morisEnlace(O, (m.grande + m.enlaceB) * f, B, (m.salienteB + m.enlaceB) * f, g.F2, g.H1, g.H2, ["O₄", "T₉", "T₁₀"],
+              [pt(20, 4), pt(-15, -6), pt(22, 12)],
+              [medidaDelCompas(pt(polar(O, 0.55 * (m.grande + m.enlaceB) * f, angulo(O, g.F2) - 0.15).x + -4, polar(O, 0.55 * (m.grande + m.enlaceB) * f, angulo(O, g.F2) - 0.15).y + -4), mm(m.grande + m.enlaceB)),
+                medidaDelCompas(pt(polar(B, 0.55 * (m.salienteB + m.enlaceB) * f, angulo(B, g.F2) - 0.25).x + 2, polar(B, 0.55 * (m.salienteB + m.enlaceB) * f, angulo(B, g.F2) - 0.25).y + -3), mm(m.salienteB + m.enlaceB))]),
+            arcosConCompas(null, [
+              arquito(O, (m.envolvente - m.grande) * f, angulo(O, K), 16 / ((m.envolvente - m.grande) * f), 1),
+              arquito(B, (m.envolvente - m.salienteB) * f, angulo(B, K), 16 / ((m.envolvente - m.salienteB) * f), 1)
+            ]).trazos.concat([
+              medidaDelCompas(polar(O, 0.62 * (m.envolvente - m.grande) * f, angulo(O, K) + 0.25), mm(m.envolvente - m.grande)),
+              medidaDelCompas(pt(polar(B, 0.5 * (m.envolvente - m.salienteB) * f, angulo(B, K) + 0.1).x + 4, polar(B, 0.5 * (m.envolvente - m.salienteB) * f, angulo(B, K) + 0.1).y + 2), mm(m.envolvente - m.salienteB)),
+              punto(K, "O₅", pt(15, -6)),
+              seg(K, avanzar(g.J1, unitario(K, g.J1), 8), "aux"),
+              seg(K, avanzar(g.J2, unitario(K, g.J2), 8), "aux"),
+              punto(g.J1, "", null),
+              letraDeTangencia(g.J1, "T₁₁", pt(-20, -8)),
+              punto(g.J2, "", null),
+              letraDeTangencia(g.J2, "T₁₂", pt(-18, 10)),
+              abrir(K, g.J1),
+              arcoEntre(K, g.J1, g.J2, "aux")
+            ]),
+            morisPieza7Contorno(g, f, "sol")
+          ],
+          porque: null
+        };
+      }
+
+      construcciones["moris-pieza-7"] = {
+        lienzo: LIENZO_M7,
+        datos: function () {
+          return { O: pt(185, 290), a: 2, n: 3, px: 5 };
+        },
+        asas: function (d) {
+          return { O: d.O };
+        },
+        mover: function (d, nombre, p) {
+          return moverDato(d, nombre, p);
+        },
+        valido: function (d) {
+          return d.a > 0 && d.n > 0 && d.px > 0 && cabe(morisPieza7Construir(d), 6, LIENZO_M7);
+        },
+        construir: morisPieza7Construir
+      };
+
+      // El problema 8. En medio, el cuerpo: la circunferencia de radio 32,
+      // de centro O, con un agujero de 40 de diámetro, y la cola, hacia la
+      // derecha, con el lóbulo de radio 15, de centro E, a 65 - 15 = 50 de
+      // O, y la ranura de 20 por 4, que acaba en E. Los lados de la cola
+      // son las tangentes exteriores comunes a la circunferencia de O y al
+      // lóbulo (P1 y P2, los puntos de la auxiliar, y M, el punto medio de
+      // OE). Arriba y abajo, a 50 de O, los cuatro salientes de 26 con
+      // agujeros de 10, a 18 a cada lado de la vertical: A y B arriba, C y
+      // D abajo, enteros, como en el croquis y en la solución del libro. A
+      // los de cada pareja los envuelve un arco de 32, de centros N1 y N2,
+      // tangente por dentro a los dos, y los une por dentro uno cóncavo de
+      // 12, de centros N3 y N4, tangente por fuera. Por la izquierda, los
+      // enlaces de 12, de centros F1 y F2, unen por fuera la circunferencia
+      // de O con A y con C, y por la derecha, B y D bajan en vertical, por
+      // su punto más a la derecha, hasta la cola (V y W). El croquis acota
+      // el arco de fuera de abajo, el de dentro de arriba y el enlace de
+      // arriba; los otros se toman iguales, por simetría. Fuera del cuerpo
+      // y de la cola, la zona sin rayar del croquis es más delgada.
+      var PIEZA_M8 = { cuerpo: 32, agujero: 20, sx: 18, sy: 50, saliente: 13, orificio: 5, envolvente: 32, muesca: 12, enlace: 12, lobulo: 15, punta: 65, ranura: 20, ancho: 4 };
+
+      function morisPieza8Geometria(O, f) {
+        var m = PIEZA_M8;
+        var A = pt(O.x - m.sx * f, O.y - m.sy * f);
+        var B = pt(O.x + m.sx * f, O.y - m.sy * f);
+        var C = pt(O.x - m.sx * f, O.y + m.sy * f);
+        var D = pt(O.x + m.sx * f, O.y + m.sy * f);
+        var E = pt(O.x + (m.punta - m.lobulo) * f, O.y);
+        var cerca = function (c) {
+          return distancia(c[0], O) < distancia(c[1], O) ? c[0] : c[1];
+        };
+        var re = (m.envolvente - m.saliente) * f;
+        var rm = (m.muesca + m.saliente) * f;
+        var N1 = cerca(cortesCircunferencias(A, re, B, re));
+        var N2 = cerca(cortesCircunferencias(C, re, D, re));
+        var N3 = cerca(cortesCircunferencias(A, rm, B, rm));
+        var N4 = cerca(cortesCircunferencias(C, rm, D, rm));
+        var F1 = delLado(cortesCircunferencias(O, (m.cuerpo + m.enlace) * f, A, (m.saliente + m.enlace) * f), -1);
+        var F2 = delLado(cortesCircunferencias(O, (m.cuerpo + m.enlace) * f, C, (m.saliente + m.enlace) * f), -1);
+        // La tangencia por dentro: en la recta del centro c al saliente s,
+        // más allá de s; la de por fuera, en la recta cs, a r de c.
+        var envuelve = function (c, s) {
+          return avanzar(c, unitario(c, s), m.envolvente * f);
+        };
+        var toca = function (c, s, r) {
+          return avanzar(c, unitario(c, s), r * f);
+        };
+        var M = entre(O, E, 0.5);
+        var cs = cortesCircunferencias(O, (m.cuerpo - m.lobulo) * f, M, distancia(M, O));
+        var P1 = cs[0].y < cs[1].y ? cs[0] : cs[1];
+        var P2 = cs[0].y < cs[1].y ? cs[1] : cs[0];
+        var v1 = unitario(O, P1);
+        var v2 = unitario(O, P2);
+        var T13 = avanzar(O, v1, m.cuerpo * f);
+        var T14 = avanzar(E, v1, m.lobulo * f);
+        var T15 = avanzar(O, v2, m.cuerpo * f);
+        var T16 = avanzar(E, v2, m.lobulo * f);
+        var x = B.x + m.saliente * f;
+        var enCola = function (p, q) {
+          return pt(x, p.y + (x - p.x) / (q.x - p.x) * (q.y - p.y));
+        };
+        return {
+          O: O, A: A, B: B, C: C, D: D, E: E,
+          N1: N1, N2: N2, N3: N3, N4: N4, F1: F1, F2: F2,
+          T1: envuelve(N1, A), T2: envuelve(N1, B), T3: envuelve(N2, C), T4: envuelve(N2, D),
+          T5: toca(N3, A, m.muesca), T6: toca(N3, B, m.muesca), T7: toca(N4, C, m.muesca), T8: toca(N4, D, m.muesca),
+          T9: toca(F1, O, m.enlace), T10: toca(F1, A, m.enlace), T11: toca(F2, O, m.enlace), T12: toca(F2, C, m.enlace),
+          M: M, P1: P1, P2: P2, v1: v1, v2: v2,
+          T13: T13, T14: T14, T15: T15, T16: T16,
+          V1: pt(x, B.y), W1: enCola(T13, T14), V2: pt(x, D.y), W2: enCola(T15, T16)
+        };
+      }
+
+      // La ranura de la cola: un rectángulo que acaba en E.
+      function morisRanura8(g, f, estilo) {
+        var m = PIEZA_M8;
+        var y0 = g.E.y - m.ancho / 2 * f;
+        var y1 = g.E.y + m.ancho / 2 * f;
+        var x0 = g.E.x - m.ranura * f;
+        return [
+          seg(pt(x0, y0), pt(g.E.x, y0), estilo),
+          seg(pt(g.E.x, y0), pt(g.E.x, y1), estilo),
+          seg(pt(g.E.x, y1), pt(x0, y1), estilo),
+          seg(pt(x0, y1), pt(x0, y0), estilo)
+        ];
+      }
+
+      // El contorno del problema 8: la circunferencia de O, de T13 a T15 por
+      // la izquierda, la cola y el lóbulo; los cuatro salientes, enteros, y
+      // sus arcos; los enlaces de la izquierda, las verticales de la
+      // derecha y los agujeros.
+      function morisPieza8Contorno(g, f, estilo) {
+        var m = PIEZA_M8;
+        var r = m.saliente * f;
+        var o = m.orificio * f;
+        return [
+          arcoEntre(g.O, g.T13, g.T15, estilo, true),
+          seg(g.T13, g.T14, estilo),
+          seg(g.T15, g.T16, estilo),
+          arcoEntre(g.E, g.T14, g.T16, estilo),
+          arco(g.A, r, 0, TAU, estilo),
+          arco(g.B, r, 0, TAU, estilo),
+          arco(g.C, r, 0, TAU, estilo),
+          arco(g.D, r, 0, TAU, estilo),
+          arcoEntre(g.N1, g.T1, g.T2, estilo),
+          arcoEntre(g.N2, g.T3, g.T4, estilo),
+          arcoEntre(g.N3, g.T5, g.T6, estilo),
+          arcoEntre(g.N4, g.T7, g.T8, estilo),
+          arcoEntre(g.F1, g.T9, g.T10, estilo),
+          arcoEntre(g.F2, g.T11, g.T12, estilo),
+          seg(g.V1, g.W1, estilo),
+          seg(g.V2, g.W2, estilo),
+          arco(g.O, m.agujero * f, 0, TAU, estilo),
+          arco(g.A, o, 0, TAU, estilo),
+          arco(g.B, o, 0, TAU, estilo),
+          arco(g.C, o, 0, TAU, estilo),
+          arco(g.D, o, 0, TAU, estilo)
+        ].concat(morisRanura8(g, f, estilo));
+      }
+
+      var LIENZO_M8 = [520, 700];
+
+      function morisPieza8Construir(d) {
+        var escala = d.a / d.n;
+        var f = d.px * escala;
+        var g = morisPieza8Geometria(d.O, f);
+        var m = PIEZA_M8;
+        var mm = function (real) {
+          return conComa(real * escala, 2);
+        };
+        var O = g.O;
+        var A = g.A;
+        var B = g.B;
+        var C = g.C;
+        var D = g.D;
+        var E = g.E;
+        var R = m.cuerpo * f;
+        var r = m.saliente * f;
+        var o = m.orificio * f;
+        var ra = m.agujero * f;
+        var rl = m.lobulo * f;
+        var re = (m.envolvente - m.saliente) * f;
+        var rm = (m.muesca + m.saliente) * f;
+        var rAux = (m.cuerpo - m.lobulo) * f;
+        var arribaO = pt(O.x, A.y);
+        var abajoO = pt(O.x, C.y);
+        var med = mediatrizConCompas(O, E, 0.56 * distancia(O, E), 0.07, 10, 10);
+        var cruz = function (c, largo) {
+          return [
+            seg(pt(c.x, c.y - largo), pt(c.x, c.y + largo), "aux")
+          ];
+        };
+        var y0 = E.y - m.ancho / 2 * f;
+        var x0 = E.x - m.ranura * f;
+        return {
+          base: [
+            rotulo(pt(LIENZO_M8[0] - 52, 30), "E " + d.a + ":" + d.n, { recta: true, cuerpo: 19, fijo: true }),
+            punto(O, "O", pt(-14, -14), { forma: "hueco" })
+          ],
+          pasos: [
+            [
+              seg(pt(O.x - R - 8 * f, O.y), pt(E.x + rl + 8 * f, O.y), "aux"),
+              seg(pt(O.x, g.N1.y - (m.envolvente + 6) * f), pt(O.x, g.N2.y + (m.envolvente + 6) * f), "aux"),
+              seg(pt(A.x - r - 6 * f, A.y), pt(B.x + r + 6 * f, A.y), "aux"),
+              seg(pt(C.x - r - 6 * f, C.y), pt(D.x + r + 6 * f, C.y), "aux")
+            ].concat(
+              cruz(A, r + 6 * f), cruz(B, r + 6 * f), cruz(C, r + 6 * f), cruz(D, r + 6 * f), cruz(E, rl + 6 * f),
+              [
+                medidaConRegla(arribaO, O, "", 44),
+                numeroAparte(arribaO, O, mm(m.sy), 44),
+                medidaConRegla(O, abajoO, "", 44),
+                numeroAparte(O, abajoO, mm(m.sy), 44),
+                medidaConRegla(arribaO, B, mm(m.sx), -26),
+                medidaConRegla(O, E, mm(m.punta - m.lobulo), 30),
+                punto(A, "A", pt(31, -13)),
+                punto(B, "B", pt(-31, -13)),
+                punto(C, "C", pt(31, 13)),
+                punto(D, "D", pt(-31, 13)),
+                punto(E, "E", pt(15, 10))
+              ]),
+            [
+              abrir(O, polar(O, ra, -2.4)),
+              arco(O, ra, 0, TAU),
+              medidaDelCompas(polar(O, ra - 26, -2.3), mm(m.agujero)),
+              abrir(O, polar(O, R, 2.8)),
+              arco(O, R, 0, TAU),
+              medidaDelCompas(polar(O, R + 22, 2.75), mm(m.cuerpo)),
+              abrir(A, polar(A, r, -2.4)),
+              arco(A, r, 0, TAU),
+              medidaDelCompas(polar(A, r + 18, -2.4), mm(m.saliente)),
+              llevar(A, polar(A, r, -2.4), B, polar(B, r, -2.4)),
+              arco(B, r, 0, TAU),
+              llevar(B, polar(B, r, -2.4), C, polar(C, r, -2.4)),
+              arco(C, r, 0, TAU),
+              llevar(C, polar(C, r, -2.4), D, polar(D, r, -2.4)),
+              arco(D, r, 0, TAU),
+              abrir(A, polar(A, o, 2.4)),
+              arco(A, o, 0, TAU),
+              medidaDelCompas(pt(polar(A, o + 14, 2.4).x, polar(A, o + 14, 2.4).y + 2), mm(m.orificio)),
+              llevar(A, polar(A, o, 2.4), B, polar(B, o, 2.4)),
+              arco(B, o, 0, TAU),
+              llevar(B, polar(B, o, 2.4), C, polar(C, o, 2.4)),
+              arco(C, o, 0, TAU),
+              llevar(C, polar(C, o, 2.4), D, polar(D, o, 2.4)),
+              arco(D, o, 0, TAU),
+              abrir(E, polar(E, rl, -0.7)),
+              arco(E, rl, 0, TAU),
+              medidaDelCompas(polar(E, rl + 16, -0.7), mm(m.lobulo))
+            ].concat(morisRanura8(g, f, "aux"), [
+              medidaConRegla(pt(x0, y0), pt(E.x, y0), mm(m.ranura), -60)
+            ]),
+            morisEnlace(A, re, B, re, g.N1, g.T1, g.T2, ["O₁", "T₁", "T₂"],
+              [pt(10.5, 15.9), pt(-16, -8), pt(16, -8)],
+              [medidaDelCompas(pt(g.N1.x - 30, g.N1.y + 34), mm(m.envolvente - m.saliente))], 6)
+              .concat(morisEnlace(C, re, D, re, g.N2, g.T3, g.T4, ["O₂", "T₃", "T₄"],
+                [pt(10.5, -15.9), pt(-16, 8), pt(16, 8)], [], 6)),
+            morisEnlace(A, rm, B, rm, g.N3, g.T5, g.T6, ["O₃", "T₅", "T₆"],
+              [pt(16, 22), pt(-16, -3), pt(16, -3)],
+              [medidaDelCompas(pt(g.N3.x - 22, g.N3.y + 21), mm(m.muesca + m.saliente))])
+              .concat(morisEnlace(C, rm, D, rm, g.N4, g.T7, g.T8, ["O₄", "T₇", "T₈"],
+                [pt(16, -22), pt(-16, 3), pt(16, 3)])),
+            morisEnlace(O, (m.cuerpo + m.enlace) * f, A, (m.saliente + m.enlace) * f, g.F1, g.T9, g.T10, ["O₅", "T₉", "T₁₀"],
+              [pt(-22, 0), pt(3, 16), pt(-20, 4)],
+              [medidaDelCompas(polar(O, 0.8 * R, angulo(O, g.F1) + 0.42), mm(m.cuerpo + m.enlace)),
+                medidaDelCompas(polar(A, r + 24, 2.75), mm(m.saliente + m.enlace))])
+              .concat(morisEnlace(O, (m.cuerpo + m.enlace) * f, C, (m.saliente + m.enlace) * f, g.F2, g.T11, g.T12, ["O₆", "T₁₁", "T₁₂"],
+                [pt(-22, 0), pt(6, -15), pt(-20, -4)])),
+            [
+              abrir(O, polar(O, rAux, 2.4)),
+              arco(O, rAux, 0, TAU, "guia"),
+              medidaDelCompas(polar(O, rAux - 26, 2.3), mm(m.cuerpo - m.lobulo))
+            ].concat(med.trazos, [
+              punto(g.M, "", null),
+              abrir(g.M, O),
+              arquito(g.M, distancia(g.M, O), angulo(g.M, g.P1), 0.12, 1),
+              arquito(g.M, distancia(g.M, O), angulo(g.M, g.P2), 0.12, 1),
+              punto(g.P1, "P₁", pt(8, 20)),
+              punto(g.P2, "P₂", pt(8, -20)),
+              seg(O, avanzar(g.T13, g.v1, 8), "aux"),
+              seg(E, avanzar(g.T14, g.v1, 8), "aux"),
+              seg(O, avanzar(g.T15, g.v2, 8), "aux"),
+              seg(E, avanzar(g.T16, g.v2, 8), "aux"),
+              punto(g.T13, "", null),
+              letraDeTangencia(g.T13, "T₁₃", pt(-4, -16)),
+              punto(g.T14, "", null),
+              letraDeTangencia(g.T14, "T₁₄", pt(8, -16)),
+              punto(g.T15, "", null),
+              letraDeTangencia(g.T15, "T₁₅", pt(-4, 16)),
+              punto(g.T16, "", null),
+              letraDeTangencia(g.T16, "T₁₆", pt(8, 16)),
+              seg(avanzar(g.T13, unitario(g.T14, g.T13), 14), avanzar(g.T14, unitario(g.T13, g.T14), 14), "aux"),
+              seg(avanzar(g.T15, unitario(g.T16, g.T15), 14), avanzar(g.T16, unitario(g.T15, g.T16), 14), "aux"),
+              seg(g.V1, g.W1, "aux"),
+              seg(g.V2, g.W2, "aux")
+            ]),
+            morisPieza8Contorno(g, f, "sol")
+          ],
+          porque: null
+        };
+      }
+
+      construcciones["moris-pieza-8"] = {
+        lienzo: LIENZO_M8,
+        datos: function () {
+          return { O: pt(205, 350), a: 2, n: 3, px: 6 };
+        },
+        asas: function (d) {
+          return { O: d.O };
+        },
+        mover: function (d, nombre, p) {
+          return moverDato(d, nombre, p);
+        },
+        valido: function (d) {
+          return d.a > 0 && d.n > 0 && d.px > 0 && cabe(morisPieza8Construir(d), 6, LIENZO_M8);
+        },
+        construir: morisPieza8Construir
+      };
+
       var figuras = {};
 
       // Los elementos del dibujo geométrico y cómo se nombran.
