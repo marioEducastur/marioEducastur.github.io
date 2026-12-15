@@ -677,6 +677,29 @@
     .filtrando .ranura-vacia {
       opacity: 0.26;
     }
+
+    /* ---- Misión Marte: un juego, dos cursos. Cada curso tiene su versión (mision-marte/ y mision-marte-ccss/) ---- */
+
+    .acciones-cartucho.dos-versiones {
+      gap: 0.5rem;
+    }
+
+    .dos-versiones .boton-jugar {
+      padding: 0.34rem 0.8rem 0.38rem;
+      text-align: center;
+    }
+
+    .boton-jugar .version-boton {
+      display: block;
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      text-transform: none;
+    }
+
+    .dos-versiones .boton-jugar[hidden] {
+      display: none;
+    }
   </style>
 </head>
 <body>
@@ -948,6 +971,36 @@
             </div>
           </div>
         </article>
+        <article
+          class="cartucho"
+          style="--area: var(--area-algebra)"
+          data-cursos="4eso 1bach"
+        >
+          <div class="etiqueta-cartucho">
+            <h3>Misión Marte</h3>
+            <ul class="chips-cartucho">
+              <li class="chip-curso es-eso">4.º ESO</li>
+              <li class="chip-curso es-bach">1.º Bach.</li>
+            </ul>
+            <p class="tema-cartucho">Repaso con nota: números y álgebra</p>
+            <div class="acciones-cartucho dos-versiones">
+              <a
+                class="boton-jugar"
+                href="mision-marte/index.html"
+                data-solo-curso="4eso"
+                aria-label="Jugar a Misión Marte, la versión de 4.º de ESO (Matemáticas B)">
+                Jugar<span class="version-boton" aria-hidden="true">4.º ESO</span>
+              </a>
+              <a
+                class="boton-jugar"
+                href="mision-marte-ccss/index.html"
+                data-solo-curso="1bach"
+                aria-label="Jugar a Misión Marte, la versión de 1.º de Bachillerato (Matemáticas Aplicadas a las CC.SS. I)">
+                Jugar<span class="version-boton" aria-hidden="true">1.º Bach. CC.SS.</span>
+              </a>
+            </div>
+          </div>
+        </article>
       </div>
     </section>
 
@@ -1180,6 +1233,21 @@
       botones.forEach((boton) => {
         boton.addEventListener("click", () => {
           aplicar(boton.dataset.curso);
+        });
+      });
+    })();
+
+    /* Misión Marte: con el filtro de uno de sus dos cursos, solo el botón de su versión; con cualquier otro, el
+       cartucho se apaga como los demás y conserva los dos */
+    (() => {
+      const versiones = [...document.querySelectorAll("[data-solo-curso]")];
+      const suyos = versiones.map((v) => v.dataset.soloCurso);
+      document.querySelectorAll(".filtro-curso").forEach((boton) => {
+        boton.addEventListener("click", () => {
+          const curso = boton.dataset.curso;
+          versiones.forEach((v) => {
+            v.hidden = suyos.indexOf(curso) !== -1 && v.dataset.soloCurso !== curso;
+          });
         });
       });
     })();
