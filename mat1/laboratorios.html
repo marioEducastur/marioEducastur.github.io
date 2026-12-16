@@ -9922,9 +9922,11 @@ teoría que lo acompaña.</p>
         }, []);
       }
       function esDeEnunciados(lista) {
+        var seccion = lista.closest("section.ejercicios");
+        var bloque = lista.closest(".bloque-didactico, .interactivo, .interactivo-host");
         return Boolean(
-          lista.closest("section.ejercicios") &&
-            !lista.closest(".bloque-didactico, .interactivo, .interactivo-host") &&
+          seccion &&
+            (!bloque || (bloque.matches(".ampliacion") && bloque.contains(seccion))) &&
             !lista.parentElement.closest("li")
         );
       }
