@@ -1,0 +1,399 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="author" content="Mario Rodríguez Boya">
+  <meta name="copyright" content="© 2026 Mario Rodríguez Boya. Todos los derechos reservados.">
+  <title>Física IB — Nivel Superior · Histórico</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --texto: #182033;
+      --texto-suave: #4b5568;
+      --fondo: #ffffff;
+      --fondo-suave: #f4f7fb;
+      --borde: #d6dce7;
+      --acento: #2557a7;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      max-width: 68rem;
+      margin: 0 auto;
+      padding: clamp(2rem, 8vw, 6rem) clamp(1rem, 5vw, 3rem);
+      color: var(--texto);
+      background: var(--fondo);
+      font-family:
+        -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica,
+        Arial, sans-serif;
+      line-height: 1.65;
+    }
+
+    header {
+      margin-bottom: 3rem;
+    }
+
+    h1 {
+      max-width: 18ch;
+      margin: 0 0 1rem;
+      color: #111827;
+      font-size: clamp(2.25rem, 7vw, 4.5rem);
+      line-height: 1.08;
+      letter-spacing: -0.035em;
+      text-wrap: balance;
+    }
+
+    .subtitulo {
+      max-width: 48rem;
+      margin: 0;
+      color: var(--texto-suave);
+      font-size: clamp(1.05rem, 2.5vw, 1.3rem);
+    }
+
+    section {
+      padding: clamp(1.25rem, 4vw, 2rem);
+      border: 1px solid var(--borde);
+      border-radius: 0.75rem;
+      background: var(--fondo-suave);
+    }
+
+    h2 {
+      margin: 0 0 1rem;
+      color: #111827;
+      font-size: 1.6rem;
+    }
+
+    /* Las unidades del IB, cada una en su tarjeta con su dibujo, como las
+       de «En clase», con antetítulo, título, resumen y fichas (1 de
+       noviembre de 2026, con la unidad 1, «Cinemática»). */
+    .lista-unidades {
+      display: grid;
+      gap: 1rem;
+    }
+
+    .lista-unidades:empty {
+      display: none;
+    }
+
+    .antetitulo {
+      display: block;
+      margin-bottom: 0.15rem;
+      color: var(--texto-suave);
+      font-size: 0.85rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    .fichas {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+      margin-top: 0.7rem;
+    }
+
+    .fichas span {
+      padding: 0.15rem 0.55rem;
+      border-radius: 999px;
+      background: #e3edfd;
+      color: #1e40af;
+      font-size: 0.8rem;
+      font-weight: 600;
+    }
+
+    .sin-unidades {
+      margin: 0;
+      color: var(--texto-suave);
+    }
+
+    main > section + section {
+      margin-top: 1.5rem;
+    }
+
+    .tarjeta-recurso {
+      display: grid;
+      grid-template-columns: minmax(0, 15rem) minmax(0, 1fr);
+      gap: 1.4rem;
+      align-items: center;
+      padding: 1.1rem 1.25rem;
+      border: 1px solid var(--borde);
+      border-radius: 0.75rem;
+      background: var(--fondo);
+      color: inherit;
+      font-weight: 400;
+      text-decoration: none;
+      transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+    }
+
+    .tarjeta-recurso:hover,
+    .tarjeta-recurso:focus-visible {
+      border-color: var(--acento);
+      box-shadow: 0 14px 30px -18px rgb(37 87 167 / 0.55);
+      transform: translateY(-2px);
+    }
+
+    .mini-dibujo {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+
+    /* «En clase» (desde el 30 de octubre de 2026, como en Química): el
+       diario de clase, la libreta a limpio (desde el 15 de noviembre de
+       2026) y los apuntes de clase de cada tema, cada uno en su tarjeta,
+       una debajo de otra. */
+    .tarjetas-en-clase {
+      display: grid;
+      gap: 1rem;
+    }
+
+    .recurso-titulo {
+      display: block;
+      margin-bottom: 0.3rem;
+      color: var(--acento);
+      font-size: 1.15rem;
+      font-weight: 700;
+    }
+
+    .recurso-texto {
+      display: block;
+      color: var(--texto-suave);
+    }
+
+    @media (max-width: 560px) {
+      .tarjeta-recurso {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    .lista-unidades:not(:empty) + .sin-unidades {
+      display: none;
+    }
+
+    a {
+      color: var(--acento);
+      font-weight: 650;
+      text-underline-offset: 0.16em;
+    }
+
+    .pie-autoria {
+      max-width: 46rem;
+      margin: 3.5rem auto 0;
+      padding: 1.1rem 1rem 0;
+      border-top: 1px solid var(--borde);
+      color: var(--texto-suave);
+      font-size: 0.84rem;
+      line-height: 1.55;
+      text-align: center;
+    }
+
+    .pie-autoria p {
+      margin: 0;
+    }
+
+    .pie-autoria .firma-autoria {
+      margin-bottom: 0.3rem;
+      color: var(--texto);
+      font-weight: 700;
+    }
+
+    /* Al imprimir, ninguna tarjeta se parte entre dos hojas y el aviso no se
+       separa de la firma (paso 4, 30 de octubre de 2026). */
+    @media print {
+      body {
+        padding: 0;
+      }
+
+      header {
+        margin-bottom: 1.5rem;
+      }
+
+      h1 {
+        font-size: 2.6rem;
+      }
+
+      section {
+        padding: 1rem 1.25rem;
+      }
+
+      /* En rejilla, Chrome pasa todas las tarjetas a la hoja siguiente en
+         cuanto una no cabe; una debajo de otra, solo la que no cabe. */
+      .tarjetas-en-clase {
+        display: block;
+      }
+
+      .tarjetas-en-clase > * + * {
+        margin-top: 1rem;
+      }
+
+      .tarjeta-recurso {
+        grid-template-columns: 10rem minmax(0, 1fr);
+        gap: 1rem;
+        padding: 0.8rem 1rem;
+      }
+
+      .pie-autoria {
+        margin-top: 1.5rem;
+      }
+
+      .tarjeta-recurso,
+      .pie-autoria {
+        break-inside: avoid;
+      }
+    }
+    /* «Oxford» (regla 28; 10 de noviembre de 2026): una tarjeta por guía de
+       estudio de un capítulo del libro. La de A.1, en el azul de «Unidad 1 ·
+       A.1»; la de A.2, en rosa (decisión 63). */
+    .entradilla-oxford {
+      margin: -0.35rem 0 1rem;
+      color: var(--texto-suave);
+    }
+    .tarjeta-rosa .recurso-titulo {
+      color: #be185d;
+    }
+    .tarjeta-rosa .fichas span {
+      background: #fce7f3;
+      color: #9d174d;
+    }
+    .tarjeta-rosa:hover,
+    .tarjeta-rosa:focus-visible {
+      border-color: #db2777;
+      box-shadow: 0 14px 30px -18px rgb(190 24 93 / 0.5);
+    }
+    /* Página del histórico (regla 30; 20 de diciembre de 2026): la portada
+       del IB tal como quedó, con el enlace de vuelta a la portada de hoy y
+       el aviso de que ya no se actualiza. */
+    .volver {
+      margin: 0 0 1.5rem;
+    }
+    .aviso-historico {
+      display: inline-block;
+      max-width: 48rem;
+      margin: 1.25rem 0 0;
+      padding: 0.55rem 0.9rem;
+      border: 1px solid #ddd6fe;
+      border-radius: 0.6rem;
+      background: #f5f3ff;
+      color: #4c1d95;
+    }
+    @media print {
+      .volver {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <p class="volver"><a href="index.html">← Física y Química · 1.º de Bachillerato</a></p>
+    <h1>Física IB</h1>
+    <p class="subtitulo">
+      Apuntes y recursos de Física del Programa del Diploma del IB, Nivel
+      Superior, con los problemas resueltos y explicados paso a paso.
+    </p>
+    <p class="aviso-historico"><strong>Histórico.</strong> Material de Física del IB, tal como quedó. Ya no se actualiza.</p>
+  </header>
+
+  <main>
+    <section aria-labelledby="titulo-en-clase">
+      <h2 id="titulo-en-clase">En clase</h2>
+      <div class="tarjetas-en-clase">
+        <a class="tarjeta-recurso tarjeta-diario" href="diario_de_clase.html#ultima-clase">
+          <svg class="mini-dibujo" viewBox="0 0 179 94" aria-hidden="true" focusable="false"><rect x="0.75" y="0.75" width="177.5" height="92.5" rx="6" fill="#faf8ff" stroke="#d9cff8" stroke-width="1.5"/><circle cx="9" cy="15" r="2.4" fill="#d9cff8"/><circle cx="9" cy="36" r="2.4" fill="#d9cff8"/><circle cx="9" cy="58" r="2.4" fill="#d9cff8"/><circle cx="9" cy="79" r="2.4" fill="#d9cff8"/><path d="M19 4V90" stroke="#ddd6fe" stroke-width="1.2"/><rect x="23" y="70" width="151" height="19" rx="4" fill="#ede9fe"/><g font-size="7.5" font-weight="700" text-anchor="middle" fill="#4c1d95"><rect x="27" y="9" width="24" height="12" rx="3" fill="#c4b5fd"/><text x="39" y="17.7">jue</text><rect x="27" y="30" width="24" height="12" rx="3" fill="#c4b5fd"/><text x="39" y="38.7">vie</text><rect x="27" y="51" width="24" height="12" rx="3" fill="#c4b5fd"/><text x="39" y="59.7">mar</text><rect x="27" y="73" width="24" height="12" rx="3" fill="#c4b5fd"/><text x="39" y="81.7">vie</text></g><g fill="#c9d3e3"><rect x="57" y="10" width="80" height="4" rx="2"/><rect x="57" y="31" width="70" height="4" rx="2"/><rect x="57" y="52" width="86" height="4" rx="2"/><rect x="57" y="74" width="64" height="4" rx="2"/></g><g fill="#dde3ee"><rect x="57" y="16" width="52" height="4" rx="2"/><rect x="57" y="37" width="60" height="4" rx="2"/><rect x="57" y="58" width="44" height="4" rx="2"/><rect x="57" y="80" width="56" height="4" rx="2"/></g><g fill="none" stroke="#2f9e6e" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M152 14l4 4l8 -9"/><path d="M152 35l4 4l8 -9"/><path d="M152 56l4 4l8 -9"/><path d="M152 78l4 4l8 -9"/></g></svg>
+          <span>
+            <span class="recurso-titulo">Diario de clase</span>
+            <span class="recurso-texto">Cada día de clase, con la fecha de su hoja de la libreta: qué se explicó, dónde se explica mejor y los ejercicios que se hicieron, con su solución paso a paso. Se abre en la última clase.</span>
+          </span>
+        </a>
+        <a class="tarjeta-recurso tarjeta-libreta" href="libreta_a_limpio.html">
+          <svg class="mini-dibujo" viewBox="0 0 179 94" aria-hidden="true" focusable="false"><rect x="0.75" y="0.75" width="177.5" height="92.5" rx="6" fill="#fff8f9" stroke="#f3c6cd" stroke-width="1.5"/><path d="M22 4V90M40 4V90M58 4V90M76 4V90M94 4V90M112 4V90M130 4V90M148 4V90M166 4V90M4 19H175M4 37H175M4 55H175M4 73H175" stroke="#f8e1e5" stroke-width="0.8"/><g fill="none" stroke="#3fb8a6" stroke-width="2" stroke-linecap="round"><path d="M4 12a5 5 0 0 1 10 0"/><path d="M4 26a5 5 0 0 1 10 0"/><path d="M4 40a5 5 0 0 1 10 0"/><path d="M4 54a5 5 0 0 1 10 0"/><path d="M4 68a5 5 0 0 1 10 0"/><path d="M4 82a5 5 0 0 1 10 0"/></g><rect x="24" y="9" width="62" height="7" rx="3.5" fill="#e86a7a"/><rect x="24" y="19" width="40" height="4" rx="2" fill="#f1a6af"/><text x="148" y="15" font-size="7.5" font-style="italic" fill="#6b6b6b" text-anchor="middle">11/09</text><rect x="24" y="30" width="118" height="36" rx="3" fill="#f9f9f9" stroke="#a6a6a6" stroke-width="1"/><path d="M24 33a3 3 0 0 1 3 -3h112a3 3 0 0 1 3 3v6h-118z" fill="#e9e9e9"/><path d="M24 39H142" stroke="#a6a6a6" stroke-width="0.8"/><rect x="29" y="32.5" width="30" height="4" rx="2" fill="#4b5563"/><g fill="#c9d3e3"><rect x="29" y="44" width="80" height="4" rx="2"/><rect x="29" y="52" width="58" height="4" rx="2"/></g><rect x="92" y="51" width="28" height="9" rx="1.5" fill="#ffffff" stroke="#1f2937" stroke-width="1"/><rect x="96" y="54.5" width="20" height="2.5" rx="1.2" fill="#1f2937"/><rect x="24" y="72" width="104" height="12" rx="2" fill="#fdf9eb"/><path d="M24.75 72V84" stroke="#b39000" stroke-width="1.5"/><g fill="#d9c27a"><rect x="30" y="75" width="64" height="2.5" rx="1.2"/><rect x="30" y="79.5" width="44" height="2.5" rx="1.2"/></g><g fill="none" stroke="#e86a7a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M152 70l14 -14l5 5l-14 14l-7 2z"/><path d="M162 60l5 5"/></g></svg>
+          <span>
+            <span class="recurso-titulo">Libreta a limpio</span>
+            <span class="recurso-texto">La libreta de clase, hoja a hoja y en su orden, pasada a limpio: lo que se escribió cada día, con lo que trae mal corregido y señalado. Los ejemplos van resueltos, y los ejercicios, con su ojo y su lápiz para intentarlos antes.</span>
+          </span>
+        </a>
+        <a class="tarjeta-recurso tarjeta-clase" href="unidad_00_la_clase_medidas_y_vectores.html">
+          <svg class="mini-dibujo" viewBox="0 0 179 94" aria-hidden="true" focusable="false"><rect x="0.75" y="0.75" width="177.5" height="92.5" rx="6" fill="#faf8ff" stroke="#d9cff8" stroke-width="1.5"/><path d="M4 19H175M4 37H175M4 55H175M4 73H175M19 4V90M37 4V90M55 4V90M73 4V90M91 4V90M109 4V90M127 4V90M145 4V90M163 4V90" stroke="#e6e0fa" stroke-width="0.8"/><g fill="none" stroke="#c4b5fd" stroke-width="1.6" stroke-dasharray="3 3"><path d="M55 55L73 19M37 37L73 19"/></g><g fill="none" stroke="#6d28d9" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 73L55 55M48 54.8L55 55L50.9 60.7"/><path d="M19 73L37 37M31.3 41.1L37 37L37.2 44"/><path d="M19 73L73 19M65.3 21.3L73 19L70.7 26.7" stroke-width="2.8"/></g><circle cx="19" cy="73" r="2.6" fill="#6d28d9"/><rect x="100" y="66" width="68" height="18" rx="2.5" fill="#c4b5fd"/><path d="M106 66V74M112 66V70M118 66V70M124 66V70M130 66V74M136 66V70M142 66V70M148 66V70M154 66V74M160 66V70" stroke="#6d28d9" stroke-width="1.3" stroke-linecap="round"/><rect x="112" y="46" width="36" height="20" rx="2" fill="#ede9fe"/><g fill="none" stroke="#6d28d9" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="100" y="66" width="68" height="18" rx="2.5"/><rect x="112" y="46" width="36" height="20" rx="2"/><path d="M112 31V41M148 31V41M113 36H147M117 33L113 36L117 39M143 33L147 36L143 39" stroke-width="1.5"/></g></svg>
+          <span>
+            <span class="antetitulo">Apuntes de clase</span>
+            <span class="recurso-titulo">Medidas y vectores</span>
+            <span class="recurso-texto">Lo dado en clase, por temas y con sus ejercicios resueltos paso a paso: las magnitudes y sus unidades, las cifras significativas, las incertidumbres y los vectores. Cada subapartado dice dónde profundizar en los libros.</span>
+          </span>
+        </a>
+        <a class="tarjeta-recurso tarjeta-clase" href="unidad_01_la_clase_el_movimiento_con_vectores.html">
+          <svg class="mini-dibujo" viewBox="0 0 179 94" aria-hidden="true" focusable="false"><rect x="0.75" y="0.75" width="177.5" height="92.5" rx="6" fill="#f3fbfa" stroke="#bfe0db" stroke-width="1.5"/><path d="M4 19H175M4 37H175M4 55H175M4 73H175M19 4V90M37 4V90M55 4V90M73 4V90M91 4V90M109 4V90M127 4V90M145 4V90M163 4V90" stroke="#dcefec" stroke-width="0.8"/><path d="M19 73Q60 72 95 20" fill="none" stroke="#7fcfc4" stroke-width="1.6" stroke-dasharray="3 3"/><g fill="none" stroke="#0f766e" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 73L66 53.4M60.1 52.6L66 53.4L62.4 58.2"/><path d="M66 53.4L85.9 36.6M80 37.7L85.9 36.6L83.9 42.3" stroke-width="2.8"/></g><circle cx="19" cy="73" r="2.6" fill="#0f766e"/><circle cx="66" cy="53.4" r="2.6" fill="#0f766e"/><rect x="129" y="23" width="10" height="6" rx="1.5" fill="#7fcfc4"/><circle cx="134" cy="52" r="22" fill="#d5f0eb"/><g fill="none" stroke="#0f766e" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="129" y="23" width="10" height="6" rx="1.5" stroke-width="1.5"/><circle cx="134" cy="52" r="22"/><path d="M134 34V38M152 52H148M134 70V66M116 52H120" stroke-width="1.5"/><path d="M134 52L143 42"/></g><circle cx="134" cy="52" r="2.2" fill="#0f766e"/></svg>
+          <span>
+            <span class="antetitulo">Apuntes de clase</span>
+            <span class="recurso-titulo">El movimiento con vectores</span>
+            <span class="recurso-texto">Lo dado en clase, por temas y con sus ejercicios resueltos paso a paso: la posición y la trayectoria, el desplazamiento y la distancia recorrida, la velocidad media e instantánea y la aceleración, con sus componentes intrínsecas. Cada subapartado dice dónde profundizar en los libros.</span>
+          </span>
+        </a>
+        <a class="tarjeta-recurso tarjeta-clase" href="unidad_02_la_clase_los_movimientos.html">
+          <svg class="mini-dibujo" viewBox="0 0 179 94" aria-hidden="true" focusable="false"><rect x="0.75" y="0.75" width="177.5" height="92.5" rx="6" fill="#fdf1f3" stroke="#f0c9d0" stroke-width="1.5"/><path d="M4 19H175M4 37H175M4 55H175M4 73H175M19 4V90M37 4V90M55 4V90M73 4V90M91 4V90M109 4V90M127 4V90M145 4V90M163 4V90" stroke="#f7dde2" stroke-width="0.8"/><path d="M24 22Q52 22 80 82" fill="none" stroke="#d95a6c" stroke-width="1.6" stroke-dasharray="3 3"/><g fill="none" stroke="#b4233a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 22H24"/><path d="M8 84H96" stroke-width="1.5"/><path d="M24 22H39M34 18.5L39 22L34 25.5" stroke-width="1.8"/></g><g fill="#b4233a"><circle cx="24" cy="22" r="2.6"/><circle cx="38" cy="25.75" r="2.3"/><circle cx="52" cy="37" r="2.3"/><circle cx="66" cy="55.75" r="2.3"/><circle cx="80" cy="82" r="2.6"/></g><path d="M112 80V66L150 32V80Z" fill="#f4c9d1"/><g fill="none" stroke="#b4233a" stroke-linecap="round" stroke-linejoin="round"><path d="M112 82V22M110 80H170M108.5 26L112 22L115.5 26M166 76.5L170 80L166 83.5" stroke-width="1.5"/><path d="M112 66L150 32H166" stroke-width="2.4"/></g></svg>
+          <span>
+            <span class="antetitulo">Apuntes de clase</span>
+            <span class="recurso-titulo">Los movimientos</span>
+            <span class="recurso-texto">Lo dado en clase, por temas y con sus ejercicios resueltos paso a paso: el movimiento rectilíneo uniforme y los encuentros, el uniformemente acelerado y las frenadas, la caída libre, el tiro horizontal y el parabólico, el movimiento circular uniforme y la práctica de la rampa; y, de la relación, la barca que cruza un río y el movimiento circular acelerado. Cada subapartado dice dónde profundizar en los libros.</span>
+          </span>
+        </a>
+      </div>
+    </section>
+
+    <section aria-labelledby="titulo-unidades">
+      <h2 id="titulo-unidades">Unidades</h2>
+      <div class="lista-unidades">
+        <a class="tarjeta-recurso tarjeta-unidad" href="unidad_03_a1_cinematica.html">
+          <svg class="mini-dibujo" viewBox="0 0 179 94" aria-hidden="true" focusable="false"><rect x="0.75" y="0.75" width="177.5" height="92.5" rx="6" fill="#f2f7ff" stroke="#c6dafc" stroke-width="1.5"/><path d="M4 19H175M4 37H175M4 55H175M4 73H175M19 4V90M37 4V90M55 4V90M73 4V90M91 4V90M109 4V90M127 4V90M145 4V90M163 4V90" stroke="#dde8fb" stroke-width="0.8"/><path d="M14 80Q57 -26 100 80" fill="none" stroke="#93b8f5" stroke-width="1.6" stroke-dasharray="3 3"/><path d="M116 80V66L160 30V80Z" fill="#d6e6fd"/><g fill="none" stroke="#1d4ed8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 80H104" stroke-width="1.5"/><path d="M14 80L24 55.4M25 62.3L24 55.4L18.5 59.6" stroke-width="2.4"/><path d="M57 27H77M72 23.5L77 27L72 30.5" stroke-width="2.4"/><path d="M116 82V16M114 80H172M112.5 20L116 16L119.5 20M168 76.5L172 80L168 83.5" stroke-width="1.5"/><path d="M116 66L160 30" stroke-width="2.4"/><path d="M160 30V80" stroke-width="1.2" stroke-dasharray="2.5 2.5"/></g><g fill="#1d4ed8"><circle cx="14" cy="80" r="2.6"/><circle cx="35.5" cy="40.3" r="2.3"/><circle cx="57" cy="27" r="2.6"/><circle cx="78.5" cy="40.3" r="2.3"/><circle cx="100" cy="80" r="2.6"/></g></svg>
+          <span>
+            <span class="antetitulo">Unidad 1 · A.1</span>
+            <span class="recurso-titulo">Cinemática</span>
+            <span class="recurso-texto">Las gráficas del movimiento, las cuatro ecuaciones del cuadernillo, el tiro oblicuo, la resistencia del aire y una gráfica de laboratorio con barras de incertidumbre, con práctica tipo examen.</span>
+            <span class="fichas"><span>6 laboratorios</span><span>1 infografía</span><span>Lo esencial interactivo</span><span>Práctica tipo examen</span></span>
+          </span>
+        </a>
+      </div>
+      <p class="sin-unidades">Todavía no hay unidades del IB publicadas.</p>
+    </section>
+
+    <section aria-labelledby="titulo-oxford">
+      <h2 id="titulo-oxford">Oxford</h2>
+      <p class="entradilla-oxford">Guías de estudio de los capítulos del libro de Oxford, para leerlas con el libro o su traducción al lado: sus ejemplos resueltos, en vivo, y sus ejercicios, resueltos paso a paso.</p>
+      <div class="lista-unidades">
+        <a class="tarjeta-recurso tarjeta-unidad tarjeta-oxford" href="oxford_a1_cinematica.html">
+          <svg class="mini-dibujo" viewBox="0 0 179 94" aria-hidden="true" focusable="false"><rect x="0.75" y="0.75" width="177.5" height="92.5" rx="6" fill="#f2f7ff" stroke="#c6dafc" stroke-width="1.5"/><path d="M4 19H175M4 37H175M4 55H175M4 73H175M19 4V90M37 4V90M55 4V90M73 4V90M91 4V90M109 4V90M127 4V90M145 4V90M163 4V90" stroke="#dde8fb" stroke-width="0.8"/><path d="M14 82Q41 74 68 82V46Q41 38 14 46Z" fill="#d6e6fd"/><path d="M68 82Q95 74 122 82V46Q95 38 68 46Z" fill="#e8f0fe"/><g fill="none" stroke="#1d4ed8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 82Q41 74 68 82Q95 74 122 82M14 82V46Q41 38 68 46Q95 38 122 46V82M68 46V82" stroke-width="1.8"/><path d="M22 54Q41 48 60 54M22 62Q41 56 60 62M22 70Q41 64 60 70M76 54Q95 48 114 54M76 62Q95 56 114 62" stroke-width="1" opacity="0.55"/><path d="M80 44Q112 -6 160 56" stroke-width="1.6" stroke-dasharray="3 3"/><path d="M80 44L88 30M83 32L88 30L89 35.5" stroke-width="2.2"/></g><g fill="#1d4ed8"><circle cx="80" cy="44" r="2.6"/><circle cx="120" cy="22" r="2.3"/><circle cx="160" cy="56" r="2.6"/></g></svg>
+          <span>
+            <span class="antetitulo">Oxford · A.1</span>
+            <span class="recurso-titulo">Cinemática</span>
+            <span class="recurso-texto">Guía de estudio del capítulo A.1 del libro, por sus páginas: los ejemplos resueltos, en vivo, con los datos del libro y los tuyos; los ejercicios, resueltos paso a paso, y las erratas del original.</span>
+            <span class="fichas"><span>18 ejemplos en vivo</span><span>25 ejercicios resueltos</span><span>Lo esencial interactivo</span></span>
+          </span>
+        </a>
+        <a class="tarjeta-recurso tarjeta-unidad tarjeta-oxford tarjeta-rosa" href="oxford_a2_fuerzas_y_cantidad_de_movimiento.html">
+          <svg class="mini-dibujo" viewBox="0 0 179 94" aria-hidden="true" focusable="false"><rect x="0.75" y="0.75" width="177.5" height="92.5" rx="6" fill="#fdf2f8" stroke="#fbcfe8" stroke-width="1.5"/><path d="M4 19H175M4 37H175M4 55H175M4 73H175M19 4V90M37 4V90M55 4V90M73 4V90M91 4V90M109 4V90M127 4V90M145 4V90M163 4V90" stroke="#fce7f3" stroke-width="0.8"/><path d="M14 82Q41 74 68 82V46Q41 38 14 46Z" fill="#fbcfe8"/><path d="M68 82Q95 74 122 82V46Q95 38 68 46Z" fill="#fce7f3"/><g fill="none" stroke="#be185d" stroke-linecap="round" stroke-linejoin="round"><path d="M14 82Q41 74 68 82Q95 74 122 82M14 82V46Q41 38 68 46Q95 38 122 46V82M68 46V82" stroke-width="1.8"/><path d="M22 54Q41 48 60 54M22 62Q41 56 60 62M22 70Q41 64 60 70M76 54Q95 48 114 54M76 62Q95 56 114 62" stroke-width="1" opacity="0.55"/></g><path d="M128 84H174L174 50Z" fill="#fbcfe8"/><path d="M128 84H174V50Z" fill="none" stroke="#be185d" stroke-width="1.5" stroke-linejoin="round"/><g transform="rotate(-36.5 153 63)"><rect x="145" y="55" width="16" height="12" rx="1.5" fill="#be185d"/></g><g fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path d="M151 61V79M147.5 75.5L151 79L154.5 75.5" stroke="#7c3aed"/><path d="M151 61L140 46M140.6 51L140 46L144.7 47.7" stroke="#0284c7"/></g></svg>
+          <span>
+            <span class="antetitulo">Oxford · A.2</span>
+            <span class="recurso-titulo">Fuerzas y cantidad de movimiento</span>
+            <span class="recurso-texto">Guía de estudio del capítulo A.2 del libro: las leyes de Newton y los diagramas de cuerpo libre, el rozamiento, los resortes y los fluidos, la cantidad de movimiento y los choques, y el movimiento circular, con sus ejemplos en vivo y sus ejercicios resueltos.</span>
+            <span class="fichas"><span>37 ejemplos en vivo</span><span>50 ejercicios resueltos</span><span>Lo esencial interactivo</span></span>
+          </span>
+        </a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="pie-autoria">
+    <p class="firma-autoria">© 2026 Mario Rodríguez Boya. Todos los derechos reservados.</p>
+    <p>
+      Estos apuntes son para consultarlos y estudiar con ellos. No se
+      permite reproducirlos, distribuirlos, publicarlos ni transformarlos,
+      total o parcialmente, sin autorización expresa del autor.
+    </p>
+  </footer>
+</body>
+</html>
