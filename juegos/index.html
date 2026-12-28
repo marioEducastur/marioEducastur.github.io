@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ff2896">
+<title>Juegos</title>
+<meta name="description" content="Juegos para el móvil y el ordenador, sin descargas ni registros.">
+<meta name="author" content="Mario Rodríguez Boya">
+<meta name="copyright" content="© 2026 Mario Rodríguez Boya. Todos los derechos reservados.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Juegos">
+<meta property="og:description" content="Entrada gratis. No se suspende por orbayu.">
+<meta property="og:url" content="https://marioeducastur.github.io/juegos/">
+<meta property="og:image" content="https://marioeducastur.github.io/juegos/vista.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="icono.png">
+<link rel="apple-touch-icon" href="icono.png">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="letras/alumni-sans-900.woff2">
+<!--
+  Portal de los juegos que no son de matemáticas (los de matemáticas están en Arcademia).
+  Es un cartel de verbena: degradado a la iris, letra negra y cada juego como una orquesta.
+  No se enlaza desde la portada del sitio, por decisión del autor (28 de diciembre de 2026).
+
+  PARA AÑADIR UN JUEGO
+  1. Su carpeta, juegos/<nombre>/, con su index.html y un enlace de vuelta a "../".
+  2. Dos imágenes suyas: cartel.webp (vertical, 1200 × 1700) y cartel-ancho.webp (apaisada, 2200 × 1100). Con el cielo
+     transparente, el degradado y las letras se ven por detrás. Las letras ocupan el quinto de arriba (en la apaisada, los dos quintos).
+  3. Copiar un <article class="cartel"> entero y cambiar el nombre, las rutas, el texto y data-record="clave:campo"
+     (dónde guarda el juego su récord en localStorage; si no guarda, se quita). El más nuevo, arriba.
+     El nombre se estira solo hasta llenar el ancho. Si lleva tilde en mayúscula, <h2 class="tilde">.
+
+  Letra: Alumni Sans, de Robert Leuschke (SIL Open Font License 1.1).
+-->
+<style>
+@font-face { font-family: "Alumni Sans"; font-weight: 900; font-display: block; src: url(letras/alumni-sans-900.woff2) format("woff2"); }
+@font-face { font-family: "Alumni Sans"; font-weight: 700; font-display: swap; src: url(letras/alumni-sans-700.woff2) format("woff2"); }
+
+:root { --rosa: #ff2896; --naranja: #ff7a1a; --amarillo: #ffe600; --verde: #00d964; --margen: max(1.1rem, env(safe-area-inset-left)); }
+@supports (color: color(display-p3 1 1 1)) {   /* tinta más fosforita donde la pantalla puede con ella */
+  @media (color-gamut: p3) { :root { --rosa: color(display-p3 1 .13 .58); --naranja: color(display-p3 1 .47 .02); --amarillo: color(display-p3 1 .91 0); --verde: color(display-p3 0 .87 .36); } }
+}
+
+* { box-sizing: border-box; margin: 0; }
+html { background: var(--rosa); -webkit-text-size-adjust: 100%; }
+body { min-height: 100svh; display: flex; flex-direction: column; color: #000; background: linear-gradient(var(--rosa), var(--naranja) 34%, var(--amarillo) 68%, var(--verde)); font: 700 1.25rem/1.2 "Alumni Sans", "Arial Narrow", Impact, sans-serif; }
+
+header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: max(.7rem, env(safe-area-inset-top)) var(--margen) .55rem; }
+h1 { font-weight: 900; font-size: clamp(3.4rem, 15vw, 5.4rem); line-height: .78; }
+header p { text-align: right; line-height: 1.08; }
+
+.cartel { position: relative; container-type: inline-size; }
+.lamina { position: relative; clip-path: inset(-12cqw 0 0);   /* recorta la imagen por abajo y deja asomar las tildes por arriba */
+  height: min(141.6cqw, 100svh - 17.2rem); min-height: 96cqw; }
+.lamina h2 { position: absolute; inset: 1.5cqw 3cqw auto; height: 27cqw; }
+.lamina h2.tilde { top: 7.5cqw; }
+.lamina h2 svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.lamina text { font: 900 338.4px "Alumni Sans", "Arial Narrow", Impact, sans-serif; }   /* las mayúsculas llenan justo las 200 unidades de alto */
+.lamina img { position: absolute; top: 0; left: 0; width: 100%; height: auto; display: block; }
+
+.datos { display: grid; gap: .8rem 2rem; padding: .95rem var(--margen) 1.1rem; color: #fff; background: #000; }
+.datos p { max-width: 34rem; text-wrap: balance; }
+.jugar { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1.1rem; }
+.jugar a { flex: 1; min-width: 9rem; padding: .34em 1.1em .38em; font-weight: 900; font-size: 2.1rem; line-height: 1; text-align: center; text-decoration: none; color: #000; background: var(--amarillo); }
+.jugar a::after { content: ""; position: absolute; inset: 0; }   /* se puede tocar todo el cartel */
+.jugar span { color: var(--amarillo); }
+.jugar a:active { background: #fff; }
+.cartel:has(a:focus-visible) { outline: .3rem solid #000; outline-offset: .2rem; }
+.jugar a:focus-visible { outline: none; }
+@media (hover: hover) { .cartel:hover .jugar a { background: #fff; } }
+
+@media (max-width: 310px) { header p { display: none; } }
+
+footer { margin-top: auto; padding: 1.1rem var(--margen) max(1.1rem, env(safe-area-inset-bottom)); }
+
+@media (min-aspect-ratio: 1/1) {
+  .lamina { height: min(50cqw, 100svh - 12.2rem); min-height: 36cqw; }
+  .lamina h2 { inset: 1cqw 2cqw auto; height: 19.6cqw; }
+  .lamina h2.tilde { top: 5.5cqw; }
+  .datos { grid-template-columns: 1fr auto; align-items: center; }
+  .datos p { max-width: 38rem; font-size: 1.4rem; }
+  .jugar { flex-direction: row-reverse; flex-wrap: nowrap; white-space: nowrap; }
+}
+@media (min-aspect-ratio: 1/1) and (max-height: 520px) {   /* móvil en horizontal */
+  header { padding-block: max(.35rem, env(safe-area-inset-top)) .2rem; }
+  h1 { font-size: 2.7rem; }
+  header br { display: none; }
+  .lamina { height: calc(100svh - 8.6rem); min-height: 28.5cqw; }
+  .datos { padding-block: .6rem; }
+  .datos p { font-size: 1.2rem; }
+  .jugar a { font-size: 1.8rem; }
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>Juegos</h1>
+  <p>Entrada gratis. <br>No se suspende por orbayu.</p>
+</header>
+<main>
+
+<article class="cartel">
+  <div class="lamina">
+    <h2 aria-label="Pleamar"><svg viewBox="0 0 1000 200" preserveAspectRatio="none" aria-hidden="true"><text y="200" textLength="1000" lengthAdjust="spacingAndGlyphs">PLEAMAR</text></svg></h2>
+    <picture>
+      <source media="(min-aspect-ratio: 1/1)" srcset="pleamar/cartel-ancho.webp" width="2200" height="1100">
+      <img src="pleamar/cartel.webp" width="1200" height="1700" alt="Un surfista vuela agarrado a la tabla junto a una ola enorme. Al lado salta un delfín y al fondo está la iglesia de San Pedro, en Gijón.">
+    </picture>
+  </div>
+  <div class="datos">
+    <p>Surf en San Lorenzo. Encadena trucos con un solo pulgar, de la escalera 16 a San Pedro, con una manada de delfines al lado.</p>
+    <div class="jugar"><a href="pleamar/" aria-label="Jugar a Pleamar">Jugar</a><span data-record="pleamar-2:rec" hidden></span></div>
+  </div>
+</article>
+
+</main>
+<footer>© 2026 Mario Rodríguez Boya. Todos los derechos reservados.</footer>
+<script>
+// tu récord en cada juego: los juegos lo guardan en este mismo navegador
+for (const s of document.querySelectorAll('[data-record]')) try {
+  const [clave, campo] = s.dataset.record.split(':'), n = JSON.parse(localStorage.getItem(clave) || '{}')[campo];
+  if (n > 0) { s.textContent = 'Tu récord: ' + Math.round(n).toLocaleString('es-ES'); s.hidden = false; }
+} catch (e) { /* navegación privada: sin récord */ }
+</script>
+</body>
+</html>
