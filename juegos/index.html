@@ -27,9 +27,10 @@
   2. Dos imágenes suyas: cartel.webp (vertical, 1200 × 1700) y cartel-ancho.webp (apaisada, 2200 × 1100). Con el cielo
      transparente, el degradado y las letras se ven por detrás. Las letras ocupan el quinto de arriba (en la apaisada, los dos quintos).
   3. Copiar un <article class="cartel"> entero y cambiar el nombre, las rutas, el texto y data-record="clave:campo"
-     (dónde guarda el juego su récord en localStorage; si no guarda, se quita). El más nuevo, arriba.
+     (dónde guarda el juego su récord en localStorage; si está más adentro, "clave:campo.otro"; si no guarda, se quita). El más nuevo, arriba.
      El nombre se estira solo hasta llenar el ancho. Si lleva tilde en mayúscula, <h2 class="tilde">.
      Si es largo, <h2 class="largo"> con dos <svg>: "dos" lo parte en dos líneas para el móvil de pie y "una" es para apaisado.
+     Si es largo pero de una sola palabra, <h2 class="largo alto">: en apaisado ocupa la altura normal.
 
   Letra: Alumni Sans, de Robert Leuschke (SIL Open Font License 1.1).
 -->
@@ -81,6 +82,7 @@ footer { margin-top: auto; padding: 1.1rem var(--margen) max(1.1rem, env(safe-ar
   .lamina h2 { inset: 1cqw 2cqw auto; height: 19.6cqw; }
   .lamina h2.tilde { top: 5.5cqw; }
   .lamina h2.largo { height: 12.4cqw; }
+  .lamina h2.alto { height: 19.6cqw; }
   .lamina h2 .una { display: block; }
   .lamina h2 .dos { display: none; }
   .datos { grid-template-columns: 1fr auto; align-items: center; }
@@ -104,6 +106,20 @@ footer { margin-top: auto; padding: 1.1rem var(--margen) max(1.1rem, env(safe-ar
   <p>Entrada gratis. <br>No se suspende por orbayu.</p>
 </header>
 <main>
+
+<article class="cartel">
+  <div class="lamina">
+    <h2 class="largo alto" aria-label="¡Capibarbaridad!"><svg class="dos" viewBox="0 0 1000 385" preserveAspectRatio="none" aria-hidden="true"><text y="200" transform="scale(1 1.2)" textLength="1000" lengthAdjust="spacingAndGlyphs">CAPI</text><text transform="translate(0 385) scale(1 .635)" textLength="1000" lengthAdjust="spacingAndGlyphs">BARBARIDAD</text></svg><svg class="una" viewBox="0 0 1000 200" preserveAspectRatio="none" aria-hidden="true"><text y="200" textLength="1000" lengthAdjust="spacingAndGlyphs">CAPIBARBARIDAD</text></svg></h2>
+    <picture>
+      <source media="(min-aspect-ratio: 1/1)" srcset="capibarbaridad/cartel-ancho.webp" width="2200" height="1100">
+      <img src="capibarbaridad/cartel.webp" width="1200" height="1700" alt="Una capibara gigante con una mandarina en la cabeza. Sobre su lomo, un pavo real da un mitin y grita «¡anotop at!». Un cocinero salta con un cucharón y un mapache sale volando con una olla por sombrero.">
+    </picture>
+  </div>
+  <div class="datos">
+    <p>Vives a lomos de una capibara gigante que no se para nunca. Caza bichos a cucharonazos, monta trampas y echa de allí al presidente Frijolón.</p>
+    <div class="jugar"><a href="capibarbaridad/" aria-label="Jugar a ¡Capibarbaridad!">Jugar</a><span data-record="capibarbaridad-perfil:rec.dia" hidden></span></div>
+  </div>
+</article>
 
 <article class="cartel">
   <div class="lamina">
@@ -138,7 +154,7 @@ footer { margin-top: auto; padding: 1.1rem var(--margen) max(1.1rem, env(safe-ar
 <script>
 // tu récord en cada juego: los juegos lo guardan en este mismo navegador
 for (const s of document.querySelectorAll('[data-record]')) try {
-  const [clave, campo] = s.dataset.record.split(':'), n = JSON.parse(localStorage.getItem(clave) || '{}')[campo];
+  const [clave, campo] = s.dataset.record.split(':'), n = campo.split('.').reduce((o, k) => o?.[k], JSON.parse(localStorage.getItem(clave) || '{}'));
   if (n > 0) { s.textContent = 'Tu récord: ' + Math.round(n).toLocaleString('es-ES'); s.hidden = false; }
 } catch (e) { /* navegación privada: sin récord */ }
 </script>
