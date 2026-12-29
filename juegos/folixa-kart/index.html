@@ -3,7 +3,7 @@
   FOLIXA KART · La carrera de San Xuan por Gijón
   © 2026 Mario Rodríguez Boya. Todos los derechos reservados (código, diseño y textos).
   Datos del circuito, a partir de Gijón 3D: © colaboradores de OpenStreetMap (ODbL); PNOA-LiDAR © Instituto Geográfico Nacional (CC BY 4.0);
-  Dirección General del Catastro (CC BY 4.0). Letras: Shrikhand (Jonny Pinhorn) y Barlow Condensed (Jeremy Tribby), SIL Open Font License 1.1.
+  Dirección General del Catastro (CC BY 4.0). Letra: Gabarito (© The Gabarito Project Authors), SIL Open Font License 1.1.
 -->
 <html lang="es">
 <head>
@@ -28,9 +28,9 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="icon" type="image/png" href="icono.png">
 <link rel="apple-touch-icon" href="icono.png">
-<link rel="preload" href="letras/shrikhand-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="modulepreload" href="folixa.js?v=202612291948">
-<link rel="stylesheet" href="estilo.css?v=202612291948">
+<link rel="preload" href="letras/gabarito-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="modulepreload" href="folixa.js?v=202612292344">
+<link rel="stylesheet" href="estilo.css?v=202612292344">
 </head>
 <body data-p="carga">
 <canvas id="c"></canvas>
@@ -42,17 +42,20 @@
 <div id="zd"></div>
 
 <section id="hud" aria-live="off">
-  <div id="pos"><b id="posn">1</b><i id="poso">º</i></div>
-  <div class="reloj"><span id="vue">Vuelta 1/2</span><span id="tie">0:00,00</span><span id="ven"></span></div>
+  <!-- todo lo que se lee en carrera va aquí, en la esquina: el centro queda libre para conducir -->
+  <div class="datos">
+    <div id="pos"><b id="posn">1</b><i id="poso">º</i></div>
+    <div class="reloj"><span id="vue">Vuelta 1/2</span><span id="tie">0:00,00</span><span id="ven"></span></div>
+    <div id="combo"><b id="cm">×1</b><span id="cp">0</span><u id="ct"></u></div>
+    <p id="dice"></p>
+  </div>
   <button id="pau" aria-label="Pausa"></button>
   <div class="plano"><canvas id="mapa"></canvas><canvas id="puntos"></canvas></div>
-  <div id="combo"><div class="num"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="44"/><circle id="ct" cx="50" cy="50" r="44" pathLength="1"/></svg><b id="cm">×1</b></div><div class="pun"><b id="cp">0</b><div id="cl"></div></div></div>
-  <div id="av"></div>
-  <div id="pista"></div>
+  <div id="pista"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4.500 12a7.500 7.500 0 1 0 2.600-5.700"/><path d="M7.600 2.200v4.600h4.600"/></svg></div>
   <div class="tablero"><div id="aya"><b id="ayan">0</b></div><div id="vel"><b id="veln">0</b><i>km/h</i><u></u></div></div>
   <button id="fre" aria-label="Freno"></button>
-  <button id="fie" aria-label="Folixa"><span id="fiei"></span><em>FOLIXA</em></button>
-  <button id="obj" aria-label="Usar objeto"><span id="obji"></span><b id="objn"></b></button>
+  <button id="fie" aria-label="Folixa"><span id="fiei"></span><em>Folixa</em></button>
+  <button id="obj" aria-label="Usar objeto"><span id="obji"></span><b id="objn"></b><i id="obje"></i></button>
   <div id="rev"><i></i><b id="reva"></b></div>
 </section>
 <div id="cuenta" class="cuenta"></div>
@@ -63,16 +66,15 @@
 <div id="letrero" aria-hidden="true"></div>
 
 <section id="titulo" class="pan">
-  <h1 class="logo"><span>Folixa</span><em>KART</em></h1>
-  <p class="sub">La carrera de San Xuan por Gijón</p>
+  <div class="marca"><h1 class="logo"><span>Foli<i>x</i>a</span> <span>Ka<i>r</i>t</span></h1><p class="sub">La carrera de San Xuan por Gijón</p></div>
   <button id="mudo" data-h="mudo" aria-label="Sonido"></button>
   <div class="pie"><div id="tret" hidden><img id="trim" alt="" width="64" height="64" draggable="false"><p><b id="trn"></b><span id="trd"></span></p><button data-h="noreto" aria-label="Descartar el reto">×</button></div><button class="gordo" id="bjug" data-h="jugar">A correr</button>
     <nav><button data-h="abrir:ayuda">Cómo se juega</button><button data-h="abrir:ajustes">Ajustes</button><button data-h="abrir:creditos">Créditos</button><a id="mas" href="../" hidden>Más juegos</a></nav></div>
 </section>
 
 <section id="elige" class="pan">
-  <header><button class="atras" data-h="inicio" aria-label="Volver">‹</button><div class="quien"><h2 id="nom"></h2><p id="kar"></p></div><div class="fogs"><span id="fog"></span><small>fogueres</small></div></header>
-  <button class="flecha iz" data-h="mueve:-1" aria-label="Anterior">‹</button><button class="flecha de" data-h="mueve:1" aria-label="Siguiente">›</button>
+  <header><button class="atras" data-h="inicio" aria-label="Volver"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><div class="quien"><h2 id="nom"></h2><p id="kar"></p></div><div class="fogs"><span id="fog"></span><small>fogueres</small></div></header>
+  <button class="flecha iz" data-h="mueve:-1" aria-label="Anterior"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><button class="flecha de" data-h="mueve:1" aria-label="Siguiente"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
   <div class="abajo"><p id="lem"></p><div id="dat"></div><div id="fichas"></div>
     <p id="ereto" hidden></p><div class="opc" id="eopc"><button data-h="op:modo"><small>Modo</small><span id="o_modo"></span></button><button data-h="op:vueltas"><small>Largo</small><span id="o_vueltas"></span></button><button data-h="op:nivel"><small>Rivales</small><span id="o_nivel"></span></button><button data-h="op:tiempo"><small>Cielo</small><span id="o_tiempo"></span></button></div>
     <button class="gordo" data-h="correr">¡Arranca!</button><p id="record"></p></div>
@@ -99,11 +101,12 @@
     <div><dt>Derrapar</dt><dd>Mantén pulsado a la derecha en la curva. En las cerradas hace falta: sin derrapar, el kart levanta el pie. Las chispas pasan de blanco a azul, naranja y rosa: suelta y sale el turbo.</dd></div>
     <div><dt>Trucos</dt><dd>En el aire, toca a la derecha.</dd></div>
     <div><dt>Objetos</dt><dd>Toca la cesta o da un golpe de pulgar a la derecha, sin soltar el derrape: hacia arriba lanza delante; hacia abajo, atrás.</dd></div>
-    <div><dt>Folixa</dt><dd>Encadena derrapes, trucos, rebufos y adelantamientos: cada uno sube el multiplicador y encoge el tiempo para el siguiente. Un golpe lo tira todo. Con la jarra llena, toca FOLIXA.</dd></div>
+    <div><dt>Folixa</dt><dd>Encadena derrapes, trucos, rebufos y adelantamientos: cada uno sube el multiplicador y encoge el tiempo para el siguiente. Un golpe lo tira todo. Con la jarra llena, tócala y empieza la folixa.</dd></div>
     <div><dt>Retar</dt><dd>Al acabar, toca Retar y manda el enlace. Quien lo abra corre contra tu fantasma.</dd></div>
-    <div><dt>Salida</dt><dd>Mantén pulsado a la derecha en la cuenta atrás y que el ¡YA! te pille en verde.</dd></div>
+    <div><dt>Salida</dt><dd>Mantén pulsado a la derecha en la cuenta atrás y que el ¡Ya! te pille en verde.</dd></div>
     <div><dt>Teclado</dt><dd>Flechas, espacio para derrapar, mayúsculas para el objeto, intro para la folixa, P para la pausa. También vale un mando.</dd></div>
-  </dl><button class="gordo" data-h="cierra">Entendido</button></div></section>
+    <div><dt>Qué hace cada objeto</dt></div>
+  </dl><ul class="cosas" id="cosas"></ul><button class="gordo" data-h="cierra">Entendido</button></div></section>
 
 <section id="creditos" class="pan centro"><div class="hoja larga"><h2>Créditos</h2>
   <p>El circuito sale del proyecto <b>Gijón 3D</b> de Mario Rodríguez Boya: calles, plantas, alturas y relieve reales, estirados donde el juego lo pedía.</p>
@@ -111,15 +114,15 @@
     <li>Calles y edificios: © colaboradores de OpenStreetMap (ODbL).</li>
     <li>Alturas y relieve: PNOA-LiDAR © Instituto Geográfico Nacional (CC BY 4.0).</li>
     <li>Plantas, año y uso de los edificios: Dirección General del Catastro (CC BY 4.0).</li>
-    <li>Letras: Shrikhand, de Jonny Pinhorn, y Barlow Condensed, de Jeremy Tribby (SIL Open Font License 1.1).</li>
+    <li>Letra: Gabarito, © The Gabarito Project Authors (SIL Open Font License 1.1).</li>
     <li>Personajes, karts, texturas, cielos, sonidos y música: hechos por código para este juego. La jiga es original.</li>
   </ul>
   <p>Los personajes son de la mitología asturiana, con licencias de carrera. No es un plano de Gijón: hay rampas donde no las hay.</p>
   <p>© 2026 Mario Rodríguez Boya. Todos los derechos reservados.</p><button class="gordo" data-h="cierra">Volver</button></div></section>
 
-<section id="carga" class="pan centro ver"><div class="cargando"><h1 class="logo"><span>Folixa</span><em>KART</em></h1><div id="cargaj"></div><b id="cargat">0 %</b><p id="consejo"></p></div></section>
+<section id="carga" class="pan centro ver"><div class="cargando"><h1 class="logo"><span>Foli<i>x</i>a</span> <span>Ka<i>r</i>t</span></h1><div class="espera"><div id="cargaj"></div><b id="cargat">0 %</b><p id="consejo"></p></div></div></section>
 
-<script>globalThis.DATOS_JS = '202612291948';</script>
-<script type="module" src="folixa.js?v=202612291948"></script>
+<script>globalThis.DATOS_JS = '202612292344';</script>
+<script type="module" src="folixa.js?v=202612292344"></script>
 </body>
 </html>

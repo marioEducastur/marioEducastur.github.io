@@ -2,7 +2,7 @@
   FOLIXA KART · La carrera de San Xuan por Gijón
   © 2026 Mario Rodríguez Boya. Todos los derechos reservados (código, diseño y textos).
   Datos del circuito, a partir de Gijón 3D: © colaboradores de OpenStreetMap (ODbL); PNOA-LiDAR © Instituto Geográfico Nacional (CC BY 4.0);
-  Dirección General del Catastro (CC BY 4.0). Letras: Shrikhand (Jonny Pinhorn) y Barlow Condensed (Jeremy Tribby), SIL Open Font License 1.1.
+  Dirección General del Catastro (CC BY 4.0). Letra: Gabarito (© The Gabarito Project Authors), SIL Open Font License 1.1.
 */
 var __defProp = Object.defineProperty;
 var __getOwnPropNames = Object.getOwnPropertyNames;
@@ -326,7 +326,7 @@ function inversa(o2, a2) {
   o2[15] = (a20 * b03 - a21 * b01 + a22 * b00) * d;
   return o2;
 }
-var TAU, sin, cos, abs, min, max, sqrt, exp, floor, hypot, atan2, sign, PI, lim, sat, mez, paso, amort, giro, mod, azar, hash, ruido1, Muelle, resta, punto, cruz, norma, mat4, lineal;
+var TAU, sin, cos, abs, min, max, sqrt, exp, floor, hypot, atan2, sign, PI, lim, sat, mez, paso, amort, giro, mod, azar, hash, ruido1, Muelle, resta, punto, cruz, norma, mat4;
 var init_base = __esm({
   "../web/js/base.js"() {
     TAU = Math.PI * 2;
@@ -397,10 +397,6 @@ var init_base = __esm({
       const m = new Float32Array(16);
       m[0] = m[5] = m[10] = m[15] = 1;
       return m;
-    };
-    lineal = (c) => {
-      c = [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16) / 255);
-      return c.map((v) => v ** 2.2);
     };
   }
 });
@@ -561,7 +557,7 @@ var init_datos = __esm({
       return t;
     };
     guardadas = {};
-    retrato = (id) => DENTRO && globalThis.RETRATOS?.[id] || `img/${id}.webp`;
+    retrato = (id) => DENTRO && globalThis.RETRATOS?.[id] || `img/${id}.webp${VER ? "?v=" + VER : ""}`;
     aLienzo = (b, x, y, w, h, z) => {
       const c = document.createElement("canvas");
       c.width = c.height = z;
@@ -1200,7 +1196,7 @@ void main(){ vec2 u=v; vec3 gt=vec3(0.); if(uGotas>.01){ gt=gota(v,uT); u+=gt.xy
   if(!(c.r+c.g+c.b<1e6)) c=vec3(0.); c+=texture(tB,u).rgb*uBloom; c+=texture(tR,u).rgb*uRayK; c+=uFlash; c=mix(c,c*1.06+.012*gt.z,gt.z);
   c*=uExp; float vg=dot((v-.5)*vec2(.85,1.),(v-.5)*vec2(.85,1.)); c*=1.-uVin*smoothstep(.10,.62,vg);
   float lu=dot(c,vec3(.2126,.7152,.0722)); c=mix(vec3(lu),c,uSat); c*=mix(uTinteS,uTinteL,smoothstep(.02,.65,lu)); c=aces(max(c,0.)); c=pow(clamp(c,0.,1.),vec3(1./2.2)); c=mix(c,c*c*(3.-2.*c),clamp((uCont-1.)*3.+.10,0.,.6)); c+=(h2(gl_FragCoord.xy+fract(uT*7.3)*91.)-.5)*.018; o=vec4(c,1.); }`;
-var VS_FIG = `layout(location=0) in vec3 aP; layout(location=1) in vec3 aN; layout(location=2) in vec4 aU; layout(location=3) in uvec4 aB; layout(location=4) in vec4 aW; uniform mat4 uVP; uniform vec4 uB[72]; out vec3 vP,vO; out vec4 vU; out vec3 r0,r1,r2;
+var VS_FIG = `layout(location=0) in vec3 aP; layout(location=1) in vec3 aN; layout(location=2) in vec4 aU; layout(location=3) in uvec4 aB; layout(location=4) in vec4 aW; uniform mat4 uVP; uniform vec4 uB[90]; out vec3 vP,vO; out vec4 vU; out vec3 r0,r1,r2;
 void main(){ vec4 a=vec4(0.),b=vec4(0.),c=vec4(0.); for(int i=0;i<4;i++){ float w=aW[i]; int k=int(aB[i])*3; a+=uB[k]*w; b+=uB[k+1]*w; c+=uB[k+2]*w; } vec4 p=vec4(aP*2.0479375,1.); vO=p.xyz; vP=vec3(dot(a,p),dot(b,p),dot(c,p));
 #ifdef LIGERA
  vec3 n=aN; r0=normalize(vec3(dot(a.xyz,n),dot(b.xyz,n),dot(c.xyz,n))); r1=r2=r0;
@@ -1209,7 +1205,26 @@ void main(){ vec4 a=vec4(0.),b=vec4(0.),c=vec4(0.); for(int i=0;i<4;i++){ float 
 #endif
  vU=aU; gl_Position=uVP*vec4(vP,1.); }`;
 var FS_FIG = COMUN + VOLUMEN + SOMBRA + ESPEC + `
-uniform sampler2D tC,tNo,tR; uniform vec4 uPlano,uOjo,uAura; uniform vec3 uPiel,uGolpe; uniform float uSueloZ,uGui,uFan,uBrilla; uniform vec4 uFaro[4]; uniform vec4 uFaroD[4]; in vec3 vP,vO; in vec4 vU; in vec3 r0,r1,r2; out vec4 o;
+uniform sampler2D tC,tNo,tR; uniform vec4 uPlano,uAura; uniform vec3 uGolpe,uDer,uArr; uniform float uSueloZ,uFan,uBrilla,uFoco; uniform vec4 uFaro[4]; uniform vec4 uFaroD[4]; in vec3 vP,vO; in vec4 vU; in vec3 r0,r1,r2; out vec4 o;
+#ifndef LIGERA
+// Los ojos no van en la textura: se dibujan aquí, sobre el globo, y por eso miran, parpadean, guiñan y se marean.
+// uOj: centro y altura del párpado, radios e inclinación (derecho e izquierdo). uOc: colores, y en la cuarta el iris, la pupila y la pestaña. uCa: lo que sienten
+uniform vec4 uOj[4],uOc[5],uCa[3];
+bool ojo(vec3 P,float px,inout vec3 al,inout float ro,inout vec3 nr,inout float em){
+ int i=P.x<0.?2:0; vec4 e=uOj[i],r=uOj[i+1]; if(r.x<=0.) return false; vec3 d=(P-e.xyz)/r.xyz; float k=length(d); if(k>1.13||d.y<0.) return false; d/=k; vec2 q=d.xz; float R0=length(q),aa=clamp(px/r.x*.70,.010,.25); if(R0>.84+aa) return false;
+ vec3 fu=al,c; float fb=smoothstep(.84,.40,R0),ro0=ro,s=P.x<0.?-1.:1.,ri=uOc[0].w,pu=uOc[1].w*uCa[1].z,md=i>0&&uCa[2].y>.5?1.:uCa[1].w,E=.05,sk=0.; if(i>0){ ri*=uOc[3].w; pu*=uOc[4].w; } vec3 bl=uOc[0].rgb,pe=uOc[3].rgb; c=bl*(1.-.45*smoothstep(-.05,.95,q.y));
+ if(md>.5&&md<1.5){ float y=q.y-(.26-1.05*q.x*q.x); c=mix(mix(fu,uOc[4].rgb,.22*fb),pe,smoothstep(.13+aa,.13-aa,abs(y))*smoothstep(.72,.66,abs(q.x))); sk=1.; }
+ else if(md>1.5&&md<2.5){ float w=fract(atan(q.y,q.x*s)/6.2832+R0*2.5-uCa[2].x*1.5); c=mix(bl*.95,pe,smoothstep(.17+aa,.17-aa,abs(w-.5))); c=mix(c,pe,smoothstep(.76-aa,.76+aa,R0)); }
+ else {
+  vec2 g=vec2(-s*.06,-.02)+uCa[1].xy; float ov=mix(r.z/r.x,1.,.45); vec2 w=vec2(q.x-g.x,(q.y-g.y)*ov); float R=length(w);
+  if(md>2.5){ float z=abs(mod(atan(w.x,w.y)+.6283+sin(uCa[2].x*5.)*.25,1.2566)-.6283),es=R*(cos(z)+2.0*sin(z))/(ri*1.22); c=mix(c,vec3(.75,.16,.0),smoothstep(1.+aa*2.,1.-aa*2.,es)); c=mix(c,vec3(1.,.70,.06),smoothstep(.80+aa*2.,.80-aa*2.,es)); E=mix(E,.55,step(es,.95)); }
+  else { vec3 a=uOc[1].rgb,b=uOc[2].rgb,ir=mix(a,b,smoothstep(-.50*ri,.60*ri,w.y)); ir=mix(ir,b*.22,smoothstep(ri*.78,ri*.98,R)); float me=smoothstep(.26,0.,abs(length(w+vec2(0.,.10*ri))/ri-.60))*smoothstep(.05*ri,-.6*ri,w.y); ir=mix(ir,min(a*1.5+.10,vec3(1.)),me*.7); float Rp=mix(R,length(w*vec2(1.8,.87)),step(9.,uOc[2].w)); ir=mix(ir,vec3(.010,.006,.016),smoothstep(pu+aa,pu-aa,Rp)); c=mix(c,ir,smoothstep(ri+aa,ri-aa,R)); E=mix(E,.12,smoothstep(ri+aa,ri-aa,R));
+   float b1=smoothstep(.30*ri+aa,.30*ri-aa,length((w-ri*vec2(-.34,.40))*vec2(1.,.87))),b2=smoothstep(.14*ri+aa,.14*ri-aa,length(w-ri*vec2(.36,-.42))); c=mix(c,vec3(1.),b1); c=mix(c,vec3(1.),b2*.75); E=max(E,max(b1*.62,b2*.35)); }
+  // pestaña, párpado de arriba y de abajo
+  float pg=mod(uOc[2].w,10.),T0=(e.w>1.05?1.3:e.w)+r.w*r.x/r.z*q.x*s,T1=(i>0?uCa[0].y:uCa[0].x)+uCa[0].z*q.x*s-.12*q.x*q.x,T=min(T0,T1),B1=uCa[0].w+.36*q.x*q.x,ln=max(max(q.y-T,(B1-q.y)+.045-pg),R0-.84-.40*smoothstep(.30,-.35,q.y)); float pz=smoothstep(-pg-.02-aa,-pg+.02+aa,ln); c=mix(c,pe,pz); E*=1.-pz; if(T1<1.1||B1>-1.05){ sk=max(smoothstep(-aa,aa,q.y-T1),smoothstep(-aa,aa,B1-q.y)); c=mix(c,mix(fu,uOc[4].rgb,q.y<B1?0.:.66*fb*smoothstep(1.05,.05,q.y-T1)),sk);
+   c=mix(c,pe,smoothstep(.40,.14,(i>0?uCa[0].y:uCa[0].x)-uCa[0].w)*smoothstep(.085+aa,.085-aa,abs(q.y-max(T1,B1)+.03))*smoothstep(.80,.70,R0)); } } // la sombra del párpado se apaga hacia el borde: si no, parecía una tirita
+ float bo=smoothstep(.84-aa,.84+aa,R0); al=mix(c,fu,bo); ro=mix(mix(.07,.5,sk),ro0,bo); em=E*(1.-max(sk,bo)); nr=normalize(mix(d/r.xyz,nr*length(d/r.xyz),max(bo,sk*.65))); return sk+bo<.5; }
+#endif
 void main(){
 #ifdef REFLEJO
  if(dot(vP,uPlano.xyz)+uPlano.w<-.04) discard;
@@ -1219,17 +1234,24 @@ void main(){
 #ifdef LIGERA
  vec3 al=lin(vU.rgb); float ro=.55,ao=1.,me=0.,em=vU.a; vec3 n=normalize(r0);
 #else
- vec3 al=lin(texture(tC,vU.xy).rgb); vec3 q=texture(tNo,vU.xy).xyz*2.-1.; vec3 n=normalize(vec3(dot(r0,q),dot(r1,q),dot(r2,q))); vec3 m=texture(tR,vU.xy).rgb; float ro=m.r,ao=m.g,me=smoothstep(.70,.80,m.b),em=m.b<.5?m.b/.49:0.;
- if(uGui>.5&&length(vec3(abs(vO.x),vO.yz)-uOjo.xyz)<uOjo.w*1.16){ al=uPiel*.8; ro=.5; em=0.; }
+ float px=length(fwidth(vO)); vec3 al=lin(texture(tC,vU.xy).rgb); vec3 q=texture(tNo,vU.xy).xyz*2.-1.; vec3 m=texture(tR,vU.xy).rgb; float ro=m.r,ao=m.g,me=clamp((m.b-.5)*2.,0.,1.)*step(.51,m.b),em=m.b<.5?m.b/.49:0.;
+ bool oj=ojo(vO,px,al,ro,q,em); if(oj){ me=0.; ao=max(ao,.75); } vec3 n=normalize(vec3(dot(r0,q),dot(r1,q),dot(r2,q)));
 #endif
- float vis; vec3 E=luzAmb(vP,n,alt,vis)*(.35+.65*ao); float s=sombra(vP,n,gl_FragCoord.xy); float nl=dot(n,uSol); float w=smoothstep(.65,1.,uMoj); ro=mix(ro,ro*.5+.02,w); al*=1.-.12*w;
- vec3 df=al*(1.-me); vec3 c=df*(E+uSolC*max(nl*.92+.08,0.)*s); vec3 f0=mix(vec3(.045),al,me); vec3 R=reflect(-V,n); float nv=clamp(dot(n,V),0.,1.),fr=pow(1.-nv,5.); vec3 F=f0+(max(vec3(1.-ro),f0)-f0)*fr;
- vec3 rf=cieloEsp(normalize(R),ro)*(R.z>-.1?1.:.55)*mix(vis,1.,.35); c+=rf*F*ao*(1.-ro*.55); c+=uSolC*s*brillo(n,V,uSol,max(ro,.10),f0)*ao;
+ float vis; vec3 E=luzAmb(vP,n,alt,vis)*(.42+.58*ao); float s=sombra(vP,n,gl_FragCoord.xy); float nl=dot(n,uSol); const vec3 LU=vec3(.30,.55,.15); vec3 SC=mix(uSolC,vec3(dot(uSolC,LU)),.50); E=mix(E,vec3(dot(E,LU)),.42); float w=smoothstep(.65,1.,uMoj); ro=mix(ro,ro*.5+.02,w); al*=1.-.12*w;
+ vec3 df=al*(1.-me); vec3 c=df*(E+SC*max((nl+.30)/1.30,0.)*mix(s,1.,.12)); vec3 f0=mix(vec3(.045),al,me); vec3 R=reflect(-V,n); float nv=clamp(dot(n,V),0.,1.),fr=pow(1.-nv,5.); vec3 F=f0+(max(vec3(1.-ro),f0)-f0)*fr;
+ vec3 rf=cieloEsp(normalize(R),ro)*(R.z>-.1?1.:.55)*mix(vis,1.,.35); c+=rf*F*ao*(1.-ro*.55); c+=SC*s*brillo(n,V,uSol,max(ro,.10),f0)*ao;
  // luces de las farolas que dan de lado, y el contraluz que separa la figura del fondo
  vec3 l=texture(tLuz,volUV(vP,alt)).rgb; l*=l*1.6*uNoche; c+=l*F*2.2*ao; float bo=pow(1.-nv,2.6); c+=bo*(cieloAmb(vec3(0,0,1))*.42+l*.5+uSolC*.10*max(dot(-V,uSol),0.))*(.4+.6*al)*ao*1.25;
 #ifndef LIGERA
  for(int i=0;i<4;i++){ vec4 f=uFaro[i]; if(f.w<=0.) continue; vec3 L=f.xyz-vP; float d2=dot(L,L); if(d2<900.&&d2>1.6){ float d=sqrt(d2); L/=d; float k=smoothstep(.72,.98,dot(-L,uFaroD[i].xyz))*f.w/(6.+d2)*30.; c+=(df+F*.4)*vec3(1.,.86,.62)*k*max(dot(n,L),0.); } }
 #endif
+ // foco de escenario: una luz blanda que va con la cámara, para que se les vea la cara y el color con cualquier cielo
+ vec3 FO=normalize(V*.85-uDer*.50+uArr*.62); float lf=max((dot(n,FO)+.30)/1.30,0.); c+=df*vec3(1.,.98,.95)*uFoco*lf*(.55+.45*ao);
+#ifndef LIGERA
+ c+=vec3(1.)*uFoco*.35*ao*brillo(n,V,FO,max(ro,.22),f0);
+ if(oj){ float li=clamp(dot(E+SC*max(nl*.5+.5,0.)*mix(s,1.,.4),vec3(.33))+uFoco*.9*lf,.22,1.05); c=mix(c,al*li,.70); }
+#endif
+ { float q=max(c.r,max(c.g,c.b)); c/=1.+max(q-.80,0.)*.55; }
  c+=al*em*em*(1.1+3.4*uVent+uBrilla*3.); c+=uAura.rgb*(.035+1.25*bo)*uAura.a; c=mix(c,uGolpe*3.,clamp(max(uGolpe.r,max(uGolpe.g,uGolpe.b)),0.,1.)*(.35+.65*bo));
  c=niebla(c,vP,dist); o=vec4(min(c,vec3(60.)),-dist); }`;
 var FS_FIGS = `in vec3 vP; void main(){}`;
@@ -3112,13 +3134,13 @@ var Piloto = class {
 };
 
 // ../web/js/personajes.js
-var H = (h, x = []) => ({ hombro: h, extras: x });
+var H = (h, ore, x = []) => ({ hombro: h, ore, extras: x });
 var ELENCO = [
   {
     id: "trasgu",
     n: "Trasgu",
     kart: "La Madreña",
-    col: "#d8322a",
+    col: "#f03030",
     peso: 0.86,
     vel: 0.97,
     ace: 1.08,
@@ -3129,13 +3151,13 @@ var ELENCO = [
     lema: "Rompe la vajilla de noche y la carrera de día.",
     bio: "Duende casero, cojo y con la mano izquierda agujereada. Para echarlo hay que pedirle un imposible: ganarle, por ejemplo.",
     frases: ["¡Jejeje!", "¡Quita, ho!", "¡Pa casa!"],
-    ...H(0.92, [["X1", "CAB", [0, -0.15, 1.6], [0, -0.33, 1.7], "cadena"], ["X2", "X1", [0, -0.33, 1.7], [0, -0.54, 1.6], "cadena"]])
+    ...H(0.94, [[0.25, -0.015, 1.14], [0.655, -0.12, 1.35], 1.25], [["X1", "CAB", [0.078, -0.095, 1.67], [0.2, -0.187, 1.743], "cadena"], ["X2", "X1", [0.2, -0.187, 1.743], [0.367, -0.322, 1.618], "cadena"]])
   },
   {
     id: "xana",
     n: "Xana",
     kart: "La Fonte",
-    col: "#e9b13c",
+    col: "#ffb92a",
     peso: 0.84,
     vel: 0.98,
     ace: 1.05,
@@ -3146,13 +3168,13 @@ var ELENCO = [
     lema: "Sale al alba de San Xuan a peinarse. Hoy, a ganar.",
     bio: "Hada de las fuentes. Guarda madejas de oro bajo el agua y se peina con un peñe que hoy hace de alerón.",
     frases: ["¡Ay, probe!", "¡Alla vou!", "¡Qué guapu!"],
-    ...H(0.8, [["X1", "CAB", [0, -0.27, 1.02], [0, -0.44, 0.77], "cadena"], ["X2", "X1", [0, -0.44, 0.77], [0, -0.6, 0.62], "cadena"], ["X3", "X2", [0, -0.6, 0.62], [0, -0.8, 0.58], "cadena"]])
+    ...H(0.8, [[0.235, -0.02, 1.115], [0.42, -0.11, 1.235], 0.6], [["X1", "CAB", [0, -0.34, 1.01], [0, -0.48, 0.63], "cadena"], ["X2", "X1", [0, -0.49, 0.61], [0, -0.68, 0.46], "cadena"]])
   },
   {
     id: "cuelebre",
     n: "Cuélebre",
     kart: "L'Ayalga",
-    col: "#3f9f4a",
+    col: "#14b890",
     peso: 1.16,
     vel: 1.04,
     ace: 0.93,
@@ -3161,15 +3183,15 @@ var ELENCO = [
     voz: 0.7,
     anc: 1,
     lema: "Tien les ales pequeñes y el genio grande.",
-    bio: "Serpiente con alas que custodia tesoros en las cuevas. Cuando envejece se va al mar; este aún es un guaje.",
+    bio: "Serpiente con alas que custodia tesoros en las cuevas. Cuando envejece se va al mar; este aún es un guaje, y la corona no es suya.",
     frases: ["¡Grrrá!", "¡Ye mío!", "¡Fueu!"],
-    ...H(0.93, [["X1", "TOR", [-0.14, -0.2, 0.86], [-0.4, -0.36, 1.14], "alaI"], ["X2", "X1", [-0.4, -0.36, 1.14], [-0.74, -0.52, 1.06], "puntaI"], ["X3", "TOR", [0.14, -0.2, 0.86], [0.4, -0.36, 1.14], "alaD"], ["X4", "X3", [0.4, -0.36, 1.14], [0.74, -0.52, 1.06], "puntaD"], ["X5", "CAD", [0, -0.55, 0.66], [0.06, -0.82, 0.8], "cadena"], ["X6", "X5", [0.06, -0.82, 0.8], [0.02, -1.1, 1.05], "cadena"]])
+    ...H(0.93, [[0.19, -0.03, 1.19], [0.44, -0.14, 1.25], 0.9], [["X1", "TOR", [-0.14, -0.2, 0.86], [-0.4, -0.36, 1.14], "alaI"], ["X2", "X1", [-0.4, -0.36, 1.14], [-0.74, -0.52, 1.06], "puntaI"], ["X3", "TOR", [0.14, -0.2, 0.86], [0.4, -0.36, 1.14], "alaD"], ["X4", "X3", [0.4, -0.36, 1.14], [0.74, -0.52, 1.06], "puntaD"], ["X5", "CAD", [0, -0.55, 0.66], [0.06, -0.82, 0.8], "cadena"], ["X6", "X5", [0.06, -0.82, 0.8], [0.02, -1.1, 1.05], "cadena"], ["LEN", "MAN", [-4e-3, 0.335, 1.02], [-0.025, 0.408, 0.918], "cadena"]])
   },
   {
     id: "nuberu",
     n: "Nuberu",
     kart: "La Nubona",
-    col: "#8fa6c4",
+    col: "#4a5af0",
     peso: 1.1,
     vel: 1.03,
     ace: 0.95,
@@ -3178,15 +3200,15 @@ var ELENCO = [
     voz: 0.62,
     anc: 1.12,
     lema: "Si llueve, ye cosa mía.",
-    bio: "Señor de las tormentas. Viaja sentado en la nube y con un sombrero negro que no se quita ni en la ducha.",
+    bio: "Señor de las tormentas. Viaja sentado en la nube, con chubasquero y un sombrerón que no se quita ni en la ducha.",
     frases: ["¡Truena!", "¡Al agua!", "¡Aire!"],
-    ...H(1.08, [["X1", "CAB", [0, 0.16, 0.92], [0, 0.215, 0.74], "cadena"], ["X2", "X1", [0, 0.215, 0.74], [0.02, 0.235, 0.56], "cadena"], ["X3", "CAB", [0, -0.12, 1.54], [0.03, -0.25, 1.7], "cadena"], ["X4", "TOR", [0, -0.23, 0.76], [0, -0.4, 0.52], "cadena"], ["X5", "X4", [0, -0.4, 0.52], [0, -0.57, 0.4], "cadena"]])
+    ...H(1.06, [[0.262, -5e-3, 1.105], [0.32, -0.01, 1.13], 0.3], [["X1", "MAN", [0, 0.16, 0.88], [0, 0.2, 0.72], "cadena"], ["X2", "X1", [0, 0.19, 0.7], [0, 0.195, 0.52], "cadena"], ["X3", "CAB", [0.01, -0.164, 1.71], [0.11, -0.49, 1.79], "cadena"], ["X4", "CAB", [-0.2, 0.25, 1.015], [-0.262, 0.15, 1.135], "cadena"], ["X5", "CAB", [0.2, 0.25, 1.015], [0.262, 0.15, 1.135], "cadena"]])
   },
   {
     id: "busgosu",
     n: "Busgosu",
     kart: "El Tueru",
-    col: "#7d9a3a",
+    col: "#8ac83a",
     peso: 1.2,
     vel: 1.02,
     ace: 0.94,
@@ -3196,15 +3218,15 @@ var ELENCO = [
     anc: 1.24,
     hierba: 1,
     lema: "El monte ye de quien lu cuida.",
-    bio: "Guardián del bosque: medio hombre, medio cabra. En la hierba no hay quien lo pare.",
+    bio: "Guardián del bosque, medio hombre y medio cabra. Lleva un raitán de copiloto y en la hierba no hay quien lo pare.",
     frases: ["¡Beeee!", "¡Fuera!", "¡Al monte!"],
-    ...H(1.3, [["X1", "CAB", [0, 0.17, 1.02], [0, 0.2, 0.84], "cadena"], ["X2", "CAD", [0, -0.24, 0.5], [0, -0.45, 0.64], "cadena"]])
+    ...H(1.22, [[0.245, -0.015, 1.185], [0.5, -0.075, 1.03], 0.8], [["X2", "CAD", [0, -0.24, 0.5], [0, -0.45, 0.64], "cadena"], ["X3", "CAB", [-0.215, 0.01, 1.495], [-0.215, 0.01, 1.64], "pajaro"]])
   },
   {
     id: "dianu",
     n: "Diañu Burlón",
     kart: "El Tonel",
-    col: "#c3202b",
+    col: "#e0249a",
     peso: 0.94,
     vel: 1,
     ace: 1.02,
@@ -3215,13 +3237,13 @@ var ELENCO = [
     lema: "Te presta el sitio… y te lo quita.",
     bio: "Diablo menor y bromista: se vuelve caballo, cabra o niño para reírse de quien vuelve de la romería.",
     frases: ["¡Ja, ja!", "¡Picaste!", "¡Caisti!"],
-    ...H(0.95, [["X1", "CAD", [0, -0.22, 0.47], [0.05, -0.46, 0.52], "cadena"], ["X2", "X1", [0.05, -0.46, 0.52], [0.1, -0.66, 0.74], "cadena"], ["X3", "X2", [0.1, -0.66, 0.74], [0.055, -0.8, 1.08], "cadena"]])
+    ...H(0.94, [[0.22, -0.01, 1.145], [0.5, -0.11, 1.315], 1.05], [["X1", "CAD", [0, -0.22, 0.47], [0.04, -0.44, 0.48], "cadena"], ["X2", "X1", [0.04, -0.44, 0.48], [0.1, -0.62, 0.66], "cadena"], ["X3", "X2", [0.119, -0.72, 0.87], [0.055, -0.79, 1.1], "cadena"], ["X4", "CAB", [-0.27, -0.08, 1.52], [-0.16, -0.49, 1.8], "cadena"], ["LEN", "MAN", [0.045, 0.28, 0.985], [0.06, 0.318, 0.875], "cadena"]])
   },
   {
     id: "ventolin",
     n: "Ventolín",
     kart: "La Gaita",
-    col: "#6fb7ea",
+    col: "#3fb8f0",
     peso: 0.8,
     vel: 0.96,
     ace: 1.1,
@@ -3233,13 +3255,13 @@ var ELENCO = [
     lema: "Lleva suspiros de amor; hoy lleva prisa.",
     bio: "Espíritu del viento bueno. Vuela más que nadie en los saltos. Y su motor suena a gaita: lo ye.",
     frases: ["¡Yiiija!", "¡Volando!", "¡Fiuuu!"],
-    ...H(0.8, [["X1", "TOR", [-0.1, -0.17, 0.84], [-0.3, -0.26, 1.02], "alaI"], ["X2", "X1", [-0.3, -0.26, 1.02], [-0.6, -0.4, 1.2], "puntaI"], ["X3", "TOR", [0.1, -0.17, 0.84], [0.3, -0.26, 1.02], "alaD"], ["X4", "X3", [0.3, -0.26, 1.02], [0.6, -0.4, 1.2], "puntaD"], ["X5", "CAB", [0, -0.08, 1.46], [0, -0.16, 1.62], "cadena"], ["X6", "TOR", [0.07, -0.13, 0.9], [0.12, -0.38, 0.93], "cadena"], ["X7", "X6", [0.12, -0.38, 0.93], [0.15, -0.68, 0.9], "cadena"]])
+    ...H(0.82, [[0.24, -0.01, 1.095], [0.39, -0.08, 1.205], 0.7], [["X1", "TOR", [-0.1, -0.17, 0.84], [-0.3, -0.26, 1.02], "alaI"], ["X2", "X1", [-0.3, -0.26, 1.02], [-0.6, -0.4, 1.2], "puntaI"], ["X3", "TOR", [0.1, -0.17, 0.84], [0.3, -0.26, 1.02], "alaD"], ["X4", "X3", [0.3, -0.26, 1.02], [0.6, -0.4, 1.2], "puntaD"], ["X5", "CAB", [0, -0.06, 1.55], [0.03, -0.105, 1.735], "cadena"], ["X6", "TOR", [0.06, -0.12, 0.88], [0.12, -0.38, 0.93], "cadena"], ["X7", "X6", [0.12, -0.38, 0.93], [0.16, -0.7, 0.88], "cadena"]])
   },
   {
     id: "guaxa",
     n: "La Guaxa",
     kart: "El Pote",
-    col: "#8a3fa0",
+    col: "#9a4af0",
     peso: 1,
     vel: 1.01,
     ace: 1,
@@ -3250,16 +3272,17 @@ var ELENCO = [
     lema: "Un solo diente, pero bien afilado.",
     bio: "Bruja vieja que entra por el ojo de la cerradura. Corre dentro de un pote de fabada que nunca se enfría.",
     frases: ["¡Ñaca!", "¡Al pote!", "¡Jiii!"],
-    ...H(0.92, [["X1", "CAB", [0, -0.13, 1.3], [0, -0.28, 1.35], "cadena"], ["X2", "CAD", [0, -0.2, 0.66], [0, -0.42, 0.5], "cadena"], ["X3", "X2", [0, -0.42, 0.5], [0.03, -0.64, 0.42], "cadena"]])
+    ...H(0.92, [[0.225, -0.01, 1.115], [0.455, -0.095, 1.175], 0.8], [["X1", "CAB", [0.05, 0.06, 1.53], [0.17, 0.065, 1.63], "cadena"], ["X4", "CAB", [-0.05, 0.06, 1.53], [-0.17, 0.065, 1.63], "cadena"], ["X2", "CAD", [0, -0.2, 0.66], [0, -0.42, 0.5], "cadena"], ["X3", "X2", [0, -0.42, 0.5], [0.03, -0.64, 0.42], "cadena"]])
   }
 ];
-var B = Object.fromEntries(["CHA", "VOL", "RDI", "RDD", "RTI", "RTD", "CAD", "TOR", "CAB", "BI", "AI", "BD", "AD", "PI", "EI", "PD", "ED", "X1", "X2", "X3", "X4", "X5", "X6", "X7"].map((k, i) => [k, i]));
-var NHU = 24;
+var B = Object.fromEntries(["CHA", "VOL", "RDI", "RDD", "RTI", "RTD", "CAD", "TOR", "CAB", "BI", "AI", "BD", "AD", "PI", "EI", "PD", "ED", "X1", "X2", "X3", "X4", "X5", "X6", "X7", "CJI", "CJD", "MAN", "ORI", "ORD", "LEN"].map((k, i) => [k, i]));
+var NHU = 30;
 var EJES = { RDI: [-0.665, 0.72, 0.3], RDD: [0.665, 0.72, 0.3], RTI: [-0.695, -0.62, 0.335], RTD: [0.695, -0.62, 0.335], VOL: [0, 0.455, 0.762] };
 function pose(p) {
   const h = p.hombro;
-  return { CAD: [0, -0.09, 0.47], TOR: [0, -0.07, 0.6], CAB: [0, -0.035, 0.95], BI: [-0.215 * h, -0.04, 0.785], AI: [-0.345 * h, 0.13, 0.62], BD: [0.215 * h, -0.04, 0.785], AD: [0.345 * h, 0.13, 0.62], MI: [-0.16, 0.415, 0.752], MD: [0.16, 0.415, 0.752], PI: [-0.105, -0.02, 0.44], EI: [-0.165, 0.3, 0.52], PD: [0.105, -0.02, 0.44], ED: [0.165, 0.3, 0.52], FI: [-0.14, 0.58, 0.36], FD: [0.14, 0.58, 0.36] };
+  return { CAD: [0, -0.09, 0.47], TOR: [0, -0.07, 0.6], CAB: [0, -0.035, 0.95], BI: [-0.215 * h, -0.04, 0.785], AI: [-0.345 * h, 0.13, 0.62], BD: [0.215 * h, -0.04, 0.785], AD: [0.345 * h, 0.13, 0.62], MI: [-0.16, 0.415, 0.752], MD: [0.16, 0.415, 0.752], PI: [-0.105, -0.02, 0.44], EI: [-0.165, 0.3, 0.52], PD: [0.105, -0.02, 0.44], ED: [0.165, 0.3, 0.52], FI: [-0.14, 0.58, 0.36], FD: [0.14, 0.58, 0.36], CJI: [-0.11, 0.24, 1.33], CJD: [0.11, 0.24, 1.33], MAN: [0, -0.02, 1.05], LEN: [0, 0.12, 0.97], ORI: [-p.ore[0][0], p.ore[0][1], p.ore[0][2]], ORD: p.ore[0] };
 }
+var CON = { trasgu: "el Trasgu", xana: "la Xana", cuelebre: "el Cuélebre", nuberu: "el Nuberu", busgosu: "el Busgosu", dianu: "el Diañu Burlón", ventolin: "el Ventolín", guaxa: "la Guaxa", a: (id) => ("a " + CON[id]).replace(/^a el /, "al ").replace(" Burlón", ""), de: (id) => ("de " + CON[id]).replace(/^de el /, "del "), El: (id) => (CON[id][0].toUpperCase() + CON[id].slice(1)).replace(" Burlón", "") };
 
 // ../web/js/anima.js
 init_base();
@@ -3287,6 +3310,7 @@ var u3 = (a2) => {
 };
 var x3 = (a2, b) => [a2[1] * b[2] - a2[2] * b[1], a2[2] * b[0] - a2[0] * b[2], a2[0] * b[1] - a2[1] * b[0]];
 var p3 = (a2, b) => a2[0] * b[0] + a2[1] * b[1] + a2[2] * b[2];
+var floor3 = Math.floor;
 function lleva(a2, b) {
   a2 = u3(a2);
   b = u3(b);
@@ -3320,7 +3344,23 @@ var Anima = class {
     this.mVo = new Muelle(4.2, 0.62, 0.6);
     this.mGr = new Muelle(1.5 * w, 0.5, 0.4);
     this.cad = p.extras.filter((e) => e[4] === "cadena").map(([h, pa, a2, b]) => ({ h: B[h], pa: B[pa], a: a2, b, L: l3(d3(b, a2)), dir: d3(b, a2), q: null, qa: null }));
-    this.alas = p.extras.filter((e) => e[4] !== "cadena");
+    this.alas = p.extras.filter((e) => /^(ala|punta)/.test(e[4]));
+    this.paj = p.extras.find((e) => e[4] === "pajaro");
+    this.cara = new Float32Array([1.3, 1.3, 0, -1.3, 0, 0, 1, 0, 0, 0, 0, 0]);
+    this.mCe = new Muelle(4.2, 0.42, 0.8);
+    this.mCi = new Muelle(3.8, 0.5, 0.5);
+    this.mBo = new Muelle(5.2, 0.38, 1);
+    this.mPu = new Muelle(3, 0.5, 0, 1);
+    this.mOI = new Muelle(3.1 * w, 0.16, -0.6);
+    this.mOD = new Muelle(3.3 * w, 0.16, -0.6);
+    this.mOv = new Muelle(2.7 * w, 0.18, -0.4);
+    this.ojo = [0, 0];
+    this.vis = [0, 0];
+    this.tvis = 0;
+    this.lid = [1.3, 1.3];
+    this.haba = 0;
+    this.asus = 0;
+    this.salP = 0;
     this.t = i * 1.7;
     this.par = 2 + i * 0.37;
     this.gesto = null;
@@ -3392,19 +3432,19 @@ var Anima = class {
     if (g3) {
       const s = g3.v < 0.5 ? -1 : 1, o2 = sin(this.tg * 13), w = this.tg;
       if (g3.n === "puño") {
-        brD = [0.42, 0.25 + 0.05 * o2, 1.42 + 0.1 * abs(o2)];
+        brD = [0.55, 0.2 + 0.05 * o2, 1.38 + 0.1 * abs(o2)];
         tor = mm(tor, ry(-0.12 * gk));
       } else if (g3.n === "alegria" || g3.n === "fin" && k.gana) {
-        brI = [-0.44, 0.18 + 0.08 * o2, 1.44 + 0.1 * o2];
-        brD = [0.44, 0.18 - 0.08 * o2, 1.44 - 0.1 * o2];
+        brI = [-0.62, 0.06 + 0.06 * o2, 1.36 + 0.13 * o2];
+        brD = [0.62, 0.06 - 0.06 * o2, 1.36 - 0.13 * o2];
         tor = mm(tor, mm(rx(-0.14 * gk), ry(0.12 * gk * sin(w * 6.5))));
         cab = mm(cab, mm(rx(0.16 * gk), rz(0.3 * gk * sin(w * 3.3))));
         alz = 0.07 * abs(sin(w * 6.5));
       } else if (g3.n === "fin") {
-        brI = [-0.13, 0.24, 1.02];
-        brD = [0.13, 0.24, 1.02];
-        tor = mm(tor, rx(0.34 * gk));
-        cab = mm(cab, mm(rx(0.42 * gk), rz(0.16 * sin(w * 4))));
+        brI = [-0.37, 0.17, 1.03];
+        brD = [0.37, 0.17, 1.03];
+        tor = mm(tor, rx(-0.12 * gk));
+        cab = mm(cab, mm(rx(-0.1 * gk), rz(0.2 * sin(w * 4))));
       } else if (g3.n === "superman") {
         tor = mm(tor, rx(0.75 * gk));
         piA = 1.35 * gk;
@@ -3415,10 +3455,10 @@ var Anima = class {
         tor = mm(tor, rx(-0.3 * gk));
         alz = 0.1 * gk;
       } else if (g3.n === "saludo") {
-        const q2 = [0.46, 0.1, 1.36 + 0.06 * o2];
+        const q2 = [0.56 + 0.07 * o2, 0.12, 1.32];
         s > 0 ? brD = q2 : brI = [-q2[0], q2[1], q2[2]];
-        tor = mm(tor, rz(s * -0.45 * gk));
-        cab = mm(cab, rz(s * -0.5 * gk));
+        tor = mm(tor, ry(s * -0.08 * gk));
+        cab = mm(cab, mm(rz(s * -0.06 * gk), ry(s * 0.18 * gk)));
       } else if (g3.n === "lanza") {
         const f = this.tg / g3.d;
         brD = f < 0.35 ? [0.42, -0.36, 1.22] : [0.26, 0.74, 1.1];
@@ -3470,6 +3510,7 @@ var Anima = class {
       R6[h] = mm(K, R6[h]);
     }
     if (this.trapo) this.pasoTrapo(k, dt, pista2);
+    this.rostro(k, dt, vn, aire, roll, bz);
     this.flecos(k, dt, K, aire, vn);
     const M = this.M;
     for (let h = 0; h < NHU; h++) {
@@ -3484,10 +3525,76 @@ var Anima = class {
         M[o2 + f * 4 + 3] = T2[f] - (a2[f * 3] * q2[0] + a2[f * 3 + 1] * q2[1] + a2[f * 3 + 2] * q2[2]);
       }
     }
-    this.par -= dt;
-    if (this.par < -0.13) this.par = 1.4 + hash(this.t * 60, this.i) * 3.6;
-    this.guiño = this.par < 0 ? 1 : 0;
     return M;
+  }
+  // ---- la cara: qué siente según lo que pasa, y con eso los ojos, las cejas, la boca y las orejas ----
+  rostro(k, dt, vn, aire, roll, bz) {
+    const R6 = this.R, X = this.X, C2 = this.cara, g3 = this.gesto && this.gesto.n, t = this.t, mar = !!this.trapo || k.tromp > 0;
+    this.asus = max(0, this.asus - dt);
+    this.haba = max(0, this.haba - dt);
+    if (g3 === "golpe") this.asus = max(this.asus, 0.5);
+    let e;
+    if (mar) e = [1.3, 0, -1.3, 0.03, -0.35, 0.34, 1, 2];
+    else if (g3 === "fin") e = k.gana ? [1.3, 0, -0.75, 0.026, -0.15, 0.3 + 0.1 * sin(t * 15), 1.05, sin(t * 1.9) > -0.2 ? 1 : 0] : [0.42, -0.55, -1.3, 0.01, -0.75, -0.05, 1.15, 0];
+    else if (this.asus > 0) e = [1.3, 0, -1.3, 0.038, -0.25, 0.36, 0.55, 0];
+    else if (k.folixa > 0) e = [1.3, 0, -1.3, 0.03, -0.1, 0.3 + 0.08 * sin(t * 17), 1, 3];
+    else if (g3 === "alegria") e = [1.3, 0, -0.7, 0.028, -0.15, 0.3 + 0.1 * sin(t * 14), 1.1, 1];
+    else if (g3 === "puño") e = [0.62, 0.45, -1, -0.014, 0.5, 0.24 + 0.1 * abs(sin(t * 12)), 0.85, 0];
+    else if (g3 === "lanza") e = [0.75, 0.35, -1, -8e-3, 0.35, 0.28, 0.85, 0];
+    else if (aire && !k.hop) e = [1.3, 0, -1.3, 0.034, -0.1, 0.32, 0.72, 0];
+    else if (k.turbo) e = [1.3, 0.05, -1.05, 0.02, 0.12, 0.3 + 0.04 * sin(t * 31), 0.8, 0];
+    else if (k.der) e = [0.66, 0.28, -0.92, -8e-3, 0.38, 0.06, 0.95, 0];
+    else if (g3 === "saludo") e = [1.3, 0, -1, 0.026, -0.12, 0.22 + 0.08 * sin(t * 9), 1.1, 0];
+    else e = [1.3, 0, -1.3, 4e-3 * sin(t * 0.9), 0.04 * sin(t * 0.53), 0.015 * sin(t * 1.3), 1 + 0.05 * sin(t * 0.7), 0];
+    if (this.haba > 0) e[5] = max(e[5], 0.1) + 0.16 * abs(sin(t * 21)) * min(1, this.haba * 5);
+    this.tvis -= dt;
+    if (this.tvis < 0) {
+      this.tvis = 0.5 + hash(t * 31, this.i) * 1.9;
+      const q2 = hash(t * 17, this.i + 3);
+      this.vis = q2 < 0.45 ? [0, 0] : [(hash(t * 13, this.i) - 0.5) * 0.62, (hash(t * 11, this.i) - 0.5) * 0.34];
+    }
+    const re = 1 - min(1, vn * 1.2), vx = lim(k.dir * 0.3 + (k.mira || 0) * -0.5 + this.vis[0] * (0.35 + 0.65 * re), -0.34, 0.34), vz = lim(this.vis[1] * (0.3 + 0.7 * re) + (aire ? -0.12 : 0), -0.2, 0.2);
+    this.ojo[0] = amort(this.ojo[0], vx, 22, dt);
+    this.ojo[1] = amort(this.ojo[1], vz, 22, dt);
+    this.par -= dt;
+    if (this.par < -0.2) this.par = 1.3 + hash(t * 60, this.i) * 3.4 * (hash(t * 7, 5) < 0.2 ? 0.05 : 1);
+    const ci = this.par < 0 ? paso(0, -0.07, this.par) * paso(-0.2, -0.1, this.par) : 0, gu = g3 === "saludo" ? paso(0.35, 0.45, this.tg) * paso(1.15, 1, this.tg) : 0;
+    for (let i = 0; i < 2; i++) {
+      const c = e[7] ? 0 : max(ci, i === 1 ? gu : 0);
+      this.lid[i] = amort(this.lid[i], e[0], 16, dt);
+      C2[i] = mez(min(this.lid[i], 1.12), -0.44, c);
+    }
+    C2[2] = amort(C2[2], e[1], 14, dt);
+    C2[3] = mez(amort(this.baj ?? -1.3, e[2], 14, dt), -0.52, max(ci, 0));
+    this.baj = amort(this.baj ?? -1.3, e[2], 14, dt);
+    C2[4] = this.ojo[0];
+    C2[5] = this.ojo[1];
+    C2[6] = max(0.3, this.mPu.paso(e[6], dt));
+    C2[7] = e[7];
+    C2[8] = t % 1e3;
+    C2[9] = gu;
+    const ce = this.mCe.paso(e[3], dt), ci2 = this.mCi.paso(e[4], dt), bo = max(-0.06, this.mBo.paso(e[5], dt)), cb = X[8], Rc = R6[8], pone = (h, r, o2) => {
+      const q2 = d3(this.piv[h], this.piv[8]);
+      X[h] = s3(cb, mv(Rc, o2 ? s3(q2, o2) : q2));
+      R6[h] = mm(Rc, r);
+    };
+    const gp = max(ci, 0) * -0.012;
+    pone(24, ry(ci2 * 0.62), [0, 0, ce + gp + 0.01 * gu]);
+    pone(25, ry(-ci2 * 0.62), [0, 0, ce + gp - 0.02 * gu]);
+    pone(26, rx(-bo));
+    X[29] = s3(X[26], mv(R6[26], d3(this.piv[29], this.piv[26])));
+    R6[29] = R6[26];
+    const f = this.p.ore[2], tri = g3 === "fin" && !k.gana ? 0.55 : 0, ar = this.asus > 0 || g3 === "alegria" ? -0.28 : 0, atr = (vn * 0.42 + (k.turbo ? 0.16 : 0)) * f, tem = sin(t * 27 + this.az) * 0.035 * vn, v = this.mOv.paso(bz * 2.4 + tri + ar, dt), oi = this.mOI.paso(roll * 1.6, dt), od = this.mOD.paso(roll * 1.6, dt);
+    pone(27, mm(rz(atr + tem), ry(-(v + tem) * f + oi * f)), null);
+    pone(28, mm(rz(-atr + tem), ry((v - tem) * f + od * f)), null);
+    if (this.paj) {
+      const [h, pa, a2] = this.paj, H2 = B[h], Q = B[pa];
+      this.salP = max(0, this.salP - dt);
+      if (this.salP <= 0) this.salP = 0.5 + hash(t * 19, 4) * 1.8;
+      const q2 = this.salP < 0.22 ? sin(this.salP / 0.22 * PI) : 0, al = 0.035 * q2 + max(0, bz) * 0.5 + (aire ? 0.1 : 0) + (mar ? 0.22 + 0.08 * sin(t * 9) : 0), A = s3(X[Q], mv(R6[Q], d3(a2, this.piv[Q])));
+      X[H2] = s3(A, mv(R6[Q], [0, 0, al]));
+      R6[H2] = mm(R6[Q], mm(rz(0.5 * sin(floor3(t * 0.8) * 2.4) + (mar ? t * 9 : 0)), rx(q2 * 0.25)));
+    }
   }
   // gorros, melenas, barbas, rabos y bufandas: cadenas con inercia, gravedad y viento. Alas, con aleteo.
   flecos(k, dt, K, aire, vn) {
@@ -3625,8 +3732,7 @@ var Anima = class {
 init_gl();
 init_datos();
 init_base();
-var OJO = { trasgu: [0.093, 0.172, 1.185, 0.063], xana: [0.082, 0.158, 1.15, 0.06], cuelebre: [0.108, 0.165, 1.275, 0.058], nuberu: [0.085, 0.175, 1.158, 0.05], busgosu: [0.092, 0.18, 1.175, 0.05], dianu: [0.085, 0.17, 1.165, 0.052], ventolin: [0.092, 0.17, 1.14, 0.066], guaxa: [0.09, 0.235, 1.13, 0.068] };
-var PIEL = { trasgu: "#a9713f", xana: "#f0c8aa", cuelebre: "#3f8f4a", nuberu: "#d39a76", busgosu: "#a9744a", dianu: "#b84a32", ventolin: "#f3cdb6", guaxa: "#b9b58a" };
+var CARA0 = new Float32Array([1.3, 1.3, 0, -1.3, 0, 0, 1, 0, 0, 0, 0, 0]);
 var Figuras = class {
   constructor() {
     this.m = {};
@@ -3692,8 +3798,8 @@ var Figuras = class {
         m.n = f1.length;
         m.vaoL = malla([[bufer(v2), 24, ats(0)]], bufer(f2, gl.ELEMENT_ARRAY_BUFFER));
         m.nL = f2.length;
-        m.ojo = OJO[id] || [0, 0, -9, 0];
-        m.piel = lineal(PIEL[id] || "#2f7f6c");
+        m.oj = new Float32Array(J2.oj || 16);
+        m.oc = new Float32Array((J2.oc || Array(20).fill(0)).map((v, i) => i % 4 < 3 ? v ** 2.2 : v));
       })();
     }
     await m.p;
@@ -3719,7 +3825,7 @@ var Figuras = class {
       return this.carga(id, tam);
     }
   }
-  // cada figura: {id, M (matrices), pos, z0 (suelo), aura, golpe, guiño, fant, prot}
+  // cada figura: {id, M (matrices), pos, z0 (suelo), aura, golpe, cara, fant, prot}
   antes(G, E2) {
     G.dSom = 0;
     const L = this.lista;
@@ -3775,13 +3881,14 @@ var Figuras = class {
       P.pon("uAura", f.aura || [0, 0, 0, 0]);
       P.pon("uFan", f.fant || 0);
       P.pon("uBrilla", f.brilla || 0);
+      P.pon("uFoco", f.foc ?? 0.1);
       if (cerca) {
         P.pon("tC", m.t.a);
         P.pon("tNo", m.t.n);
         P.pon("tR", m.t.r);
-        P.pon("uOjo", m.ojo);
-        P.pon("uPiel", m.piel);
-        P.pon("uGui", f.guino || 0);
+        P.pon("uOj", m.oj);
+        P.pon("uOc", m.oc);
+        P.pon("uCa", f.cara || CARA0);
         gl.bindVertexArray(m.vao);
         gl.drawElements(gl.TRIANGLES, m.n, gl.UNSIGNED_SHORT, 0);
         G.stats.tri += m.n / 3;
@@ -5186,12 +5293,12 @@ var Efectos = class {
       case "diana": {
         an.haz("puño", 0.8);
         if (yo) {
-          J2.fol.suma("diana", 1, "¡Diana a " + e.v.p.n + "!");
+          J2.fol.suma("diana", 1, "Le das " + CON.a(e.v.p.id));
           this.para(0.05);
           A.uno("diana", k, 1);
           J2.vibra(30);
         }
-        if (e.v.humano) J2.ui.aviso(k.p.n + " te dio con " + ({ oriciu: "un oriciu", bolu: "un bolu", fabes: "una faba", gaviota: "la gaviota", gaitazu: "un gaitazu" }[e.o] || "algo"), "mal");
+        if (e.v.humano) J2.ui.aviso(CON.El(k.p.id) + " te dio con " + ({ oriciu: "un oriciu", bolu: "un bolu", fabes: "una faba", gaviota: "la gaviota", gaitazu: "un gaitazu" }[e.o] || "algo"), "mal");
         if (R() < 0.6) A.voz(k, 0.8);
         break;
       }
@@ -5217,7 +5324,7 @@ var Efectos = class {
         J2.clima.rayo = [cos(k.rum) * 0.7, sin(k.rum) * 0.7, 0, 1.5];
         A.trueno(1.4, 0.1);
         cam.golpe(0.35);
-        if (yo) J2.ui.aviso("¡TRUENU!", "bien");
+        if (yo) J2.ui.aviso("¡Truenu!", "bien");
         break;
       case "rayo": {
         if (cerca || yo) {
@@ -5231,13 +5338,13 @@ var Efectos = class {
           }
           this.chispas(k.x, k.y, k.z + 0.5, 30, 9, [0.6, 0.8, 1.2], 0, 0, zg);
         }
-        if (yo) J2.ui.aviso("¡Nube del " + (e.por.p.id === "nuberu" ? "Nuberu" : "Nuberu, vía " + e.por.p.n) + "!", "mal");
+        if (yo) J2.ui.aviso(CON.El(e.por.p.id) + " te manda un truenu", "mal");
         break;
       }
       case "roba":
-        if (yo) J2.ui.aviso("El Sumiciu robó a " + e.v.p.n, "bien");
+        if (yo) J2.ui.aviso("El Sumiciu roba " + CON.a(e.v.p.id), "bien");
         if (e.v.humano) {
-          J2.ui.aviso("¡" + k.p.n + " te sumió el objeto!", "mal");
+          J2.ui.aviso(CON.El(k.p.id) + " te roba el objeto", "mal");
           J2.ui.objeto(null);
         }
         A.uno("sumiciu", k, 1);
@@ -6158,7 +6265,7 @@ var Interfaz = class {
   constructor(J2) {
     this.J = J2;
     this.e = {};
-    for (const id of ["hud", "pos", "posn", "poso", "vue", "tie", "ven", "mapa", "puntos", "combo", "cm", "cl", "cp", "ct", "av", "vel", "veln", "aya", "ayan", "obj", "obji", "objn", "fie", "fiei", "fre", "pau", "guia", "guiab", "zd", "cuenta", "rev", "reva", "pista", "carga", "cargab", "cargat", "titulo", "elige", "res", "ajustes", "ayuda", "creditos", "pausa", "retar", "chapa", "vigneta", "salta", "aviso2", "letrero"]) this.e[id] = document.getElementById(id);
+    for (const id of ["hud", "pos", "posn", "poso", "vue", "tie", "ven", "mapa", "puntos", "combo", "cm", "cp", "ct", "dice", "vel", "veln", "aya", "ayan", "obj", "obji", "objn", "obje", "fie", "fiei", "fre", "pau", "guia", "guiab", "zd", "cuenta", "rev", "reva", "pista", "carga", "cargab", "cargat", "titulo", "elige", "res", "ajustes", "ayuda", "creditos", "pausa", "retar", "chapa", "vigneta", "salta", "aviso2", "letrero"]) this.e[id] = document.getElementById(id);
     this.v = {};
     const E2 = this.e;
     E2.pau.innerHTML = ICO.pausa;
@@ -6281,15 +6388,15 @@ var Interfaz = class {
       g3.closePath();
     };
     tr();
-    g3.strokeStyle = "rgba(8,20,38,.72)";
-    g3.lineWidth = 8.5 * D;
+    g3.strokeStyle = "rgba(8,20,38,.42)";
+    g3.lineWidth = 7.5 * D;
     g3.stroke();
     tr();
     g3.strokeStyle = "#fff";
-    g3.lineWidth = 3.6 * D;
+    g3.lineWidth = 3.2 * D;
     g3.stroke();
     const q2 = P.desde(40, 0, {}), a2 = this.mp(q2.x - q2.nx * 26, q2.y - q2.ny * 26), b = this.mp(q2.x + q2.nx * 26, q2.y + q2.ny * 26);
-    g3.strokeStyle = "#f6c33c";
+    g3.strokeStyle = "#ffc93a";
     g3.lineWidth = 3 * D;
     g3.beginPath();
     g3.moveTo(...a2);
@@ -6334,7 +6441,9 @@ var Interfaz = class {
       E2.pos.dataset.p = k.puesto <= 3 ? k.puesto : "x";
     }
     const vu = lim(k.vuelta + 1, 1, J2.op.vueltas);
-    this.pon("vue", "t", J2.modo === "crono" && !J2.retado ? "Vuelta " + vu : `Vuelta ${vu}/${J2.op.vueltas}`);
+    const ul = vu === J2.op.vueltas && vu > 1;
+    this.pon("vue", "t", ul ? "Última vuelta" : J2.modo === "crono" && !J2.retado ? "Vuelta " + vu : `Vuelta ${vu}/${J2.op.vueltas}`);
+    this.pon("vue", ".ul", ul);
     if (this.n % 4 === 0) {
       this.pon("tie", "t", tiempo(k.tCarrera || 1e-3));
       this.pon("ayan", "t", String(k.monedas));
@@ -6370,68 +6479,46 @@ var Interfaz = class {
     this.pon("fie", ".listo", f.jarra >= 1 && k.folixa <= 0);
     this.pon("fie", ".va", k.folixa > 0);
     const m = floor(f.m);
-    this.pon("combo", ".ver", m >= 1 && f.t > 0);
-    if (m >= 1) {
-      this.pon("ct", "--t", sat(f.t / f.tm).toFixed(3));
-      this.pon("combo", ".apura", f.t < 0.9);
-    }
+    if (this.cob > 0) this.cob -= dt;
+    this.pon("combo", ".cobra", this.cob > 0);
+    this.pon("combo", ".ver", m >= 1 && f.t > 0 || this.cob > 0);
+    if (m >= 1) this.pon("ct", "--t", sat(f.t / f.tm).toFixed(3));
     this.pon("vigneta", "opacity", (J2.vin || 0).toFixed(2));
     this.pon("pista", ".contra", k.contra > 0.8);
   }
+  // El combo y los avisos viven en la esquina: se enteran de reojo y no tapan la calzada
   accion(d) {
     const E2 = this.e, m = d.m;
+    this.cob = 0;
     E2.cm.textContent = "×" + m;
-    E2.combo.style.setProperty("--h", ["#fff", "#ffe27a", "#ffc93a", "#ffa63a", "#ff7f3a", "#ff5a4d", "#ff4d8d", "#e25bff", "#9a7bff", "#5fd0ff"][min(m, 9)]);
+    E2.combo.style.setProperty("--h", ["#fff", "#fff", "#ffe08a", "#ffc93a", "#ffab45", "#ff8f4a", "#ff7a6b", "#ff7fae", "#d79bff", "#8fd4ff"][min(m, 9)]);
     E2.cp.textContent = mil(this.J.fol.p);
-    const g3 = 1 + min(m, 9) * 0.07;
-    this.anima(E2.cm, [{ transform: `scale(${(1.35 * g3 + R3() * 0.2).toFixed(2)}) rotate(${rr3(-12, 12).toFixed(0)}deg)` }, { transform: `scale(${g3.toFixed(2)}) rotate(-5deg)` }], { duration: 340, easing: "cubic-bezier(.2,1.7,.4,1)", fill: "forwards" });
-    const s = document.createElement("div");
-    s.className = "ac";
-    s.innerHTML = `<b>${d.n}</b><i>+${mil(d.p)}</i>`;
-    E2.cl.prepend(s);
-    while (E2.cl.children.length > 3) E2.cl.lastChild.remove();
-    this.anima(s, [{ transform: `translateX(${rr3(20, 46).toFixed(0)}px) scale(1.25)`, opacity: 0 }, { transform: "none", opacity: 1 }], 220);
-    setTimeout(() => s.remove(), 1500);
+    this.anima(E2.cm, [{ transform: `scale(${(1.22 + min(m, 9) * 0.02 + R3() * 0.06).toFixed(2)})` }, { transform: "none" }], 240);
+    this.dice(d.n);
     this.J.audio.combo(m);
   }
   cobra(d) {
-    const E2 = this.e, s = document.createElement("div");
-    s.className = "vuela";
-    s.textContent = "+" + mil(d.s);
-    E2.hud.append(s);
-    const a2 = E2.combo.getBoundingClientRect(), b = E2.fie.getBoundingClientRect();
-    const x = b.left + b.width / 2 - a2.left - a2.width / 2, y = b.top + b.height / 2 - a2.top - 20;
-    s.style.left = a2.left + a2.width / 2 + "px";
-    s.style.top = a2.top + 20 + "px";
-    const g3 = min(1.9, 1 + d.s / 1600);
-    const an = this.anima(s, [{ transform: `translate(-50%,-50%) scale(${g3 * 0.6})`, opacity: 0 }, { transform: `translate(-50%,-50%) scale(${g3})`, opacity: 1, offset: 0.22 }, { transform: `translate(-50%,-50%) scale(${g3 * 0.94})`, opacity: 1, offset: 0.45 }, { transform: `translate(calc(-50% + ${x}px),calc(-50% + ${y}px)) scale(.4)`, opacity: 0.9 }], { duration: 780 + R3() * 120, easing: "cubic-bezier(.5,0,.5,1)" });
-    const fin = () => {
-      s.remove();
-      this.anima(E2.fie, [{ transform: "scale(1.22)" }, { transform: "none" }], 260);
-    };
-    an ? an.onfinish = fin : fin();
+    const E2 = this.e;
+    if (d.s > 40) {
+      this.cob = 0.95;
+      E2.cp.textContent = "+" + mil(d.s);
+      this.anima(E2.cp, [{ transform: `scale(${min(1.45, 1.15 + d.s / 5e3).toFixed(2)})` }, { transform: "none" }], 260);
+      this.anima(E2.fie, [{ transform: "scale(1.16)" }, { transform: "none" }], 300);
+    }
     if (d.s > 260) this.J.audio.ui("cobra");
     if (d.lleno) {
-      this.aviso("¡Folixa lista!", "fie");
       this.J.audio.ui("lleno");
       this.J.vibra(30);
     }
   }
   pierde(d) {
-    const E2 = this.e;
     if (d.s > 60) {
+      const E2 = this.e;
       this.J.audio.ui("pierde");
-      const s = document.createElement("div");
-      s.className = "vuela roto";
-      s.textContent = "−" + mil(d.s);
-      E2.hud.append(s);
-      const a2 = E2.combo.getBoundingClientRect();
-      s.style.left = a2.left + a2.width / 2 + "px";
-      s.style.top = a2.top + 24 + "px";
-      const q2 = this.anima(s, [{ transform: "translate(-50%,-50%)", opacity: 1 }, { transform: `translate(calc(-50% + ${rr3(-40, 40)}px),130px) rotate(${rr3(-40, 40)}deg)`, opacity: 0 }], { duration: 640, easing: "cubic-bezier(.5,0,1,.6)" });
-      q2 ? q2.onfinish = () => s.remove() : s.remove();
+      E2.combo.style.setProperty("--h", "#ff9b91");
+      this.cob = 0;
+      this.anima(E2.combo, [{ transform: "none", opacity: 1 }, { transform: "translateX(-14px)", opacity: 0 }], { duration: 240, easing: "ease-in" });
     }
-    E2.cl.textContent = "";
   }
   nivel(n) {
     this.pon("zd", "--c", ["#fff", "#5bc8ff", "#ff9a2e", "#ff4db8"][n]);
@@ -6455,30 +6542,38 @@ var Interfaz = class {
       E2.obji.innerHTML = "";
       this.pon("obj", ".lleno", 0);
       this.v.oo = 0;
+      E2.obje.classList.remove("ver");
       return;
     }
     E2.obji.innerHTML = ICO[o2];
     this.v.oo = 1;
     this.pon("obj", ".lleno", 1);
-    this.anima(E2.obji, [{ transform: `scale(1.7) rotate(${rr3(-20, 20)}deg)` }, { transform: "none" }], 330);
+    this.anima(E2.obji, [{ transform: "scale(1.35)" }, { transform: "none" }], 260);
     if ((this.vis ||= {})[o2] === void 0) {
       this.vis[o2] = 1;
-      this.pie(OBJ[o2].n + ": " + OBJ[o2].d);
+      E2.obje.textContent = OBJ[o2].n;
+      E2.obje.classList.add("ver");
+      clearTimeout(this.to);
+      this.to = setTimeout(() => E2.obje.classList.remove("ver"), 1500);
     }
   }
+  // al coger algo, solo el dibujo en su botón; el nombre, debajo y la primera vez
+  dice(t, c = "", d = 1500) {
+    const e = this.e.dice, a2 = performance.now();
+    if (!c && a2 < (this.pri || 0)) return;
+    this.pri = c === "mal" ? a2 + 900 : 0;
+    e.textContent = t;
+    e.className = "ver " + c;
+    this.anima(e, [{ transform: "translateX(-8px)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 150, easing: "ease-out" });
+    clearTimeout(this.td);
+    this.td = setTimeout(() => e.classList.remove("ver"), d);
+  }
   aviso(t, c = "") {
-    const s = document.createElement("div");
-    s.className = "avi " + c + (t.length > 17 ? " largo" : "");
-    s.textContent = t;
-    const E2 = this.e;
-    E2.av.append(s);
-    while (E2.av.children.length > 2) E2.av.firstChild.remove();
-    this.anima(s, [{ transform: `scale(.4) rotate(${rr3(-8, 8)}deg)`, opacity: 0 }, { transform: `scale(1.08) rotate(${rr3(-3, 0)}deg)`, opacity: 1, offset: 0.5 }, { transform: "rotate(-2deg)", opacity: 1 }], 360);
-    const d = 1500;
-    setTimeout(() => {
-      const a2 = this.anima(s, [{ opacity: 1 }, { opacity: 0, transform: "translateY(-24px) scale(.9)" }], { duration: 260 });
-      a2 ? a2.onfinish = () => s.remove() : s.remove();
-    }, d);
+    this.dice(t, c, 1700);
+  }
+  vuelta(t) {
+    this.dice("Vuelta en " + tiempo(t), "", 2600);
+    this.anima(this.e.vue, [{ transform: "scale(1.3)" }, { transform: "none" }], 420);
   }
   pie(t, d = 3200) {
     const e = this.e.aviso2;
@@ -6537,15 +6632,7 @@ var Interfaz = class {
     const e = this.e.cuenta;
     e.className = "cuenta " + c;
     e.textContent = t;
-    this.anima(e, [{ transform: "translate(-50%,-50%) scale(2.6)", opacity: 0 }, { transform: "translate(-50%,-50%) scale(1)", opacity: 1, offset: 0.3 }, { transform: "translate(-50%,-50%) scale(.96)", opacity: 1, offset: 0.8 }, { transform: "translate(-50%,-50%) scale(.7)", opacity: 0 }], { duration: c === "ya" ? 1e3 : 900, easing: "ease-out", fill: "forwards" });
-  }
-  cartel(t, s = "", d = 1900) {
-    const c = document.createElement("div");
-    c.className = "cartel" + (t.length > 13 ? " largo" : "");
-    c.innerHTML = `<b>${t}</b>${s ? `<i>${s}</i>` : ""}`;
-    this.e.hud.append(c);
-    this.anima(c, [{ transform: "translate(-130%,-50%) skewX(-8deg)" }, { transform: "translate(-50%,-50%) skewX(-8deg)", offset: 0.16 }, { transform: "translate(-48%,-50%) skewX(-8deg)", offset: 0.82 }, { transform: "translate(60%,-50%) skewX(-8deg)" }], { duration: d, easing: "cubic-bezier(.3,.9,.4,1)" });
-    setTimeout(() => c.remove(), d - 40);
+    this.anima(e, [{ transform: "translate(-50%,-50%) scale(1.5)", opacity: 0 }, { transform: "translate(-50%,-50%) scale(1)", opacity: 1, offset: 0.25 }, { transform: "translate(-50%,-50%) scale(.98)", opacity: 1, offset: 0.72 }, { transform: "translate(-50%,-50%) scale(.9)", opacity: 0 }], { duration: c === "ya" ? 620 : 900, easing: "ease-out", fill: "forwards" });
   }
 };
 
@@ -6794,8 +6881,7 @@ var pon = (k, v) => {
 var TIEMPOS = [["sanxuan", "San Xuan", "Alba, orbayu, tormenta y claro"], ["alba", "Alba", "Seco y dorado"], ["orbayu", "Orbayu", "Lluvia fina"], ["tormenta", "Tormenta", "Solo para valientes"]];
 var NIV = [["suave", "Suave"], ["normal", "Normal"], ["fuerte", "Fuerte"], ["piloto", "Bravu"]];
 var mil2 = (n) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
-var CON = { trasgu: "el Trasgu", xana: "la Xana", cuelebre: "el Cuélebre", nuberu: "el Nuberu", busgosu: "el Busgosu", dianu: "el Diañu Burlón", ventolin: "el Ventolín", guaxa: "la Guaxa" };
-var CONSEJOS = ["Las curvas cerradas piden derrape: quien no derrapa, levanta el pie.", "Al acabar, reta a alguien: le mandas tu fantasma en un enlace.", "Los charcos agarran menos, pero cargan antes el derrape.", "Con la jarra llena, toca FOLIXA: vas más deprisa y apartas a quien pilles.", "En el aire, toca a la derecha: el truco da turbo al caer.", "Pégate detrás de otro kart: el rebufo te lanza.", "La rampa pegada a la barandilla del Muro da más, y perdona menos.", "Un golpe tira todo el combo. Cobra antes de arriesgar.", "En San Pedro, con temporal, las olas saltan a la calzada."];
+var CONSEJOS = ["Las curvas cerradas piden derrape: quien no derrapa, levanta el pie.", "Al acabar, reta a alguien: le mandas tu fantasma en un enlace.", "Los charcos agarran menos, pero cargan antes el derrape.", "Con la jarra llena, tócala: vas más deprisa y apartas a quien pilles.", "En el aire, toca a la derecha: el truco da turbo al caer.", "Pégate detrás de otro kart: el rebufo te lanza.", "La rampa pegada a la barandilla del Muro da más, y perdona menos.", "Un golpe tira todo el combo. Cobra antes de arriesgar.", "En San Pedro, con temporal, las olas saltan a la calzada."];
 var Menu = class {
   constructor(J2) {
     this.J = J2;
@@ -6821,6 +6907,7 @@ var Menu = class {
       if (J2.fase === "intro") J2.alSalir();
     });
     $("#fichas").innerHTML = ELENCO.map((p) => `<button class="ficha" data-h="elige:${p.id}" data-id="${p.id}" style="--c:${p.col}" aria-label="${p.n}"><img src="${retrato(p.id)}" alt="" width="96" height="96" draggable="false"><i></i></button>`).join("");
+    $("#cosas").innerHTML = Object.keys(OBJ).map((k) => `<li>${ICO[k]}<b>${OBJ[k].n}</b><span>${OBJ[k].d}</span></li>`).join("");
     this.pinta();
     this.ajusta();
     if (/\/juegos\//.test(location.pathname)) $("#mas").hidden = false;
@@ -6929,7 +7016,9 @@ var Menu = class {
     $("#eopc").hidden = !!this.J.retado;
     if (this.J.retado) {
       const q2 = this.J.reto;
-      $("#ereto").textContent = `Contra ${q2.nombre}: ${tiempo(q2.t)} · ${q2.vueltas} vueltas · ${TIEMPOS.find((n) => n[0] === q2.cielo)[1]} · ${q2.modo === "crono" ? "sin rivales" : "rivales: " + NIV.find((n) => n[0] === q2.nivel)[1].toLowerCase()}`;
+      $("#ereto").innerHTML = "<b></b><span></span>";
+      $("#ereto").firstChild.textContent = `Baja de ${tiempo(q2.t)} para ganar a ${q2.nombre}`;
+      $("#ereto").lastChild.textContent = `${q2.vueltas} vueltas, ${TIEMPOS.find((n) => n[0] === q2.cielo)[1]}, ${q2.modo === "crono" ? "sin rivales" : "nivel " + NIV.find((n) => n[0] === q2.nivel)[1].toLowerCase()}`;
     }
     $("#record").textContent = this.J.retado ? "" : r ? "Tu mejor tiempo: " + tiempo(r) : "";
     if (mov) this.J.ui.anima($("#nom"), [{ transform: "translateX(26px)", opacity: 0 }, { transform: "none", opacity: 1 }], 240);
@@ -7066,7 +7155,7 @@ var Menu = class {
       e.lastChild.textContent = `${g3 ? "Le sacas" : "Te faltaron"} ${Math.abs(q2.t - J2.yo.tFin).toFixed(2).replace(".", ",")} s`;
     } else e.innerHTML = p ? `<b class="p${p}">${p}<i>º</i></b><span>${["", "¡Ganaste!", "¡Por un pelo!", "¡Al podiu!", "Casi, ho", "A mitá de tabla", "Mañana más", "Con calma", "Pero qué guapo el paseo"][p]}</span>` : `<b class="p1">${tiempo(this.J.yo.tFin)}</b><span>¡Meta!</span>`;
     e.classList.add("ver");
-    this.J.ui.anima(e, [{ transform: "translate(-50%,-50%) scale(3) rotate(-14deg)", opacity: 0 }, { transform: "translate(-50%,-50%) scale(1) rotate(-4deg)", opacity: 1 }], { duration: 460, easing: "cubic-bezier(.2,1.6,.4,1)" });
+    this.J.ui.anima(e, [{ transform: "translate(-50%,-50%) scale(1.35)", opacity: 0 }, { transform: "translate(-50%,-50%)", opacity: 1 }], { duration: 380, easing: "cubic-bezier(.2,.9,.3,1)" });
     setTimeout(() => e.classList.remove("ver"), 3300);
   }
   resultados(L) {
@@ -7104,8 +7193,8 @@ var Menu = class {
     $("#rretar").hidden = !(J2.graba.length > 400);
     $("#rt").textContent = J2.solo ? tiempo(t) : yo.p + "º";
     $("#rs").textContent = J2.solo ? mej ? "¡Tu mejor tiempo!" : "Tu mejor: " + tiempo(rec[cl]) : ["", "Foguera encendida", "A un suspiro", "Podiu", "Bien peleao", "Bien peleao", "Quedan culinos", "Quedan culinos", "Quedan culinos"][yo.p];
-    $("#rl").innerHTML = J2.solo ? "" : L.map((x) => `<li class="${x.yo ? "yo" : ""}" style="--c:${x.k.p.col}"><b>${x.p}</b><img src="${retrato(x.k.p.id)}" alt="" width="40" height="40"><span>${x.k.p.n.replace(" Burlón", "")}</span><i>${tiempo(x.t)}</i></li>`).join("");
-    $("#rd").innerHTML = [["Folixa", mil2(f.total) + (mfn && f.total ? " ★" : "")], ["Mejor combo", "×" + max(1, f.maxM) + " · " + mil2(f.mejor)], ["Mejor vuelta", tiempo(yo.k.tMejor)], J2.solo ? ["Vueltas", o2.vueltas] : ["Adelantamientos", J2.estad.adel], ["Tiempo", tiempo(t) + (mej ? " ★" : "")]].map(([a2, b]) => `<div><span>${a2}</span><b>${b}</b></div>`).join("") + (nu ? `<p class="nuevo">Encendiste la foguera de ${yo.k.p.n}: ${ELENCO.filter((q3) => lee("gana", {})[q3.id]).length} de 8</p>` : "");
+    $("#rl").innerHTML = J2.solo ? "" : L.map((x) => `<li class="${x.yo ? "yo" : ""}" style="--c:${x.k.p.col}"><b>${x.p}</b><img src="${retrato(x.k.p.id)}" alt="" width="40" height="40"><span>${x.k.p.n.replace(" Burlón", "")}</span><i>${x.p === 1 ? tiempo(x.t) : "+" + (x.t - L[0].t).toFixed(1).replace(".", ",")}</i></li>`).join("");
+    $("#rd").innerHTML = [["Folixa", mil2(f.total), mfn && f.total], ["Mejor combo", "×" + max(1, f.maxM) + " · " + mil2(f.mejor)], ["Mejor vuelta", tiempo(yo.k.tMejor)], J2.solo ? ["Vueltas", o2.vueltas] : ["Adelantamientos", J2.estad.adel], ["Tiempo", tiempo(t), mej]].map(([a2, b, r]) => `<div><span${r ? ' class="re"' : ""}>${a2}${r ? " récord" : ""}</span><b>${b}</b></div>`).join("") + (nu ? `<p class="nuevo">Encendiste la foguera ${CON.de(yo.k.p.id)}: ${ELENCO.filter((q3) => lee("gana", {})[q3.id]).length} de 8</p>` : "");
     this.abre("res");
   }
   // --- fantasma del mejor tiempo ---
@@ -7194,7 +7283,7 @@ var Serpe = class {
         J2.clima.rayo = [d2[0] * 0.92, d2[1] * 0.92, 0, 1.25];
         A.trueno(1.2, 0.35);
         if (fa === "carrera" && yo.humano) {
-          J2.ui.cartel("¡El Cuélebre vieyu!", yo.p.id === "cuelebre" ? "Ye'l to güelu: nun lu faigas esperar" : "Cuidao al pasar por debaxo", 2300);
+          J2.ui.dice(yo.p.id === "cuelebre" ? "¡Ye el to güelu!" : "¡El Cuélebre vieyu!", "mal", 2600);
           J2.vibra(60);
         }
       }
@@ -7582,6 +7671,13 @@ var Juego = class {
     G.capas = [fig, men, llu, part];
     this.K = ELENCO.map((p, i) => new Kart(p, i));
     this.an = ELENCO.map((p, i) => new Anima(p, i));
+    {
+      const vz = this.audio.voz.bind(this.audio);
+      this.audio.voz = (k, f) => {
+        if (this.an[k.i]) this.an[k.i].haba = 0.55;
+        return vz(k, f);
+      };
+    }
     this.vis = this.K.map((k) => Object.assign(Object.create(k), { sus: [0, 0, 0, 0], mira: 0, susto: 0, reb: 0, salto: 0, squ: 0, rolX: 0, pitX: 0, volX: 0, volY: 0, giroX: 0, turbo: false, gana: 0, patina: 0, para: 0, i: k.i }));
     fig.lista = this.K.map((k) => ({ id: k.p.id, M: this.an[k.i].M, pos: [0, 0, 0], z0: 0, aura: [0, 0, 0, 0], golpe: [0, 0, 0], guino: 0, fant: 0, prot: 0, brilla: 0 }));
     this.todas = fig.lista.slice();
@@ -7826,7 +7922,7 @@ var Juego = class {
       const fa = this.retado ? this.reto : this.menu.fantasma();
       if (fa && fa.d && fa.d.length > 40) {
         const p = ELENCO.find((q2) => q2.id === fa.id) || ELENCO[0], an = new Anima(p, 9), kk = new Kart(p, 9), v = Object.assign(Object.create(kk), { sus: [0, 0, 0, 0], mira: 0, susto: 0, reb: 0, salto: 0, squ: 0, rolX: 0, pitX: 0, volX: 0, volY: 0, giroX: 0, turbo: false, gana: 0, patina: 0, para: 0 });
-        this.fg = { d: fa.d, n: this.retado ? fa.nombre : "", an, v, i: 0, av: 0, f: { id: p.id, M: an.M, pos: [0, 0, 0], z0: 0, aura: [0.35, 0.75, 1, 0.5], golpe: [0, 0, 0], guino: 0, fant: 0.6, prot: 0, brilla: 0 } };
+        this.fg = { d: fa.d, n: this.retado ? fa.nombre : "", an, v, i: 0, av: 0, f: { id: p.id, M: an.M, pos: [0, 0, 0], z0: 0, aura: [0.35, 0.75, 1, 0.5], golpe: [0, 0, 0], cara: an.cara, fant: 0.6, prot: 0, brilla: 0 } };
         this.fig.carga(p.id, 512);
         this.fig.lista = [...this.fig.lista, this.fg.f];
       }
@@ -7870,7 +7966,7 @@ var Juego = class {
     this.ui.pon("hud", ".ver", 1);
     this.menu.presenta(0);
     const p = LS.lee("carreras", 0);
-    if (p < 3) this.ui.pie("Mantén pulsado a la derecha: sube la aguja. Que el ¡YA! te pille en verde.", 3400);
+    if (p < 3) this.ui.pie("Mantén pulsado a la derecha y que el ¡Ya! te pille en verde", 3400);
   }
   meta() {
     const k = this.yo;
@@ -7910,8 +8006,7 @@ var Juego = class {
     if (e.n < 1) return;
     const n = this.fase === "titulo" ? 99 : this.op.vueltas;
     if (k === this.yo && k.humano && e.n < n) {
-      const ul = e.n === n - 1;
-      this.ui.cartel(ul ? "¡Última vuelta!" : "Vuelta " + (e.n + 1), tiempo(e.tv));
+      this.ui.vuelta(e.tv);
       this.audio.uno("objeto", k, 1);
       this.animo = 1;
     }
@@ -7945,7 +8040,6 @@ var Juego = class {
     k.turbo(1.2, 9);
     this.F.suceso("turbo", k, { por: "suelo", f: 1 });
     this.audio.uno("gaitazu", k, 0.8);
-    this.ui.cartel("¡FOLIXA!", "", 1300);
     this.ui.destello("255,120,210", 0.5, 500);
     this.cam.golpe(0.4);
     this.cam.empuja(1);
@@ -8040,7 +8134,7 @@ var Juego = class {
       if (this.tCar > 2.5 && this.t - (this.tAd || -9) > 0.9) {
         this.tAd = this.t;
         this.estad.adel++;
-        f.suma("adelanta", 1, v ? "Adelantas a " + v.p.n : "");
+        f.suma("adelanta", 1, v ? "Adelantas " + CON.a(v.p.id) : "");
         if (v && R5() < 0.45) this.audio.voz(v, 0.7);
       }
     }
@@ -8247,7 +8341,7 @@ var Juego = class {
       if (e.t === "choque") e.k.tCh = e.b.tCh = this.t;
       if (e.t === "choque" && e.k.folixa > 0 !== e.b.folixa > 0 && e.imp > 1.5) {
         const g3 = e.k.folixa > 0 ? e.k : e.b, v = g3 === e.k ? e.b : e.k, l = hypot(v.x - g3.x, v.y - g3.y) || 1;
-        if (F.tumba(v, 0.9, (v.x - g3.x) / l, (v.y - g3.y) / l) && g3 === yo) this.fol.suma("diana", 0.7, "¡Fuera, " + v.p.n + "!");
+        if (F.tumba(v, 0.9, (v.x - g3.x) / l, (v.y - g3.y) / l) && g3 === yo) this.fol.suma("diana", 0.7, "Apartas " + CON.a(v.p.id));
       }
       if (this.fase === "elige") continue;
       fx.suceso(e);
@@ -8292,7 +8386,8 @@ var Juego = class {
       f.pos[1] = v.y;
       f.pos[2] = v.z;
       f.z0 = P.alto(k.s, k.u);
-      f.guino = an.guiño;
+      f.cara = an.cara;
+      f.foc = { elige: 0.95, titulo: 0.34, intro: 0.4, meta: 0.55, resultados: 0.55 }[this.fase] ?? (k === yo ? 0.2 : 0.13);
       f.fant = k.fant > 0 ? (k === yo ? 0.45 : 0.72) * sat(k.fant * 3) : k.inmune > 0 && k.tromp <= 0 ? sin(this.t * 34) > 0.2 ? 0.5 : 0 : 0;
       if (k !== yo && this.fase !== "titulo" && this.fase !== "elige") f.fant = max(f.fant, 1 - paso(2.7, 4.1, hypot(v.x - this.cam.ojo[0], v.y - this.cam.ojo[1], v.z + 0.6 - this.cam.ojo[2])));
       f.prot = k === yo ? 1 : 0;
@@ -8413,7 +8508,7 @@ var Juego = class {
           this.audio.ui("pita");
           this.vibra(10);
         } else {
-          this.ui.numero("¡YA!", "ya");
+          this.ui.numero("¡Ya!", "ya");
           this.audio.ui("ya");
           this.vibra(35);
           this.fase = "carrera";
@@ -8479,7 +8574,7 @@ var Juego = class {
       if (k.niv >= 2 && g3.s < 3 && !g3.sp) {
         g3.s++;
         g3.sp = 1;
-        this.ui.pie("¡Suelta para el turbo!", 1100);
+        this.ui.pie("¡Suelta!", 1e3);
       }
       return;
     }
@@ -8492,7 +8587,7 @@ var Juego = class {
       g3.c = c;
       g3.n++;
       const M = this.mandos, bt = M.tec && !M.tac ? "el espacio" : this.op.zurdo ? "a la izquierda" : "a la derecha";
-      this.ui.pie(g3.n < 3 ? `Curva cerrada: mantén pulsado ${bt} y gira. ¡Derrapa!` : `¡Derrapa! Pulsa ${bt} y gira`, 2200);
+      this.ui.pie(g3.n < 3 ? `Para derrapar, mantén pulsado ${bt} y gira` : `Derrapa: pulsa ${bt}`, 2200);
     }
     this.ui.llama(!!c || en);
   }
@@ -8531,13 +8626,20 @@ var Juego = class {
       return;
     }
     if (this.fase === "elige") {
-      const w = this.t * 0.35, R0 = this.vert ? 4.7 : 4.3, a2 = v.rum + 0.34 * sin(w) + 0.1, d = this.elD || 0, en = exp(-this.elT * 7) * (this.caIn ? 0 : 0);
+      if (this.vert && (this.caIn || !(this.nf % 12))) {
+        const q2 = (s) => document.querySelector("#elige " + s).getBoundingClientRect(), H2 = innerHeight, y02 = (q2(".quien").bottom + 2) / H2, y12 = (q2("#lem").top - 6) / H2;
+        if (y12 - y02 > 0.1) this.hueco = [y02, y12, innerWidth / H2];
+      }
+      const [y0, y1, an] = this.hueco || [0.1, 0.58, 0.46], z = lim(min((y1 - y0) / 0.446, an / 0.487), 0.55, 1.1);
+      this.elZ = this.caIn || !this.elZ ? z : amort(this.elZ, z, 7, dtR);
+      const w = this.t * 0.35, R0 = this.vert ? 4.7 / this.elZ : 4.3, a2 = v.rum + 0.34 * sin(w) + 0.1;
       const oj = [v.x + cos(a2) * R0, v.y + sin(a2) * R0, v.z + 1.35], ha = [v.x, v.y, v.z + (this.vert ? 0.82 : 0.72)], lx = this.vert ? 0 : -1.15;
       ha[0] += -sin(a2) * lx;
       ha[1] += cos(a2) * lx;
+      const dy = this.vert ? y0 + y1 - 1 + 0.051 * this.elZ : 0;
       c.toma(oj, ha, this.vert ? 0.86 : 0.62, dtR, this.caIn ? 1e3 : 9);
+      c.dy = this.elY = this.caIn ? dy : amort(this.elY, dy, 7, dtR);
       this.caIn = 0;
-      c.dy = this.vert ? -0.24 : 0;
       return;
     }
     if (this.fase === "intro") {
