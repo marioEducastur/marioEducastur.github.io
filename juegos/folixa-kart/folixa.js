@@ -1248,7 +1248,7 @@ vec3 lamina(vec2 v,float ed,float se){ vec2 q=vec2(v.x,v.y+1.62); float an=atan(
 void main(){ float r=length(v); vec3 c; float a=vC.a; float t=vT;
 #ifdef MASCARA
  // segunda pasada: solo apunta la distancia en negativo, como los karts, para que el desenfoque no convierta el agua y las chispas en rayas
- if(t>8.5){ if(vD<2.6||lamina(v,1.-vC.a,vG).x<.55) discard; } else if(abs(v.x)>.85||a<.12) discard; o=vec4(0.,0.,0.,-vD); return;
+ if(t>8.5){ if(vD<4.4||lamina(v,1.-vC.a,vG).x<.55) discard; } else if(abs(v.x)>.85||a<.12) discard; o=vec4(0.,0.,0.,-vD); return;
 #else
  if(t<.5){ float n=vn(v*2.3+vC.rg*40.+uT*.4); a*=smoothstep(1.,.1,r+n*.45-.15); c=vC.rgb*vL; }                                  // humo y rociada
  else if(t<1.5){ float e=max(1.-abs(v.x),0.); float l=smoothstep(1.,-.6,v.y)*smoothstep(-1.,-.8,v.y); c=vC.rgb*(pow(e,3.)*3.+pow(e,12.)*8.)*l*a; o=vec4(c,0.); return; }           // chispa
@@ -1259,7 +1259,7 @@ void main(){ float r=length(v); vec3 c; float a=vC.a; float t=vT;
  else if(t<6.5){ float e=length(v*vec2(1.9,1.)+vec2(.35*v.y*v.y,0.)); if(e>.95) discard; c=lin(vC.rgb)*vL*1.2; }                              // hoja o pluma
  else if(t<7.5){ float n=vn(vec2(v.x*2.4,v.y*1.8-uT*7.)+vC.b*30.); float f=smoothstep(1.,.15,length(v*vec2(1.25+.7*max(v.y,0.),.95))+n*.55-.2); vec3 k=mix(vec3(1.,.22,.03),vec3(1.,.78,.30),f*f); k=mix(k,vC.rgb,step(.5,vC.g-vC.r)); c=k*f*f*4.5*a; o=vec4(c,f*a*.12); return; }     // llama
  else if(t<8.5){ float k=smoothstep(1.,.93,r)*(1.-smoothstep(.78,.45,r)*.72); vec3 n=vec3(v,sqrt(max(1.-r*r,0.))); c=vC.rgb*(vL*.8+.3)+pow(max(n.x*.5+n.y*.6+n.z*.3,0.),18.)*2.; a*=k; } // burbuja
- else { float ed=1.-vC.a; vec3 l=lamina(v,ed,vG); a=min(l.x*(.20+.46*l.y+.40*l.z),1.)*smoothstep(1.,.45,ed)*smoothstep(1.5,4.2,vD); c=vL*(vec3(.50,.62,.70)+vec3(.85)*l.y+vec3(1.5,1.55,1.6)*l.z); }                             // lámina: casi transparente por dentro, con hilos brillantes y borde de espuma
+ else { float ed=1.-vC.a; vec3 l=lamina(v,ed,vG); a=min(l.x*(.20+.46*l.y+.40*l.z),1.)*smoothstep(1.,.45,ed)*smoothstep(2.5,5.2,vD); c=vL*(vec3(.50,.62,.70)+vec3(.85)*l.y+vec3(1.5,1.55,1.6)*l.z); }                             // lámina: casi transparente por dentro, con hilos brillantes y borde de espuma
  a*=smoothstep(.0,.22,vZ+.06)*smoothstep(.45,1.5,vD); float f=1.-exp(-vD*uNieb); c=mix(c,mix(uHor,uCenit,.18),f); if(a<.004) discard; o=vec4(c*a,a);
 #endif
 }`;
