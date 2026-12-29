@@ -1695,9 +1695,15 @@ function cortaVideo(m) { if (!VID.on) return; VID.corta = m || 'x'; try { if (VI
 function videoListo(tr, tipo) {
   const b = new Blob(tr, { type: tipo }), n = VID.R.txt.normalize('NFD').replace(/[^\w ]/g, '').trim().toLowerCase().replace(/\s+/g, '-').slice(0, 40); if (b.size < 2e4) { VID.corta = 'x'; pon('vt', 'No se pudo grabar el vídeo en este navegador.'); ver('vb', false); ver('vc', false); pon('vx', 'Volver'); return; }
   VID.f = new File([b], `pleamar-${n}.${tipo.includes('mp4') ? 'mp4' : 'webm'}`, { type: tipo }); if (VID.url) URL.revokeObjectURL(VID.url); VID.url = URL.createObjectURL(VID.f); let puede = false; try { puede = !!(navigator.canShare && navigator.canShare({ files: [VID.f] })); } catch (e) { /* no comparte archivos */ }
-  VID.puede = puede; const v = $('vv'); v.src = VID.url; v.muted = true; ver('vc', false); ver('vv', true); ver('vb', false); v.play().catch(() => {}); pon('vt', 'Tu vídeo está listo'); $('vok').textContent = puede ? 'Compartir' : 'Guardar el vídeo'; ver('vok', true); for (const a of [$('vsal')]) { a.href = VID.url; a.download = VID.f.name; } ver('vsal', puede); pon('vx', 'Volver');
+  VID.puede = puede; const v = $('vv'); v.src = VID.url; v.muted = true; ver('vc', false); ver('vv', true); ver('vb', false); v.play().catch(() => {}); pon('vt', 'Tu vídeo está listo'); $('vok').textContent = puede ? 'Compartir' : 'Guardar el vídeo'; ver('vok', true); for (const a of [$('vsal')]) { a.href = VID.url; a.download = VID.f.name; } ver('vsal', puede && !VID.visor); pon('vx', 'Volver');
 }
-async function comparteVideo() { suena('boton'); if (!VID.f) return; if (!VID.puede) { $('vsal').click(); return; } try { await navigator.share({ files: [VID.f], title: 'Pleamar', text: `${VID.reto} https://${ENLACE}/` }); } catch (e) { if (e.name !== 'AbortError') { VID.puede = false; $('vok').textContent = 'Guardar el vídeo'; ver('vsal', false); } } }
+// dentro del visor de claude.ai los enlaces de descarga no hacen nada: allí se guarda por su propia vía
+VID.visor = !!(window.claude && window.claude.use); if (VID.visor) setTimeout(() => window.claude.use('downloads').then(d => { VID.des = d; }).catch(() => {}), 1500);
+async function guardaVisor() {
+  if (!VID.des) return sinGuardar(); try { await VID.des.save({ filename: VID.f.name, data: VID.f }); pon('vt', 'Vídeo guardado'); } catch (e) { if (e && e.code === 'declined') return; if (e && e.code === 'rate_limited') pon('vt', 'Espera un momento y prueba otra vez'); else sinGuardar(); }
+}
+function sinGuardar() { ver('vok', false); pon('vt', 'Desde aquí no se puede guardar. Abre el juego en el navegador.'); }
+async function comparteVideo() { suena('boton'); if (!VID.f) return; if (!VID.puede) { if (VID.visor) return guardaVisor(); $('vsal').click(); return; } try { await navigator.share({ files: [VID.f], title: 'Pleamar', text: `${VID.reto} https://${ENLACE}/` }); } catch (e) { if (e.name !== 'AbortError') { VID.puede = false; $('vok').textContent = 'Guardar el vídeo'; ver('vsal', false); } } }
 async function comparteTexto() { suena('boton'); try { await navigator.share({ title: 'Pleamar', text: retoVideo(), url: `https://${ENLACE}/` }); } catch (e) { /* lo cerró */ } }
 function cierraVideo() { suena('boton'); if (VID.on) return cortaVideo(); ver('vid', false); $('vv').pause(); $('vv').removeAttribute('src'); $('vv').load(); }
 // ---- rótulos
