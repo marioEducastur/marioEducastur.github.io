@@ -16,7 +16,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="icono.png">
 <link rel="apple-touch-icon" href="icono.png">
-<link rel="preload" as="font" type="font/woff2" crossorigin href="letras/sansita-swashed-900.woff2">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="letras/gabarito.woff2">
 <link rel="preload" as="image" href="cielos/alba.webp" media="(max-aspect-ratio: 999/1000)">
 <link rel="preload" as="image" href="cielos/alba-ancho.webp" media="(min-aspect-ratio: 1/1)">
 <!--
@@ -30,25 +30,23 @@
      las dos últimas con el cielo transparente y el quinto de arriba despejado, que ahí va el nombre.
   3. Copiar un <article> entero y cambiar el id, el nombre, las rutas, el texto y estos cuatro datos:
        data-cielo    alba, dia, tarde o noche. Pueden repetirse; quedan mejor si el orden de la página sigue el del día.
-       --letra       tamaño del nombre en vertical: 89 entre lo que mide, en emes, su línea más larga (como mucho, 27).
+       --letra       tamaño del nombre en vertical: 89 entre lo que mide, en emes, su línea más larga (como mucho, 30).
        --suelo       un color oscuro parecido al borde de abajo del cartel, para que se funda con el texto.
        data-record   "clave:campo" de localStorage donde el juego guarda su récord ("clave:campo.otro" si está más adentro). Si no guarda, se quita.
   Los iconos de arriba y las flechas salen solos.
 
-  Letra: Sansita y Sansita Swashed, de Omnibus-Type (SIL Open Font License 1.1). Cielos y mar, calculados para esta página.
+  Letra: Gabarito, © The Gabarito Project Authors (SIL Open Font License 1.1). Cielos y mar, calculados para esta página.
 -->
 <style>
-@font-face { font-family: "Sansita Swashed"; font-weight: 900; font-display: block; src: url(letras/sansita-swashed-900.woff2) format("woff2"); }
-@font-face { font-family: Sansita; font-weight: 400; font-display: swap; src: url(letras/sansita-400.woff2) format("woff2"); }
-@font-face { font-family: Sansita; font-weight: 700; font-display: swap; src: url(letras/sansita-700.woff2) format("woff2"); }
+@font-face { font-family: Gabarito; font-weight: 400 900; font-display: block; src: url(letras/gabarito.woff2) format("woff2"); }
 
-:root { --crema: #fff6e2; --lado: max(1.2rem, env(safe-area-inset-left)); --alto: max(.8rem, env(safe-area-inset-top)); --hor: 53%; }
+:root { --lado: max(1.2rem, env(safe-area-inset-left)); --alto: max(.8rem, env(safe-area-inset-top)); --hor: 53%; }
 * { box-sizing: border-box; margin: 0; }
-html { color: var(--crema); background: #2b2458; font: 400 1.075rem/1.32 Sansita, Georgia, serif; -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; scroll-behavior: smooth; }
+html { color: #fff; background: #2b2458; font: 500 1.06rem/1.36 Gabarito, system-ui, sans-serif; -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; scroll-behavior: smooth; }
 a:focus-visible, button:focus-visible { outline: 3px solid #fff; outline-offset: 4px; }
 
 header { position: fixed; z-index: 4; inset: 0 0 auto; display: flex; align-items: center; justify-content: space-between; padding: var(--alto) var(--lado) 0; pointer-events: none; }
-h1 { flex: none; margin-right: .8rem; font: 900 1.8rem/1 "Sansita Swashed", Georgia, serif; font-size: min(1.8rem, 7.4vw); }
+h1 { flex: none; margin-right: .8rem; font-weight: 800; font-size: min(1.6rem, 6.6vw); line-height: 1; letter-spacing: -.03em; }
 nav { display: flex; min-width: 0; gap: min(.62rem, 1.8vw); padding-right: .2rem; pointer-events: auto; }
 nav a { position: relative; flex: 0 1 2.3rem; min-width: 0; aspect-ratio: 1; border: 2px solid #fff; border-radius: 31%; opacity: .85; transition: transform .3s, opacity .3s; }
 nav a::after { content: ""; position: absolute; inset: -.6rem max(-.35rem, -.9vw); }   /* más sitio para el dedo */
@@ -61,7 +59,7 @@ article { position: relative; height: 100vh; height: 100svh; overflow: hidden; b
 [data-cielo=tarde] { --sol: #ffb45e; background-image: url(cielos/tarde.webp); }
 [data-cielo=noche] { --sol: #f4ecc6; background-image: url(cielos/noche.webp); }
 
-h2 { position: absolute; z-index: 1; left: var(--lado); top: calc(var(--alto) + 3.1rem); font: 900 calc(var(--letra) * 1vw)/.86 "Sansita Swashed", Georgia, serif; font-size: min(calc(var(--letra) * 1vw), calc(var(--letra) * .53svh)); letter-spacing: -.012em; white-space: nowrap; pointer-events: none; }
+h2 { position: absolute; z-index: 1; left: var(--lado); top: calc(var(--alto) + 3.1rem); font-weight: 800; font-size: calc(var(--letra) * 1vw); font-size: min(calc(var(--letra) * 1vw), calc(var(--letra) * .53svh)); line-height: .84; letter-spacing: -.034em; margin-left: -.03em; white-space: nowrap; pointer-events: none; }
 
 .decorado { position: absolute; z-index: 2; inset: 0 0 auto; height: 100vh; height: 100svh; padding-top: 2.8rem; display: flex; flex-direction: column; justify-content: flex-end; pointer-events: none; }
 .decorado picture { flex: 0 1 141.67vw; min-height: 0; }
@@ -69,9 +67,9 @@ h2 { position: absolute; z-index: 1; left: var(--lado); top: calc(var(--alto) + 
 .pie { position: relative; flex: none; margin-top: -6rem; padding: 6rem var(--lado) max(1.1rem, env(safe-area-inset-bottom)); background: linear-gradient(transparent, var(--suelo) 5.6rem); }
 .pie::after { content: ""; position: absolute; inset: calc(100% - 1px) 0 auto; height: 50vh; background: var(--suelo); }
 .pie p { max-width: 34rem; text-wrap: pretty; }
-.pie [data-record] { font-weight: 700; white-space: nowrap; color: var(--sol); }
+.pie [data-record] { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--sol); }
 .botones { display: flex; align-items: center; gap: .8rem; margin-top: .85rem; pointer-events: auto; }
-.jugar { flex: 1; padding: .36em 1em .46em; border: 4px solid #fff; border-radius: 99px; color: #2b1c10; background: var(--sol); font: 700 1.7rem/1 Sansita, Georgia, serif; text-align: center; text-decoration: none; }
+.jugar { flex: 1; padding: .36em 1em .46em; border: 4px solid #fff; border-radius: 99px; color: #2b1c10; background: var(--sol); font-weight: 700; font-size: 1.45rem; line-height: 1.12; text-align: center; text-decoration: none; }
 .jugar::before { content: ""; position: absolute; inset: -62vh 0 calc(100% - 5rem); }   /* tocar el dibujo también juega */
 .jugar:active, .sigue:active { filter: brightness(.88); }
 .sigue { position: relative; flex: none; display: grid; place-items: center; width: 3.35rem; height: 3.35rem; border: 4px solid #fff; border-radius: 50%; color: #fff; }
@@ -146,7 +144,7 @@ footer { position: relative; z-index: 3; padding: .9rem var(--lado) max(1.1rem, 
 <header><h1>Juegos</h1></header>
 <main>
 
-<article id="folixa-kart" data-cielo="alba" style="--letra: 27; --suelo: #2b2522">
+<article id="folixa-kart" data-cielo="alba" style="--letra: 30; --suelo: #2b2522">
   <h2>Folixa <br>Kart</h2>
   <div class="decorado">
     <picture>
@@ -160,8 +158,8 @@ footer { position: relative; z-index: 3; padding: .9rem var(--lado) max(1.1rem, 
   </div>
 </article>
 
-<article id="capibarbaridad" data-cielo="dia" style="--letra: 15.3; --suelo: #1f3a12">
-  <h2 aria-label="¡Capibarbaridad!">¡Capi<br>barbaridad!</h2>
+<article id="capibarbaridad" data-cielo="dia" style="--letra: 18.8; --suelo: #1f3a12">
+  <h2 aria-label="¡Capibarbaridad!" style="line-height: .94">¡Capi<br>barbaridad!</h2>
   <div class="decorado">
     <picture>
       <source media="(min-aspect-ratio: 1/1)" srcset="capibarbaridad/cartel-ancho.webp" width="2200" height="1100">
@@ -174,7 +172,7 @@ footer { position: relative; z-index: 3; padding: .9rem var(--lado) max(1.1rem, 
   </div>
 </article>
 
-<article id="rebufo" data-cielo="dia" style="--letra: 24.9; --suelo: #3a1830">
+<article id="rebufo" data-cielo="dia" style="--letra: 30; --suelo: #3a1830">
   <h2>Rebufo</h2>
   <div class="decorado">
     <picture>
@@ -188,7 +186,7 @@ footer { position: relative; z-index: 3; padding: .9rem var(--lado) max(1.1rem, 
   </div>
 </article>
 
-<article id="folixa-mamporros" data-cielo="tarde" style="--letra: 15.4; --suelo: #3a261a">
+<article id="folixa-mamporros" data-cielo="tarde" style="--letra: 17.4; --suelo: #3a261a">
   <h2>Folixa <br>Mamporros</h2>
   <div class="decorado">
     <picture>
@@ -202,7 +200,7 @@ footer { position: relative; z-index: 3; padding: .9rem var(--lado) max(1.1rem, 
   </div>
 </article>
 
-<article id="pleamar" data-cielo="tarde" style="--letra: 20.8; --suelo: #0c3f4e">
+<article id="pleamar" data-cielo="tarde" style="--letra: 26.3; --suelo: #0c3f4e">
   <h2>Pleamar</h2>
   <div class="decorado">
     <picture>
@@ -216,7 +214,7 @@ footer { position: relative; z-index: 3; padding: .9rem var(--lado) max(1.1rem, 
   </div>
 </article>
 
-<article id="autochoque" data-cielo="noche" style="--letra: 20.5; --suelo: #2a1710">
+<article id="autochoque" data-cielo="noche" style="--letra: 25; --suelo: #2a1710">
   <h2 aria-label="Autochoque">Auto<br>choque</h2>
   <div class="decorado">
     <picture>
@@ -230,7 +228,7 @@ footer { position: relative; z-index: 3; padding: .9rem var(--lado) max(1.1rem, 
   </div>
 </article>
 
-<article id="nothing-suspicious" data-cielo="noche" style="--letra: 17.5; --suelo: #2c2c68">
+<article id="nothing-suspicious" data-cielo="noche" style="--letra: 20.2; --suelo: #2c2c68">
   <h2>Nothing <br>Suspicious</h2>
   <div class="decorado">
     <picture>
