@@ -1,0 +1,67 @@
+<!doctype html>
+<!--
+  Folixa Mamporros
+  © 2026 Mario Rodríguez Boya. Todos los derechos reservados (código, diseño y textos).
+  Gijón, a partir de Gijón 3D: © colaboradores de OpenStreetMap (ODbL); PNOA-LiDAR © Instituto Geográfico Nacional (CC BY 4.0); Dirección General del Catastro (CC BY 4.0).
+  Sonido: FluidR3 GM, de Frank Wen (CC BY 3.0 US); VSCO 2, VCSL, Sonic Pi, Freesound, Kenney, OpenGameArt, Wyzowl y Superpowers (CC0); voz Kokoro (Apache 2.0).
+  Letras: Kanit y Barlow Condensed (SIL Open Font License 1.1). La lista completa está en el juego, en «Créditos».
+-->
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Folixa Mamporros</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0c2a20">
+<meta name="author" content="Mario Rodríguez Boya">
+<meta name="description" content="Juego de lucha en plataformas para navegador, al estilo de los party brawlers: golpeas, subes el porcentaje del rival y lo mandas fuera del escenario. Seis luchadores de la mitología y la historia asturianas (Pelayo, la Xana, el Mineru, el Trasgu, el Nuberu y el Osu de Favila) y seis escenarios 3D: Gijón, Cudillero, Oviedo, la mina, los Lagos y el Picu Urriellu. Controles táctiles, teclado y mando, modo Ruta, combate libre, entrenamiento y modo foto.">
+<meta name="copyright" content="© 2026 Mario Rodríguez Boya. Todos los derechos reservados.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Folixa Mamporros">
+<meta property="og:description" content="Lucha a mamporros con Pelayo, la Xana, el Trasgu y el Osu, de Gijón al Urriellu.">
+<meta property="og:url" content="https://marioeducastur.github.io/juegos/folixa-mamporros/">
+<meta property="og:image" content="https://marioeducastur.github.io/juegos/folixa-mamporros/vista.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Mamporros">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="icon" type="image/png" href="icono.png">
+<link rel="apple-touch-icon" href="icono.png">
+<link rel="preload" href="fuentes/kanit-latin-900-italic.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fuentes/kanit-latin-700-italic.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fuentes/barlow-condensed-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="modulepreload" href="folixa.js?v=202612292132">
+<link rel="stylesheet" href="estilo.css?v=202612292132">
+</head>
+<body>
+<canvas id="c" aria-label="Escena del combate"></canvas>
+<div id="hud" hidden>
+  <div id="fichas"></div>
+  <div id="reloj" hidden></div>
+  <button id="bpausa" aria-label="Pausa"><svg viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg></button>
+  <div id="fuera"></div>
+  <div id="cuenta" aria-live="polite"></div>
+  <div id="avisos"></div>
+  <div id="presenta"><b></b><span></span></div>
+  <div id="corte"><i></i><i></i><div><small></small><b></b></div></div>
+  <div id="ayuda"></div>
+</div>
+<div id="tactil" hidden>
+  <div id="zona"></div><div id="palo"><i></i></div>
+  <div id="botones">
+    <button data-b="at" class="at" aria-label="Golpe"><svg viewBox="0 0 24 24"><path d="M5 11V8.2a1.7 1.7 0 0 1 3.4 0V7a1.7 1.7 0 0 1 3.4 0v-.4a1.7 1.7 0 0 1 3.4 0v1a1.6 1.6 0 0 1 3.2 0V14c0 4-2.6 6.5-6.6 6.5S5 18 5 14z"/></svg></button>
+    <button data-b="es" class="es" aria-label="Especial"><svg viewBox="0 0 24 24"><path d="M12 1.8 14.6 9l7.4.3-5.8 4.6 2 7.2L12 17l-6.2 4.1 2-7.2L2 9.3 9.4 9z"/></svg></button>
+    <button data-b="sa" class="sa" aria-label="Salto"><svg viewBox="0 0 24 24"><path d="M12 3 4 12h5v8h6v-8h5z"/></svg></button>
+    <button data-b="gu" class="gu" aria-label="Escudo"><svg viewBox="0 0 24 24"><path d="M12 2 4 5v6.5c0 5 3.4 8.6 8 10.5 4.6-1.900 8-5.500 8-10.500V5z"/></svg></button>
+    <button data-b="ag" class="ag" aria-label="Agarre"><svg viewBox="0 0 24 24"><path d="M7 3v8M12 2v9M17 3v8M4.500 11h15v3c0 4-3 7-7.500 7s-7.500-3-7.500-7z" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round"/></svg></button>
+  </div>
+</div>
+<main id="menus"></main>
+<div id="versus" hidden><div class="fonV"></div><div class="lados"></div><b class="vs">VS</b><div class="sitV"><b></b><span></span><div class="barV"><i></i></div></div></div>
+<div id="telon"><i></i><i></i><i></i></div>
+<div id="carga"><h1>Folixa</h1><p>Mamporros por Asturias</p><div id="barra"><i></i></div><small id="cargat">Escanciando…</small></div>
+<script type="module" src="folixa.js?v=202612292132"></script>
+</body>
+</html>
