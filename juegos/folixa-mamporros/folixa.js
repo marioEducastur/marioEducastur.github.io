@@ -2,10 +2,14 @@
 Folixa Mamporros
 © 2026 Mario Rodríguez Boya. Todos los derechos reservados (código, diseño y textos).
 Gijón, a partir de Gijón 3D: © colaboradores de OpenStreetMap (ODbL); PNOA-LiDAR © Instituto Geográfico Nacional (CC BY 4.0); Dirección General del Catastro (CC BY 4.0).
-Sonido: FluidR3 GM, de Frank Wen (CC BY 3.0 US); VSCO 2, VCSL, Sonic Pi, Freesound, Kenney, OpenGameArt, Wyzowl y Superpowers (CC0); voz Kokoro (Apache 2.0).
+Canción de la portada, «De Xixón al Urriellu»: hecha con Gemini (Lyria, de Google) a partir de una letra escrita para el juego.
+Resto del sonido: FluidR3 GM, de Frank Wen (CC BY 3.0 US); VSCO 2, VCSL, Sonic Pi, Freesound, Kenney, OpenGameArt, Wyzowl y Superpowers (CC0); voz Kokoro (Apache 2.0).
 Letras: Kanit y Barlow Condensed (SIL Open Font License 1.1). La lista completa está en el juego, en «Créditos».
 */
-// web/js/datos.js
+// <define:HUELLAS>
+var define_HUELLAS_default = { "a_cudillero.mp3": "0f888c14", "a_gijon.mp3": "5496fff7", "a_lagos.mp3": "bdcfaa50", "a_mina.mp3": "c9a4fdda", "a_urriellu.mp3": "fd1bbc9f", "a_uvieu.mp3": "3da00c45", "asturias.json.js": "694ce236", "c_mineru.webp": "e411ece7", "c_nuberu.webp": "b3cc8ea6", "c_osu.webp": "443d69ca", "c_pelayo.webp": "b17ef6aa", "c_trasgu.webp": "9df7557d", "c_xana.webp": "6c7c81a1", "cosas.bin.js": "78e6d54d", "cosas.json.js": "bdee8e88", "cosas_a.webp": "54a5d7d9", "cosas_n.webp": "b1ef56c2", "cosas_o.webp": "197201b8", "cuelebre.bin.js": "f91300ed", "cuelebre.json.js": "18e7c401", "cuelebre_a.webp": "d477ab16", "cuelebre_n.webp": "3db589df", "cuelebre_o.webp": "f937b533", "e_cudillero.bin.js": "ee3f2e9e", "e_cudillero_a.webp": "2c2e3ec2", "e_cudillero_b.webp": "00fe8f2b", "e_cudillero_c.webp": "e74137c0", "e_cudillero_e.webp": "a43c5f0f", "e_cudillero_l.webp": "8001adf5", "e_cudillero_n.webp": "5ee7cb11", "e_cudillero_r.webp": "b4039702", "e_cudillero_z.bin.js": "05d1857e", "e_gijon.bin.js": "2cb55bcb", "e_gijon_a.webp": "124e5a7b", "e_gijon_b.webp": "2f0e9583", "e_gijon_c.webp": "0639a412", "e_gijon_e.webp": "f66c28b2", "e_gijon_l.webp": "4f7ae5e7", "e_gijon_n.webp": "b84c4440", "e_gijon_p.webp": "002a8dc6", "e_gijon_r.webp": "79951663", "e_gijon_z.bin.js": "9746d654", "e_lagos.bin.js": "ce434ce8", "e_lagos_a.webp": "03a6fbf7", "e_lagos_b.webp": "fa81b5c4", "e_lagos_c.webp": "25d3fdc9", "e_lagos_e.webp": "b7a83c85", "e_lagos_l.webp": "d2588a96", "e_lagos_n.webp": "014e7d1b", "e_lagos_r.webp": "c9965cd6", "e_lagos_z.bin.js": "20a40490", "e_mina.bin.js": "de3d91f8", "e_mina_a.webp": "94da62a5", "e_mina_b.webp": "0a5ef713", "e_mina_c.webp": "1c310a49", "e_mina_e.webp": "d5f688f3", "e_mina_l.webp": "1579b322", "e_mina_n.webp": "61d7dbc0", "e_mina_r.webp": "338bb8f1", "e_mina_z.bin.js": "1c30e18e", "e_urriellu.bin.js": "8079026d", "e_urriellu_a.webp": "155da2cd", "e_urriellu_b.webp": "bfd5fabb", "e_urriellu_c.webp": "d766a4ec", "e_urriellu_e.webp": "17a53408", "e_urriellu_l.webp": "45242e5d", "e_urriellu_n.webp": "63782701", "e_urriellu_r.webp": "ccf68d02", "e_urriellu_z.bin.js": "ed14d422", "e_uvieu.bin.js": "126a0458", "e_uvieu_a.webp": "3bd1601c", "e_uvieu_b.webp": "a41057c2", "e_uvieu_c.webp": "690735b9", "e_uvieu_e.webp": "4622618e", "e_uvieu_l.webp": "d5cb03d9", "e_uvieu_n.webp": "5168f797", "e_uvieu_r.webp": "64cc1804", "e_uvieu_z.bin.js": "1a64f2c4", "m_cudillero.mp3": "9784cf97", "m_gijon.mp3": "eb7e51b9", "m_lagos.mp3": "0d63096e", "m_menu.mp3": "9d43441c", "m_mina.mp3": "9e87322e", "m_urriellu.mp3": "7773f726", "m_uvieu.mp3": "eba7b434", "mineru.bin.js": "efb5e4a2", "mineru.json.js": "c6dab813", "mineru_a.webp": "49f2b46f", "mineru_n.webp": "bd74efa1", "mineru_o.webp": "3b1fe516", "musica.json.js": "48ba2705", "nuberu.bin.js": "9a1ab2d4", "nuberu.json.js": "4ba1409b", "nuberu_a.webp": "79c55f82", "nuberu_n.webp": "2cad6a0d", "nuberu_o.webp": "e50b723b", "osu.bin.js": "9b015f30", "osu.json.js": "d41fe800", "osu_a.webp": "e428545b", "osu_n.webp": "20a308bb", "osu_o.webp": "99e53f88", "pelayo.bin.js": "3dba2bc5", "pelayo.json.js": "82caeb58", "pelayo_a.webp": "619f405f", "pelayo_n.webp": "a1c43697", "pelayo_o.webp": "641377e5", "r_mineru.webp": "318eb7d5", "r_nuberu.webp": "3daf913d", "r_osu.webp": "1cf8b14a", "r_pelayo.webp": "030b3230", "r_trasgu.webp": "739df7e7", "r_xana.webp": "c7eff40b", "s_fx.mp3": "fac3c302", "s_gr.mp3": "d238176d", "son.json.js": "b9dd8fce", "t_cudillero.mp3": "9b831245", "t_gijon.mp3": "dfb90d6f", "t_lagos.mp3": "dbb4b934", "t_mina.mp3": "d829ad58", "t_urriellu.mp3": "3ad414d8", "t_uvieu.mp3": "6b0f3cb2", "trasgu.bin.js": "89624c2d", "trasgu.json.js": "dbeb5f89", "trasgu_a.webp": "e934b32f", "trasgu_n.webp": "9192de9a", "trasgu_o.webp": "aaee8798", "v_cudillero.webp": "bbdea9f4", "v_gijon.webp": "c3a6c87c", "v_lagos.webp": "0dc156dc", "v_mina.webp": "ee4e6048", "v_urriellu.webp": "4b7072ac", "v_uvieu.webp": "05a31053", "xana.bin.js": "c4778243", "xana.json.js": "ec039d3b", "xana_a.webp": "af1ac78a", "xana_n.webp": "6aba9ae2", "xana_o.webp": "c2a9b474", "z_com.mp3": "cff3c0b9", "z_mineru.mp3": "ac35390e", "z_nuberu.mp3": "f9a0b282", "z_osu.mp3": "539d28b2", "z_pelayo.mp3": "030402b1", "z_trasgu.mp3": "3e88070e", "z_xana.mp3": "d3a3194b" };
+
+// ../folixa/web/js/datos.js
 var dentro = (n) => document.getElementById("f-" + n);
 var baul = /* @__PURE__ */ new Map();
 var dirs = /* @__PURE__ */ new Map();
@@ -13,9 +17,10 @@ var TIPO = { webp: "image/webp", mp3: "audio/mpeg", json: "application/json" };
 var tipo = (n) => TIPO[n.split(".").pop()] || "application/octet-stream";
 var uno = !!document.querySelector('script[id^="f-"]');
 var bytes = 0;
-var portal = false ? "" : "202612292132";
+var portal = false ? "" : "202612302056";
+var HU = typeof define_HUELLAS_default === "undefined" ? {} : define_HUELLAS_default;
 var base;
-var dir = (n) => (base ||= portal ? new URL("datos/", document.baseURI).href : new URL("../datos/", import.meta.url).href) + n + (portal && "?v=" + portal);
+var dir = (n) => (base ||= portal ? new URL("datos/", document.baseURI).href : new URL("../datos/", import.meta.url).href) + n + (portal && "?v=" + (HU[n] || portal));
 var falta = (n) => new Error("No se pudo cargar " + n);
 var de64 = (s) => {
   if (Uint8Array.fromBase64) return Uint8Array.fromBase64(s).buffer;
@@ -158,7 +163,7 @@ async function bajaImg(n) {
   }
 }
 
-// web/js/gl.js
+// ../folixa/web/js/gl.js
 var gl = null;
 var cap = {};
 function abreGL(cv2) {
@@ -338,7 +343,7 @@ function buf(datos, tipo2 = 0, uso = 0) {
   return b;
 }
 
-// web/js/mate.js
+// ../folixa/web/js/mate.js
 var PI = Math.PI;
 var G2R = Math.PI / 180;
 var lim = (x, a, b) => x < a ? a : x > b ? b : x;
@@ -545,7 +550,7 @@ function proyecta(m2, x, y, z) {
   return [(m2[0] * x + m2[4] * y + m2[8] * z + m2[12]) / w, (m2[1] * x + m2[5] * y + m2[9] * z + m2[13]) / w, w];
 }
 
-// web/js/sombreadores.js
+// ../folixa/web/js/sombreadores.js
 var COD = `vec3 dec(vec3 e){vec3 x=e*e;return x/(1.004-x);}
 vec3 enc(vec3 c){return sqrt(c/(1.+c));}
 `;
@@ -680,7 +685,7 @@ else if(t==14){vec2 q=abs(p);float s=max(q.x*.9+q.y*.45,q.y);k=smoothstep(.72,.6
 else {float s=.55+.32*cos(a*5.);k=smoothstep(s+.05,s-.05,r);c=mix(vec3(1.,.95,.7),vec3(1.),smoothstep(.1,.22,r));}
 o=vec4(c,clamp(k,0.,1.));}`;
 
-// web/js/figura.js
+// ../folixa/web/js/figura.js
 var B = { ROOT: 0, PELV: 1, SP1: 2, SP2: 3, NECK: 4, HEAD: 5, JAW: 6, BRL: 7, BRR: 8, LDL: 9, LDR: 10, EYL: 11, EYR: 12, CLL: 13, UAL: 14, FAL: 15, HAL: 16, F1L: 17, F2L: 18, THL: 19, CLR: 20, UAR: 21, FAR: 22, HAR: 23, F1R: 24, F2R: 25, THR: 26, LGL: 27, SHL: 28, FTL: 29, TOL: 30, LGR: 31, SHR: 32, FTR: 33, TOR: 34, WPR: 35, WPL: 36, X0: 37 };
 var NP = 50;
 var MAXH = 72;
@@ -1048,7 +1053,7 @@ var Figura = class {
   }
 };
 
-// web/js/render.js
+// ../folixa/web/js/render.js
 var CERO = [0, 0, 0, 0];
 var Motor = class {
   constructor(cv2) {
@@ -1371,7 +1376,7 @@ var Motor = class {
   }
 };
 
-// web/js/anim.js
+// ../folixa/web/js/anim.js
 var C = { h: 0, H: 3, s: 6, n: 9, R: 12, W: 16, L: 20, X: 24, P: 28, Q: 34, f: 40, e: 44, r: 45, o: 48 };
 function pose(txt, de) {
   const p = de ? Float32Array.from(de) : new Float32Array(NP);
@@ -1572,7 +1577,7 @@ function carrera(o, g2, f, k, est) {
   return o;
 }
 
-// web/js/luchadores.js
+// ../folixa/web/js/luchadores.js
 var g = (an, s, a, r, d, ang, kb, kg, x = {}) => ({ an, s, a, r, d, ang, kb, kg, b: "arma", rad: 0.34, fx: "corte", ...x });
 var m = (an, s, a, r, d, ang, kb, kg, x = {}) => ({ an, s, a, r, d, ang, kb, kg, b: "manoR", rad: 0.4, fx: "golpe", ...x });
 var ORDEN = ["pelayo", "xana", "mineru", "trasgu", "nuberu", "osu"];
@@ -1827,7 +1832,7 @@ for (const v of Object.values(L.trasgu.g).flat()) v.d *= 1.01;
 for (const v of Object.values(L.mineru.g).flat()) v.d *= 1;
 for (const v of Object.values(L.nuberu.g).flat()) v.d *= 1.06;
 
-// web/js/combate.js
+// ../folixa/web/js/combate.js
 var EXP = 33e-4;
 var FRE = 56e-4;
 var LIBRE = /* @__PURE__ */ new Set(["quieto", "anda", "dash", "corre", "agacha", "derrapa"]);
@@ -3419,7 +3424,7 @@ var Mundo = class {
 };
 var NADA = new Entrada();
 
-// web/js/proyectiles.js
+// ../folixa/web/js/proyectiles.js
 var sueloEn = (M, x, y) => {
   let b = null;
   for (const p of M.esc.plats) if (x > p.x0 && x < p.x1 && p.y <= y + 0.05 && (!b || p.y > b.y)) b = p;
@@ -3863,7 +3868,7 @@ Mundo.prototype.finales = function(l) {
   }
 };
 
-// web/js/escenas.js
+// ../folixa/web/js/escenas.js
 var n3 = (v) => {
   const l = Math.hypot(...v);
   return v.map((x) => x / l);
@@ -4314,7 +4319,7 @@ var Escena = class {
   }
 };
 
-// web/js/efectos.js
+// ../folixa/web/js/efectos.js
 var MAXP = 2200;
 var F_ = 26;
 var COL = { corte: [2.2, 3, 5.2], golpe: [5, 3.2, 1.2], luz: [6, 4.4, 1.4], agua: [0.9, 3.8, 4.8], fuego: [7, 2.6, 0.5], garra: [5, 1.5, 0.5], rayo: [2.4, 4.2, 9], humo: [2.6, 1.6, 2.6], loza: [4.2, 4.6, 5.4], gas: [2, 3.8, 0.7], onda: [4.6, 3, 1.5], hielo: [2.6, 4.6, 6.4], sidra: [5, 4, 0.9] };
@@ -4684,7 +4689,7 @@ var Efectos = class {
   }
 };
 
-// web/js/ia.js
+// ../folixa/web/js/ia.js
 var IA = class {
   constructor(l, nivel = 5) {
     this.l = l;
@@ -4944,7 +4949,7 @@ var IA = class {
   }
 };
 
-// web/js/sitios.js
+// ../folixa/web/js/sitios.js
 var S = Math.sin;
 var vivos = (M) => M.ls.filter((l) => l.est !== "muerto" && !(l.vidas <= 0));
 Object.assign(DEF.gijon, {
@@ -5402,7 +5407,7 @@ DEF.urriellu = {
   }
 };
 
-// web/js/armonicos.js
+// ../folixa/web/js/armonicos.js
 var SH = {
   cudillero: [0.3769, 0.2485, 0.4042, 0.2387, 0.1407, 0.2941, -0.0296, 93e-4, 0.0936, 0.0553, 0.0181, 0.015, 0.0155, 37e-4, 49e-4, -35e-4, 34e-4, 0.0143, 0.0201, 0.0161, 3e-3, -31e-4, -27e-4, -24e-4, 0.0362, 0.0297, 0.0159],
   mina: [0.0936, 0.0516, 0.0259, -0.0101, -55e-4, -22e-4, -0.1259, -0.0639, -0.0241, 52e-4, 31e-4, 11e-4, -45e-4, -25e-4, -9e-4, 0.0159, 77e-4, 27e-4, 0.0234, 0.0123, 6e-3, -54e-4, -33e-4, -11e-4, 82e-4, 43e-4, 19e-4],
@@ -5412,7 +5417,7 @@ var SH = {
   gijon: [5.0856, 2.8956, 1.5395, -2.7288, -1.1712, -0.0518, -3.5343, -1.3657, -0.2513, -0.7553, -0.2996, -0.0667, 0.3199, 0.1011, 55e-4, 1.5838, 0.5129, 0.0277, 0.7936, 0.3281, 0.0692, 1.1722, 0.4683, 0.1035, -0.3197, -0.0846, -41e-4]
 };
 
-// web/js/vida.js
+// ../folixa/web/js/vida.js
 var TAU2 = Math.PI * 2;
 var HZ = new Float32Array(NP);
 var AM = new Float32Array(NP);
@@ -5666,7 +5671,7 @@ var Vida = class {
   }
 };
 
-// web/js/cine.js
+// ../folixa/web/js/cine.js
 var E2 = { l: (t) => t, s: (t) => t * t * (3 - 2 * t), o: (t) => 1 - (1 - t) ** 3, i: (t) => t * t * t, b: (t) => 1 + 2.9 * (t - 1) ** 3 + 1.9 * (t - 1) ** 2 };
 var n32 = (v) => {
   const l = Math.hypot(...v);
@@ -6034,7 +6039,7 @@ var Cine = class {
   }
 };
 
-// web/js/repite.js
+// ../folixa/web/js/repite.js
 var MAX = 260;
 var E3 = (t) => t * t * (3 - 2 * t);
 var Cinta = class {
@@ -6225,7 +6230,7 @@ var Repite = class {
   }
 };
 
-// web/js/juego.js
+// ../folixa/web/js/juego.js
 var COSA = { plato: 0, dinamita: 1, vagoneta: 2, cachopo: 3, culin: 4, queso: 5, madrena: 6, pote: 7, pipa: 8, cruzv: 9, hielo: 10, roca: 11, picos: 11, potin: 12 };
 var TINTES = [null, [1.5, 0.55, 0.35, 0.85], [0.45, 1.25, 0.5, 0.85], [1.1, 0.5, 1.5, 0.85]];
 var Juego = class {
@@ -7459,7 +7464,7 @@ var Juego = class {
   }
 };
 
-// web/js/sonido.js
+// ../folixa/web/js/sonido.js
 var DUR = {};
 var SALA = {
   menu: [1.1, 0.5, 0.2, []],
@@ -7482,6 +7487,10 @@ var SUELTOS = {
 var PAUSA = { paso: 0.07, chispas: 0.1, golpe: 0.02, zas: 0.03, vagoneta: 0.12, chispa: 0.08, mecha: 0.3 };
 var MUS = 0.62;
 var VOZ = 0.62;
+var abre = (c, b) => new Promise((ok, no) => {
+  const p = c.decodeAudioData(b, ok, no);
+  p?.catch?.(no);
+});
 var Sonido = class {
   constructor() {
     this.on = false;
@@ -7496,10 +7505,24 @@ var Sonido = class {
     this.sitio = "menu";
     this.habla = 0;
   }
-  // baja las cintas mientras se mira el título: al primer toque solo queda descodificar
+  // baja y descodifica la canción y las cintas mientras se mira la portada: al primer toque tienen que sonar ya
   calienta() {
+    const O = window.OfflineAudioContext || window.webkitOfflineAudioContext, C2 = window.AudioContext || window.webkitAudioContext;
+    let o = null;
+    try {
+      const c = new C2(), r = c.sampleRate;
+      c.close();
+      o = new O(2, 1, r);
+    } catch (e) {
+    }
     this.pre = {};
-    for (const n of ["s_fx", "s_gr", "z_com"]) this.pre[n] = bajaBin(n + ".mp3").catch(() => null);
+    this.preIdx = bajaJSON("son.json").catch(() => null);
+    if (o) for (const n of ["m_menu", "s_gr", "s_fx", "z_com"]) this.pre[n] = bajaBin(n + ".mp3").then((b) => abre(o, b)).catch(() => null);
+  }
+  async suena(n) {
+    const b = await this.pre?.[n];
+    if (this.pre) this.pre[n] = null;
+    return b && b.sampleRate === this.c.sampleRate ? b : abre(this.c, await bajaBin(n + ".mp3"));
   }
   // el navegador solo deja sonar tras un toque: aquí nace todo
   arranca() {
@@ -7555,7 +7578,7 @@ var Sonido = class {
     if (this.pendA) {
       const p = this.pendA;
       this.pendA = null;
-      this.ambiente(p);
+      this.ambiente(...p);
     }
   }
   acustica(id) {
@@ -7595,7 +7618,7 @@ var Sonido = class {
   // ---- cintas: un mp3 con muchos sonidos y su índice. El chasquido del principio dice cuánto retardo mete el descodificador
   cinta(n) {
     return this.cintas[n] ||= (async () => {
-      const b = await this.c.decodeAudioData(await this.pre?.[n] || await bajaBin(n + ".mp3")), d = b.getChannelData(0), N2 = Math.min(d.length, Math.floor(b.sampleRate * 0.24));
+      const b = await this.suena(n), d = b.getChannelData(0), N2 = Math.min(d.length, Math.floor(b.sampleRate * 0.24));
       let i = 0, m2 = 0;
       for (let q2 = 0; q2 < N2; q2++) {
         const a = Math.abs(d[q2]);
@@ -7604,7 +7627,6 @@ var Sonido = class {
           i = q2;
         }
       }
-      if (this.pre) this.pre[n] = null;
       return this.cintas[n].lista = { b, d: m2 > 0.05 ? i / b.sampleRate - 0.1 : 0 };
     })().catch((e) => {
       this.cintas[n] = null;
@@ -7613,12 +7635,13 @@ var Sonido = class {
   }
   async trae() {
     try {
-      this.idx = await bajaJSON("son.json");
-      await this.cinta("s_fx");
+      this.idx = await this.preIdx || await bajaJSON("son.json");
       await this.cinta("s_gr");
+      this.saludo();
+      await this.cinta("s_fx");
       if (this.pendR) this.reparto(this.pendR);
       await this.cinta("z_com");
-      if (this.saluda) {
+      if (this.saluda && this.vM < 0.02) {
         this.saluda = 0;
         this.toca("presenta");
         this.dice("titulo", 3, 0.6);
@@ -7626,6 +7649,13 @@ var Sonido = class {
     } catch (e) {
       console.warn("sonido", e.message || e);
     }
+  }
+  // al entrar, el golpe de platillo cae con el primer «¡Folixa!» de la canción
+  saludo() {
+    if (!this.saluda || !this.tGolpe || !this.cintas.s_gr?.lista || !this.idx || this.vM < 0.02) return;
+    this.saluda = 0;
+    const d = this.tGolpe - 0.52 - this.c.currentTime;
+    if (d > -0.03) this.toca("presenta", { d: Math.max(0, d) });
   }
   reparto(ids) {
     this.pendR = ids;
@@ -7709,7 +7739,7 @@ var Sonido = class {
     this.habla = T3 + Math.max(0.3, t[1] - 1.25);
     this.prio = prio;
     this.ultCom = T3;
-    this.baja(0.62, Math.max(0.3, t[1] - 1), d);
+    this.baja(this.mus === "menu" ? 0.5 : 0.62, Math.max(0.3, t[1] - 1), d);
     return true;
   }
   baja(v, t, d = 0) {
@@ -7961,7 +7991,7 @@ var Sonido = class {
         F("foto", { rev: 0 });
         break;
       case "presenta":
-        F("presenta", { rev: 0.2 });
+        F("presenta", { rev: 0.2, d: p.d || 0 });
         if (p.a) {
           this.dice(p.a, 3, 0.55);
           if (p.b) this.dice2(p.b, 1.62);
@@ -8008,12 +8038,13 @@ var Sonido = class {
   async bufer(n) {
     let b = this.bufs[n];
     if (b) return b;
-    b = this.bufs[n] = await this.c.decodeAudioData(await bajaBin(n + ".mp3"));
+    b = this.bufs[n] = await this.suena(n);
     const K = Object.keys(this.bufs);
     if (K.length > 5) delete this.bufs[K.find((q2) => q2 !== n && !q2.endsWith("_menu")) ?? K[0]];
     return b;
   }
-  async musica(n) {
+  // la del menú es una canción: entra por el estribillo y, en el podio (falta: segundos hasta que toque cantar), por el último
+  async musica(n, falta2) {
     if (!this.on) {
       this.pend = n;
       return;
@@ -8036,30 +8067,50 @@ var Sonido = class {
     try {
       const conT = !!DUR["t_" + n], [b, t] = await Promise.all([this.bufer("m_" + n), conT ? this.bufer("t_" + n).catch(() => null) : null]);
       if (this.mus !== n) return;
-      const g2 = c.createGain(), T3 = c.currentTime + 0.06, s = [], pon = (buf2, D, sal) => {
+      const K = DUR[n]?.dur ? DUR[n] : { ini: 0.25, dur: DUR[n], entra: 0.25 }, e = falta2 === void 0 ? K.entra : Math.max(K.ini, K.gana - falta2), g2 = c.createGain(), T3 = c.currentTime + 0.06, s = [];
+      const pon = (buf2, D, sal, ini = 0.25, e2 = 0.25) => {
         const q2 = c.createBufferSource();
         q2.buffer = buf2;
         q2.loop = true;
         if (D) {
-          q2.loopStart = 0.25;
-          q2.loopEnd = 0.25 + D;
+          q2.loopStart = ini;
+          q2.loopEnd = ini + D;
         }
         q2.connect(sal);
-        q2.start(T3, 0.25);
+        q2.start(T3, e2);
         s.push(q2);
       };
       g2.gain.value = 0;
-      g2.gain.setTargetAtTime(1, T3, 0.2);
+      g2.gain.setTargetAtTime(K.vol || 1, T3, K.golpe && falta2 === void 0 ? 0.01 : 0.2);
       g2.connect(this.gM);
-      pon(b, DUR[n], g2);
+      pon(b, K.dur, g2, K.ini, e);
       const gt = c.createGain();
       gt.gain.value = 0;
       gt.connect(g2);
       if (t) pon(t, DUR["t_" + n], gt);
       this.fuente = { s, g: g2, gt, v: 0 };
+      if (K.golpe) {
+        this.tGolpe = T3 + K.golpe - e;
+        this.saludo();
+      }
     } catch (e) {
       this.mus = null;
     }
+  }
+  // el podio: el comentarista dice quién gana, el ganador suelta su frase y entra el estribillo
+  podio(l) {
+    this.dice("gana", 4, 0.1);
+    this.dice2(l.id, 0.72);
+    if (this.vM < 0.02) {
+      this.toca("canta", { l, d: 1.7 });
+      this.toca("gana", { l, d: 4.9 });
+      return;
+    }
+    this.toca("gana", { l, d: 1.75 });
+    const t = this.idx?.z[l.id]?.gana, f = 1.75 + (t ? Math.max(0.6, t[1] - 0.9) : 0.6) + 0.12;
+    this.musica("menu", f);
+    this.lejos(0.4);
+    if (this.on && this.c.state === "running") this.baja(0.5, f - 0.3);
   }
   tensa(v) {
     const f = this.fuente;
@@ -8068,13 +8119,13 @@ var Sonido = class {
     f.gt.gain.setTargetAtTime(v * 0.95, this.c.currentTime, v ? 0.5 : 0.9);
   }
   // ---- ambiente del sitio
-  async ambiente(id) {
+  async ambiente(id, k = 1) {
     if (id !== this.sitio) this.acustica(id);
     if (!this.on) {
-      this.pendA = id;
+      this.pendA = [id, k];
       return;
     }
-    if (this.amb?.id === id) return;
+    if (this.amb?.id === id) return this.lejos(k);
     const c = this.c;
     if (this.amb) {
       const a = this.amb;
@@ -8087,13 +8138,13 @@ var Sonido = class {
         }
       }, 2200);
     }
-    const g2 = c.createGain(), A2 = this.amb = { id, g: g2 };
+    const g2 = c.createGain(), A2 = this.amb = { id, g: g2, k };
     g2.gain.value = 0;
     g2.connect(this.gS);
     if (!SUELTOS[id]) return;
     A2.i = setInterval(() => {
       if (c.state !== "running" || document.hidden) return;
-      for (const [p, n, v] of SUELTOS[id]) if (Math.random() < p) this.fx(n, this.camX + rnd(-12, 12), { g: v * rnd(0.6, 1.2), rev: 0.6, st: 0.1 });
+      for (const [p, n, v] of SUELTOS[id]) if (Math.random() < p) this.fx(n, this.camX + rnd(-12, 12), { g: v * A2.k * rnd(0.6, 1.2), rev: 0.6, st: 0.1 });
     }, 1e3);
     try {
       const b = await this.bufer("a_" + id);
@@ -8105,9 +8156,16 @@ var Sonido = class {
       s.loopEnd = 0.25 + D;
       s.connect(g2);
       s.start(0, 0.25 + rnd(0, D * 0.8));
-      g2.gain.setTargetAtTime(1, c.currentTime, 0.9);
+      g2.gain.setTargetAtTime(A2.k, c.currentTime, 0.9);
       A2.s = s;
     } catch (e) {
+    }
+  }
+  lejos(k) {
+    const A2 = this.amb;
+    if (A2) {
+      A2.k = k;
+      if (A2.s) A2.g.gain.setTargetAtTime(k, this.c.currentTime, 0.6);
     }
   }
   agacha(v, t = 0.1) {
@@ -8115,7 +8173,7 @@ var Sonido = class {
   }
 };
 
-// web/js/entrada.js
+// ../folixa/web/js/entrada.js
 var T1 = { KeyA: "i", KeyD: "d", KeyW: "a", KeyS: "b", KeyJ: "at", KeyK: "es", Space: "sa", KeyL: "gu", KeyI: "ag", KeyU: "bu" };
 var T1b = { ArrowLeft: "i", ArrowRight: "d", ArrowUp: "a", ArrowDown: "b", KeyZ: "at", KeyX: "es", KeyC: "gu", KeyV: "ag" };
 var T2 = { ArrowLeft: "i", ArrowRight: "d", ArrowUp: "a", ArrowDown: "b", Numpad1: "at", Numpad2: "es", Numpad0: "sa", Numpad3: "gu", Numpad5: "ag", Period: "at", Slash: "es", Comma: "gu", ShiftRight: "sa", KeyM: "ag", Minus: "es" };
@@ -8302,7 +8360,7 @@ var Mandos = class {
   }
 };
 
-// web/js/interfaz.js
+// ../folixa/web/js/interfaz.js
 var $ = (s) => document.querySelector(s);
 var ret = (id) => url(`r_${id}.webp`);
 var cara = (id) => url(`c_${id}.webp`);
@@ -8378,7 +8436,7 @@ var UI = class {
       this.a.S.saluda = 1;
       this.a.S.arranca();
       this.a.S.musica("menu");
-      this.a.S.ambiente("gijon");
+      this.a.S.ambiente("gijon", 0.3);
       this.principal();
     };
     s.onclick = go;
@@ -8590,7 +8648,7 @@ var UI = class {
   deja() {
     this.a.pausa(false);
     this.a.S.musica("menu");
-    this.a.S.ambiente("gijon");
+    this.a.S.ambiente("gijon", 0.3);
     if (this.enSala && this.a.sala.papel) {
       this.a.volver();
       this.a.sala.di({ est: "sala", j: {} });
@@ -8786,7 +8844,7 @@ var UI = class {
   }
 };
 
-// web/js/foto.js
+// ../folixa/web/js/foto.js
 var ACAB = {
   natural: ["Natural", {}],
   cine: ["Cine", { sat: 0.94, con: 1.16, vin: 0.46, som: [0, 0.014, 0.03], gai: [1.05, 0.99, 0.9], brillo: 1.5, franjas: 1 }],
@@ -8969,7 +9027,7 @@ var Foto = class {
   }
 };
 
-// web/js/sala.js
+// ../folixa/web/js/sala.js
 var $3 = (s) => document.querySelector(s);
 var BOT = ["at", "es", "sa", "gu", "ag"];
 var num = (v) => Number.isFinite(+v) ? +v : 0;
@@ -9147,7 +9205,7 @@ var Sala = class {
   }
 };
 
-// web/js/medidor.js
+// ../folixa/web/js/medidor.js
 var VER = "dos";
 var N = 9e3;
 var orden = (a, n) => Float32Array.from(a.subarray(0, n)).sort();
@@ -9284,7 +9342,7 @@ var Medidor = class {
   }
 };
 
-// web/js/principal.js
+// ../folixa/web/js/principal.js
 var $4 = (s) => document.querySelector(s);
 var cv = $4("#c");
 var q = new URLSearchParams(location.search);
@@ -9624,10 +9682,7 @@ var App = class {
     this.S.toca("telon");
     this.ui.telon(g2.d.css, () => {
       this.J.alPodio(g2);
-      this.S.dice("gana", 4, 0.1);
-      this.S.dice2(g2.id, 0.72);
-      this.S.toca("canta", { l: g2, d: 1.7 });
-      this.S.toca("gana", { l: g2, d: 4.9 });
+      this.S.podio(g2);
       this.resumen(e, g2);
     });
   }
@@ -9653,7 +9708,7 @@ var App = class {
     } else this.ui.resultado({ M, g: g2, bots: b("Revancha", "otra", "p") + (c.modo === "sala" ? b("Sala", "deja") : b("Cambiar", "reglas") + b("Menú", "deja")) });
   }
   get creditos() {
-    return `<div class="txt"><p><b>Folixa</b> es un juego de Mario Rodríguez Boya. Personajes, escenarios, animación, efectos visuales y partituras están hechos con código, sin modelos de terceros.</p><p>Los instrumentos son grabaciones libres: VSCO 2 y VCSL, de Versilian Studios (CC0), las muestras de Sonic Pi (CC0) y FluidR3 GM (CC BY 3.0 US), afinadas y mezcladas para el juego. Los golpes, el mar, la lluvia y el público salen de grabaciones CC0 de Freesound, Kenney, OpenGameArt, Wyzowl y Superpowers. Las voces son sintéticas, hechas con el modelo Kokoro (Apache 2.0), y ninguna imita a una persona real.</p><p>La costa, los edificios y las medidas de San Pedro salen de su proyecto Gijón 3D: © colaboradores de OpenStreetMap (ODbL), PNOA-LiDAR © Instituto Geográfico Nacional (CC BY 4.0) y Catastro (CC BY 4.0). Tipografías Kanit y Barlow Condensed (SIL Open Font License).</p><p>El Trasgu, la Xana, el Nuberu y el Cuélebre son de la mitología asturiana. Pelayo ganó en Covadonga hacia el 722, y la crónica cuenta que a su hijo Favila lo mató un oso en el 739. La Cruz de la Victoria es del año 908.</p><p>Fuera de Gijón, los sitios son versiones libres: en los Lagos hay cabañas, no hórreos, y la galería no copia ningún pozo real.</p><p>Para la parte visual se siguieron ideas de prompts populares en X: el «Gauntlet Loop» de @mattshumer_ (un crítico duro y comparar a ciegas), la luz que rebota y la caza de fallos «de ordenador» que recoge @0xMovez, los tres puntos de luz y la oclusión horneada de @LexnLin, las imperfecciones y sombras de contacto de @TokenGremlin y el «que cada fotograma parezca de estudio» de @Lionieio.</p></div>`;
+    return `<div class="txt"><p><b>Folixa</b> es un juego de Mario Rodríguez Boya. Personajes, escenarios, animación, efectos visuales y partituras están hechos con código, sin modelos de terceros.</p><p>La canción de la portada, «De Xixón al Urriellu», está hecha con Gemini (Lyria, de Google) a partir de una letra escrita para el juego.</p><p>En el resto de la música, los instrumentos son grabaciones libres: VSCO 2 y VCSL, de Versilian Studios (CC0), las muestras de Sonic Pi (CC0) y FluidR3 GM (CC BY 3.0 US), afinadas y mezcladas para el juego. Los golpes, el mar, la lluvia y el público salen de grabaciones CC0 de Freesound, Kenney, OpenGameArt, Wyzowl y Superpowers. Las voces son sintéticas, hechas con el modelo Kokoro (Apache 2.0), y ninguna imita a una persona real.</p><p>La costa, los edificios y las medidas de San Pedro salen de su proyecto Gijón 3D: © colaboradores de OpenStreetMap (ODbL), PNOA-LiDAR © Instituto Geográfico Nacional (CC BY 4.0) y Catastro (CC BY 4.0). Tipografías Kanit y Barlow Condensed (SIL Open Font License).</p><p>El Trasgu, la Xana, el Nuberu y el Cuélebre son de la mitología asturiana. Pelayo ganó en Covadonga hacia el 722, y la crónica cuenta que a su hijo Favila lo mató un oso en el 739. La Cruz de la Victoria es del año 908.</p><p>Fuera de Gijón, los sitios son versiones libres: en los Lagos hay cabañas, no hórreos, y la galería no copia ningún pozo real.</p><p>Para la parte visual se siguieron ideas de prompts populares en X: el «Gauntlet Loop» de @mattshumer_ (un crítico duro y comparar a ciegas), la luz que rebota y la caza de fallos «de ordenador» que recoge @0xMovez, los tres puntos de luz y la oclusión horneada de @LexnLin, las imperfecciones y sombras de contacto de @TokenGremlin y el «que cada fotograma parezca de estudio» de @Lionieio.</p></div>`;
   }
   auto() {
     const [a, b, e] = (q.get("auto") || "pelayo,trasgu,gijon").split(",");
