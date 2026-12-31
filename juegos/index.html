@@ -31,6 +31,7 @@
   3. Copiar un <article> entero y cambiar el id, el nombre, las rutas, el texto y estos cuatro datos:
        data-cielo    alba, dia, tarde o noche. Pueden repetirse; quedan mejor si el orden de la página sigue el del día.
        --letra       tamaño del nombre en vertical: 89 entre lo que mide, en emes, su línea más larga (como mucho, 30).
+                     En apaisado va en una sola línea: si es largo y tapa el dibujo, lo que sobre se mete en un <span>, que ahí se esconde.
        --suelo       un color oscuro parecido al borde de abajo del cartel, para que se funda con el texto.
        data-record   "clave:campo" de localStorage donde el juego guarda su récord ("clave:campo.otro" si está más adentro). Si no guarda, se quita.
   Los iconos de arriba y las flechas salen solos.
@@ -122,7 +123,7 @@ footer { position: relative; z-index: 3; padding: .9rem var(--lado) max(1.1rem, 
   [data-cielo=tarde] { background-image: url(cielos/tarde-ancho.webp); }
   [data-cielo=noche] { background-image: url(cielos/noche-ancho.webp); }
   h2 { font-size: min(10vw, 23vh); }
-  h2 br { display: none; }
+  h2 br, h2 span { display: none; }
   .decorado picture { flex-basis: 50vw; }
   .pie { position: absolute; inset: auto 0 0; padding-top: 8rem; background: linear-gradient(transparent, var(--suelo) 80%); }
   .pie p { max-width: 25rem; font-size: 1.12rem; }
@@ -215,6 +216,20 @@ footer { position: relative; z-index: 3; padding: .9rem var(--lado) max(1.1rem, 
   </div>
 </article>
 
+<article id="gorila-vs-100" data-cielo="tarde" style="--letra: 16.9; --suelo: #2b1d12">
+  <h2>Gorila vs <br>100<span> hombres</span></h2>
+  <div class="decorado">
+    <picture>
+      <source media="(min-aspect-ratio: 1/1)" srcset="gorila-vs-100/cartel-ancho.webp" width="2200" height="1100">
+      <img src="gorila-vs-100/cartel.webp" width="1200" height="1700" loading="lazy" alt="Un gorila gigante ruge con los puños en el suelo. Delante, de espaldas, una multitud de hombres corre hacia él. Al fondo, un templo en ruinas y una palmera al atardecer.">
+    </picture>
+    <div class="pie">
+      <p>¿Cien hombres pueden con un gorila? Zanja el debate a puñetazos: el gorila eres tú. <span data-record="gorila:1:best" hidden></span></p>
+      <div class="botones"><a class="jugar" href="gorila-vs-100/" aria-label="Jugar a Gorila vs 100 hombres">Jugar</a></div>
+    </div>
+  </div>
+</article>
+
 <article id="autochoque" data-cielo="noche" style="--letra: 25; --suelo: #2a1710">
   <h2 aria-label="Autochoque">Auto<br>choque</h2>
   <div class="decorado">
@@ -249,7 +264,7 @@ footer { position: relative; z-index: 3; padding: .9rem var(--lado) max(1.1rem, 
 // tu récord en cada juego: los juegos lo guardan en este mismo navegador. Se mira también al volver de jugar
 addEventListener('pageshow', () => {
   for (const s of document.querySelectorAll('[data-record]')) try {
-    const [clave, campo] = s.dataset.record.split(':'), n = campo.split('.').reduce((o, k) => o?.[k], JSON.parse(localStorage.getItem(clave) || '{}'));
+    const [, clave, campo] = s.dataset.record.match(/(.+):(.+)/), n = campo.split('.').reduce((o, k) => o?.[k], JSON.parse(localStorage.getItem(clave) || '{}'));
     if (n > 0) { s.textContent = 'Tu récord: ' + Math.round(n).toLocaleString('es-ES') + '.'; s.hidden = false; }
   } catch (e) { /* navegación privada: sin récord */ }
 });
