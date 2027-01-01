@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' blob: data:; media-src 'self' blob: data:; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Egg Breaker</title>
+<meta name="description" content="Rompe un huevo gigante placa a placa, vende los trozos, compra herramientas, dinamita y robots, y descubre qué hay dentro. Juego 3D en primera persona para el ordenador y el móvil.">
+<meta name="author" content="Mario Rodríguez Boya">
+<meta name="copyright" content="© 2026 Mario Rodríguez Boya. Todos los derechos reservados.">
+<meta name="theme-color" content="#0b1f26">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Egg Breaker">
+<meta property="og:description" content="Eres el becario de un laboratorio con un huevo de dieciséis metros. Pícalo, véndelo a trozos y descubre qué hay dentro.">
+<meta property="og:url" content="https://marioeducastur.github.io/juegos/egg-breaker/">
+<meta property="og:image" content="https://marioeducastur.github.io/juegos/egg-breaker/vista.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Egg Breaker">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="icon" href="icono.png">
+<link rel="apple-touch-icon" href="icono.png">
+<!--
+  Egg Breaker.
+  © 2026 Mario Rodríguez Boya. Todos los derechos reservados.
+  No se permite copiar, modificar ni redistribuir este código sin autorización del autor.
+  El juego, los modelos, la iluminación, los efectos de sonido y la música son propios. Está inspirado en CRACK, de Rafoli.
+  Lo que lleva dentro conserva su propia licencia:
+  · Letra Gabarito, © The Gabarito Project Authors: SIL Open Font License 1.1, https://openfontlicense.org
+  · Voces: generadas con el modelo Kokoro-82M, de hexgrad (Apache 2.0). No son de personas reales.
+  · Instrumentos de la banda sonora: MuseScore_General, © 2018-2021 S. Christian Collins, 2014-2017 Michael Cowgill,
+    2000-2002 y 2008 Frank Wen (FluidR3). Licencia MIT, con el mismo texto que la de three.js.
+  · three.js r185, https://threejs.org, con esta licencia:
+
+    The MIT License
+
+    Copyright © 2010-2026 three.js authors
+
+    Permission is hereby granted, free of charge, to any person obtaining a copy
+    of this software and associated documentation files (the "Software"), to deal
+    in the Software without restriction, including without limitation the rights
+    to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+    copies of the Software, and to permit persons to whom the Software is
+    furnished to do so, subject to the following conditions:
+
+    The above copyright notice and this permission notice shall be included in
+    all copies or substantial portions of the Software.
+
+    THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+    IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+    FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+    AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+    LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+    OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+    THE SOFTWARE.
+-->
+<link rel="preload" as="font" type="font/woff2" crossorigin href="letras/gabarito.woff2">
+<link rel="preload" as="fetch" crossorigin href="datos/gi.png">
+<link rel="preload" as="fetch" crossorigin href="datos/gi-suelo.webp">
+<link rel="stylesheet" href="estilo.css?v=202701012135">
+<link rel="modulepreload" href="juego.js?v=202701012135">
+</head>
+<body>
+<noscript><div style="position:fixed;inset:0;z-index:100;display:grid;place-items:center;padding:8vw;background:#0b1f26;color:#fff3d9;font:22px/1.35 sans-serif;text-align:center">Para jugar, activa JavaScript en el navegador.</div></noscript>
+    <canvas id="game" tabindex="0" aria-label="Egg Breaker, vista del juego"></canvas>
+    <div id="ft"></div>
+
+    <div id="hud" hidden>
+      <div id="tl">
+        <div id="mission"></div>
+        <div id="contracts"></div>
+      </div>
+      <div id="tc">
+        <div id="eggbar"></div>
+        <div id="egglabel"></div>
+        <div id="agit"><i></i></div>
+      </div>
+      <div id="tr">
+        <div id="money"></div>
+        <div id="buffs"></div>
+        <div id="toasts"></div>
+      </div>
+      <div id="cross">
+        <svg viewBox="0 0 100 100">
+          <circle class="dot" cx="50" cy="50" r="2.600" />
+          <g class="tick"><path d="M50 36v7M50 57v7M36 50h7M57 50h7" /></g>
+          <g class="hm"><path d="m39 39 5 5m17-5-5 5M39 61l5-5m17 5-5-5" /></g>
+          <circle class="arc0" cx="50" cy="50" r="22" />
+          <circle class="arc" cx="50" cy="50" r="22" pathLength="100" />
+        </svg>
+      </div>
+      <div id="combo">
+        <b></b><span></span><i><u></u></i>
+      </div>
+      <div id="heat"><i></i></div>
+      <div id="prompt"></div>
+      <div id="bl">
+        <div id="bag"></div>
+        <div id="fuel"><i></i></div>
+      </div>
+      <div id="bar"></div>
+      <div id="pow"></div>
+      <div id="gauge"><b></b><i><u></u></i></div>
+      <div id="radar"><i></i><i></i><i></i><i></i><i></i></div>
+      <div id="fps" hidden></div>
+    </div>
+    <div id="radio" hidden>
+      <b></b>
+      <p></p>
+    </div>
+    <div id="banner"></div>
+    <div id="hint" hidden></div>
+
+    <div id="touch" hidden>
+      <div class="t-move"></div>
+      <div class="t-look"></div>
+      <div class="t-base"><div class="t-knob"></div></div>
+      <button class="t-b t-hit" aria-label="Golpear"></button><button class="t-b t-jump" aria-label="Saltar"></button
+      ><button class="t-b t-use" aria-label="Usar o recoger"></button><button class="t-b t-tool" aria-label="Cambiar herramienta"></button><button class="t-b t-tnt" aria-label="Lanzar dinamita" hidden></button><button class="t-b t-ball" aria-label="Bola de demolición" hidden></button>
+      <button class="t-b t-pause" aria-label="Pausa"></button><button class="t-b t-bag" aria-label="Mochila"></button>
+    </div>
+
+    <div id="cine"><i></i><i></i></div>
+    <div id="title" aria-hidden="true"></div>
+    <div id="skip"></div>
+    <div id="menu" hidden></div>
+    <div id="panel" hidden></div>
+    <div id="boot">
+      <div class="logo"></div>
+      <div class="load"><i></i></div>
+      <p>Encendiendo las luces…</p>
+    </div>
+<script type="text/plain" data-a="audio.json">eyJtdXNpY2EiOnsiMGEiOjQwLjAsIjBiIjo0MC4wLCIxYSI6MzguNCwiMWIiOjM4LjQsIjJhIjo0My42MzYzNiwiMmIiOjQzLjYzNjM2LCIzYSI6MjYuNjY2NjcsIjNiIjoyNi42NjY2NywiNGEiOjM1LjU1NTU2LCI0YiI6MzUuNTU1NTYsIjVhIjozMC4wLCI1YiI6MzAuMCwiNmEiOjMyLjAsIjZiIjozMi4wLCJmaW5hbCI6ODAuMCwidGl0dWxvIjo2OC41NzE0M30sInNmeCI6eyJoaXRfc2hlbGxfMCI6WzAuMCwwLjMyMTVdLCJoaXRfc2hlbGxfMSI6WzAuMzgxNSwwLjMyMDhdLCJoaXRfc2hlbGxfMiI6WzAuNzYyMywwLjMyMV0sImhpdF9zaGVsbF8zIjpbMS4xNDMyLDAuMzIxM10sImJyZWFrX3NoZWxsXzAiOlsxLjUyNDYsMC43NjQ4XSwiYnJlYWtfc2hlbGxfMSI6WzIuMzQ5NCwwLjc4NDhdLCJicmVha19zaGVsbF8yIjpbMy4xOTQyLDAuODAwMl0sImhpdF9zdG9uZV8wIjpbNC4wNTQ0LDAuNDIxMV0sImhpdF9zdG9uZV8xIjpbNC41MzU1LDAuNDAyMl0sImhpdF9zdG9uZV8yIjpbNC45OTc4LDAuNF0sImhpdF9zdG9uZV8zIjpbNS40NTc3LDAuNDA5OV0sImJyZWFrX3N0b25lXzAiOls1LjkyNzYsMC43NzYyXSwiYnJlYWtfc3RvbmVfMSI6WzYuNzYzOCwwLjc4XSwiYnJlYWtfc3RvbmVfMiI6WzcuNjAzOCwwLjc4MzddLCJoaXRfbWV0YWxfMCI6WzguNDQ3NSwxLjI5OTZdLCJoaXRfbWV0YWxfMSI6WzkuODA3MSwxLjI5OTldLCJoaXRfbWV0YWxfMiI6WzExLjE2NjksMS4zXSwiaGl0X21ldGFsXzMiOlsxMi41MjY5LDEuM10sImJyZWFrX21ldGFsXzAiOlsxMy44ODY5LDEuNjk5OV0sImJyZWFrX21ldGFsXzEiOlsxNS42NDY4LDEuNjk5NV0sImJyZWFrX21ldGFsXzIiOlsxNy40MDYzLDEuNjk5OF0sImhpdF9jcnlzdGFsXzAiOlsxOS4xNjYxLDEuMjk5OV0sImhpdF9jcnlzdGFsXzEiOlsyMC41MjYxLDEuMjk5OV0sImhpdF9jcnlzdGFsXzIiOlsyMS44ODYsMS4zXSwiaGl0X2NyeXN0YWxfMyI6WzIzLjI0NTksMS4yOTk5XSwiYnJlYWtfY3J5c3RhbF8wIjpbMjQuNjA1OSwxLjY5OTNdLCJicmVha19jcnlzdGFsXzEiOlsyNi4zNjUyLDEuNjk5N10sImJyZWFrX2NyeXN0YWxfMiI6WzI4LjEyNDksMS42OTk1XSwiaGl0X2dvbGRfMCI6WzI5Ljg4NDQsMS4zXSwiaGl0X2dvbGRfMSI6WzMxLjI0NDQsMS4zXSwiaGl0X2dvbGRfMiI6WzMyLjYwNDMsMS4yOTk5XSwiaGl0X2dvbGRfMyI6WzMzLjk2NDIsMS4yOTk5XSwiYnJlYWtfZ29sZF8wIjpbMzUuMzI0MSwxLjY5OTZdLCJicmVha19nb2xkXzEiOlszNy4wODM3LDEuN10sImJyZWFrX2dvbGRfMiI6WzM4Ljg0MzcsMS43XSwiaGl0X2RhcmtfMCI6WzQwLjYwMzcsMC41XSwiaGl0X2RhcmtfMSI6WzQxLjE2MzcsMC41XSwiaGl0X2RhcmtfMiI6WzQxLjcyMzcsMC40OTk4XSwiaGl0X2RhcmtfMyI6WzQyLjI4MzQsMC41XSwiYnJlYWtfZGFya18wIjpbNDIuODQzNCwwLjk5OTFdLCJicmVha19kYXJrXzEiOls0My45MDI1LDAuOTk3OF0sImJyZWFrX2RhcmtfMiI6WzQ0Ljk2MDMsMC45OTg3XSwiaGl0X2ZsZXNoXzAiOls0Ni4wMTksMC40OTkzXSwiaGl0X2ZsZXNoXzEiOls0Ni41NzgzLDAuNDk3Nl0sImhpdF9mbGVzaF8yIjpbNDcuMTM2LDAuNDgzMl0sImhpdF9mbGVzaF8zIjpbNDcuNjc5MiwwLjQ5NzldLCJicmVha19mbGVzaF8wIjpbNDguMjM3MSwwLjg0NF0sImJyZWFrX2ZsZXNoXzEiOls0OS4xNDEyLDAuNzkxN10sImJyZWFrX2ZsZXNoXzIiOls0OS45OTI5LDAuODUzMV0sImRlYl9oYXJkXzAiOls1MC45MDYsMC4yOTg1XSwiZGViX2hhcmRfMSI6WzUxLjI2NDUsMC4yOTE5XSwiZGViX2hhcmRfMiI6WzUxLjYxNjQsMC4yOTE4XSwiZGViX2hhcmRfMyI6WzUxLjk2ODMsMC4zMzY0XSwiZGViX21ldGFsXzAiOls1Mi4zNjQ2LDAuMzVdLCJkZWJfbWV0YWxfMSI6WzUyLjc3NDYsMC4zNDk5XSwiZGViX21ldGFsXzIiOls1My4xODQ2LDAuMzVdLCJkZWJfbWV0YWxfMyI6WzUzLjU5NDUsMC4zNV0sImRlYl9nbGFzc18wIjpbNTQuMDA0NSwwLjM1XSwiZGViX2dsYXNzXzEiOls1NC40MTQ1LDAuMzVdLCJkZWJfZ2xhc3NfMiI6WzU0LjgyNDQsMC4zNV0sImRlYl9nbGFzc18zIjpbNTUuMjM0NCwwLjM1XSwiZGViX3dldF8wIjpbNTUuNjQ0NCwwLjMwMTVdLCJkZWJfd2V0XzEiOls1Ni4wMDU5LDAuMzExN10sImRlYl93ZXRfMiI6WzU2LjM3NzYsMC4zMTc1XSwiZGViX3dldF8zIjpbNTYuNzU1MSwwLjI4OTZdLCJ0ZWFyXzAiOls1Ny4xMDQ3LDIuOTMzNl0sInRlYXJfMSI6WzYwLjA5ODMsMi45MDNdLCJ0ZWFyXzIiOls2My4wNjEzLDIuOTc0MV0sInNsYW1fMCI6WzY2LjA5NTQsMy4zNjAyXSwic2xhbV8xIjpbNjkuNTE1NiwzLjU2MjhdLCJzbGFtXzIiOls3My4xMzg0LDMuNTYyNl0sImJvb21fMCI6Wzc2Ljc2MSwzLjc0NDFdLCJib29tXzEiOls4MC41NjUsMy42MTM5XSwiYm9vbV8yIjpbODQuMjM5LDQuMDMzMV0sInRodW5kZXJfMCI6Wzg4LjMzMiw1LjI1NjFdLCJ0aHVuZGVyXzEiOls5My42NDgxLDQuNzI0Ml0sInRodW5kZXJfMiI6Wzk4LjQzMjMsNC41Mjk4XSwibW9hbl8wIjpbMTAzLjAyMjEsNS4yMzE2XSwibW9hbl8xIjpbMTA4LjMxMzcsNS4yNjMyXSwibW9hbl8yIjpbMTEzLjYzNjksNS4yNDUzXSwicm9hcl8wIjpbMTE4Ljk0MjIsNC4xMzQ4XSwicm9hcl8xIjpbMTIzLjEzNyw0LjI1OThdLCJoZWFydF8wIjpbMTI3LjQ1NjcsMC42Mzk2XSwiemFwXzAiOlsxMjguMTU2MywxLjA4NDZdLCJ6YXBfMSI6WzEyOS4zMDA5LDEuMDgzMV0sInphcF8yIjpbMTMwLjQ0NCwxLjA4Nl0sInphcF8zIjpbMTMxLjU5LDEuMDc0XSwibGF2YV8wIjpbMTMyLjcyNCwzLjE1Nl0sImxhdmFfMSI6WzEzNS45NDAxLDMuMTg0N10sImJ1Z18wIjpbMTM5LjE4NDgsMC4yOF0sImJ1Z18xIjpbMTM5LjUyNDgsMC4yOF0sImJ1Z18yIjpbMTM5Ljg2NDgsMC4yOF0sInJlc29uXzAiOlsxNDAuMjA0OCwzLjgzOF0sInN3aW5nXzAiOlsxNDQuMTAyNywwLjk1MDRdLCJzd2luZ18xIjpbMTQ1LjExMzEsMS4yMzg2XSwid2hvb3NoXzAiOlsxNDYuNDExNywwLjE5MTVdLCJ3aG9vc2hfMSI6WzE0Ni42NjMxLDAuMTkwN10sIndob29zaF8yIjpbMTQ2LjkxMzksMC4xOTE5XSwid2hvb3NoXzMiOlsxNDcuMTY1OCwwLjE5MDldLCJiYWxsXzAiOlsxNDcuNDE2NywyLjg0M10sInNlcnZvXzAiOlsxNTAuMzE5NywxLjU5MzddLCJzdGVwX2Zsb29yXzAiOlsxNTEuOTczNCwwLjE1OThdLCJzdGVwX2Zsb29yXzEiOlsxNTIuMTkzMSwwLjE1OTldLCJzdGVwX2Zsb29yXzIiOlsxNTIuNDEzLDAuMTU5OF0sInN0ZXBfZmxvb3JfMyI6WzE1Mi42MzI4LDAuMTU5OF0sInN0ZXBfbWV0YWxfMCI6WzE1Mi44NTI2LDAuMzk5N10sInN0ZXBfbWV0YWxfMSI6WzE1My4zMTIzLDAuMzk5OF0sInN0ZXBfbWV0YWxfMiI6WzE1My43NzIxLDAuMzk5Nl0sInN0ZXBfbWV0YWxfMyI6WzE1NC4yMzE3LDAuNF0sInN0ZXBfd29vZF8wIjpbMTU0LjY5MTcsMC4xNl0sInN0ZXBfd29vZF8xIjpbMTU0LjkxMTcsMC4xNTk0XSwic3RlcF93b29kXzIiOlsxNTUuMTMxMSwwLjE2XSwic3RlcF93b29kXzMiOlsxNTUuMzUxMSwwLjE2XSwidWlfaG92ZXIiOlsxNTUuNTcxMSwwLjA1XSwidWlfY2xpY2siOlsxNTUuNjgxLDAuMDk4XSwidWlfb3BlbiI6WzE1NS44MzksMC4zNDk4XSwidWlfZGVueSI6WzE1Ni4yNDg4LDAuMzA5Nl0sImNvaW5fMCI6WzE1Ni42MTg0LDAuNjY5NV0sImJ1eV8wIjpbMTU3LjM0OCwxLjAxOTldLCJnZW1fMCI6WzE1OC40Mjc4LDIuMjIwMl19LCJ2b3oiOnsiaW50cm8uMCI6My41OSwiaW50cm8uMSI6My45OSwiaW50cm8uMiI6Mi4zNSwiaW50cm8yLjAiOjMuMDUsImludHJvMi4xIjoyLjA1LCJmaXJzdENlbGwuMCI6NC4wMSwiZmlyc3RTYWxlLjAiOjUuNywid2Vhay4wIjo0Ljg3LCJmdWxsLjAiOjMuMjQsImxheWVyMS4wIjozLjk3LCJsYXllcjIuMCI6Mi4wMSwibGF5ZXIyLjEiOjIuODIsImxheWVyMy4wIjo0LjI5LCJsYXllcjQuMCI6My4zNywibGF5ZXI0LjEiOjIuODIsImxheWVyNS4wIjo0LjQyLCJsYXllcjYuMCI6NC4zNSwiZG9uZTAuMCI6My43MSwiZG9uZTEuMCI6Mi4xNCwiZG9uZTIuMCI6My42NSwiZG9uZTMuMCI6Mi43NCwiZG9uZTQuMCI6My4zOSwiZG9uZTUuMCI6Mi41OCwicXVha2UuMCI6My43MSwicXVha2VPay4wIjoxLjI2LCJxdWFrZU9rLjEiOjEuNzYsImFnaXQuMCI6NC4yNSwiY29sbGFwc2UuMCI6NC45Nywicm9ib3QuMCI6MS4yOSwicm9ib3QuMSI6My4zOSwicmVsaWMuMCI6NC41NSwia25vY2suMCI6NC40OCwia25vY2tPay4xIjoyLjA4LCJoZW4uMCI6NC44NywiaGVhdC4wIjozLjYxLCJoYXJkLjAiOjQuMzUsImpldC4wIjozLjc2LCJjaW5lLjAiOjUuMjIsImNpbmUuMSI6My4wOCwiY2luZS4yIjo0Ljc3LCJjaW5lLjMiOjIuNTEsImNpbmUuNCI6Mi4zNCwidmVudC4wIjo1LjYxLCJhcmMuMCI6NC4yLCJyZXNvbi4wIjo0LjE0LCJiZWV0bGUuMCI6My40NiwiZmxvYXQuMCI6NC4zMSwicHVsc2UuMCI6My40MiwiY2hhcmdlLjAiOjQuMDMsImNyYW5lLjAiOjQuNywic3F1YXNoLjAiOjIuNDEsInN0b3JtLjAiOjIuODYsImh1cnJ5LjAiOjMuNDQsImhhbGYuMCI6My40OSwiaGF0Y2guMCI6My45MiwiaGF0Y2guMSI6Mi41MSwiaGF0Y2guMiI6Mi40OSwiYWZ0ZXIuMCI6NC4yNiwiYWZ0ZXIuMSI6Mi45Nn19</script>
+<script type="text/plain" data-a="gi.json">eyJ3aWR0aCI6IDEwMjQsICJkaW0iOiBbNDIsIDIyLCAzNl0sICJtaW4iOiBbLTMwLjc1LCAwLjM1LCAtMjYuMjVdLCAic3RlcCI6IDEuNSwgImZsb29yIjogeyJkaW0iOiBbMzEwLCAyNzBdLCAibWluIjogWy0zMSwgLTI3XSwgInNpemUiOiBbNjIsIDU0XX0sICJncm91cHMiOiBbeyJpZCI6ICJjZW5pdCIsICJtYXgiOiAxLjIzMjM0LCAiZmxvb3JNYXgiOiAxLjg0MDV9LCB7ImlkIjogImhvcml6b250ZSIsICJtYXgiOiAwLjg1MTI3LCAiZmxvb3JNYXgiOiAwLjI0NzQ4fSwgeyJpZCI6ICJzb2wwIiwgIm1heCI6IDAuMTI0MywgImZsb29yTWF4IjogMC4wMzkyOX0sIHsiaWQiOiAic29sMSIsICJtYXgiOiAwLjEzODcxLCAiZmxvb3JNYXgiOiAwLjA2MTA3fSwgeyJpZCI6ICJzb2wyIiwgIm1heCI6IDAuMTY0MjMsICJmbG9vck1heCI6IDAuMDcyMDR9LCB7ImlkIjogInNvbDMiLCAibWF4IjogMC4xNDQ4LCAiZmxvb3JNYXgiOiAwLjA1MTk3fSwgeyJpZCI6ICJzb2w0IiwgIm1heCI6IDAuMTMwMDIsICJmbG9vck1heCI6IDAuMDU2MjN9LCB7ImlkIjogInNvbDUiLCAibWF4IjogMC4xNDc2NywgImZsb29yTWF4IjogMC4wNjYyNn0sIHsiaWQiOiAic29sNiIsICJtYXgiOiAwLjE2MDU4LCAiZmxvb3JNYXgiOiAwLjAyNjQzfSwgeyJpZCI6ICJsYW1wYXJhcyIsICJtYXgiOiAwLjIxMjQsICJmbG9vck1heCI6IDAuMDIwMzZ9LCB7ImlkIjogIm5lb25lcyIsICJtYXgiOiAwLjE2MDAxLCAiZmxvb3JNYXgiOiAwLjA2MjQ0fSwgeyJpZCI6ICJiYXNlIiwgIm1heCI6IDAuMTIyMTUsICJmbG9vck1heCI6IDAuMDQ4NDl9LCB7ImlkIjogImFsYXJtYSIsICJtYXgiOiAxLjAsICJmbG9vck1heCI6IDEuMH0sIHsiaWQiOiAiaHVldm8iLCAibWF4IjogMC42NDEwNSwgImZsb29yTWF4IjogMC42MDgxN31dfQ==</script>
+<script type="module" src="juego.js?v=202701012135"></script>
+</body>
+</html>
