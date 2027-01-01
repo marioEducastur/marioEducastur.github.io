@@ -288,7 +288,7 @@ h2{font:400 clamp(30px,5.6vh,51px)/1.07 Anton;letter-spacing:.025em;transform:sk
 .pair{display:flex;justify-content:center;gap:clamp(20px,7vw,44px);margin-top:.5em}
 .panel .pair .sub{margin-top:0;min-height:44px;padding:0 4px;white-space:nowrap}
 .pair .sub span{display:flex;align-items:center;gap:.5em}
-.endless h2{font-size:clamp(36px,7vh,62px)}
+.endless h2{font-size:min(clamp(36px,7vh,62px),12.4vw);white-space:nowrap}
 .dare h2{margin-top:.5em}
 .summary strong{white-space:nowrap}
 @media(max-height:540px) and (orientation:landscape){
@@ -305,3 +305,59 @@ h2{font:400 clamp(30px,5.6vh,51px)/1.07 Anton;letter-spacing:.025em;transform:sk
 #sky i:nth-child(2){background:radial-gradient(ellipse 60% 60% at 82% -10%,#b9ccff66,transparent 66%),linear-gradient(#0a144080,#0a144014 50%,#0a144040)}
 #sky i:nth-child(3){background:radial-gradient(ellipse 110% 70% at 62% -10%,#ffb3c0b3,#ff9a8a47 48%,transparent 74%),linear-gradient(#f59ab02e,transparent 50%)}
 .sky1 i:nth-child(1),.sky2 i:nth-child(2),.sky3 i:nth-child(3){opacity:1!important}
+/* el combo se gasta: la raya dice cuánto queda, y cambia de color al subir */
+#chain:before{content:'';position:absolute;right:0;bottom:-.14em;width:100%;height:max(3px,.11em);border-radius:2px;background:currentColor;transform:scaleX(var(--left,0));transform-origin:right}
+#chain.r1{color:#ffe08a}
+#chain.r2{color:#ffb02e}
+#chain.r3{color:#ff7a1f}
+#chain.r4{color:#ff4b2b}
+#chain.r3,#chain.r4{font-size:clamp(23px,5vh,39px)}
+/* el fantasma de tu mejor partida */
+#pace{margin-right:auto;color:#8fe38a;letter-spacing:.02em}
+#pace.behind{color:#ff9a82}
+/* rodaje: los botones llevan su nombre y se encienden cuando toca usarlos */
+#actions .attack.show span{animation:call .45s infinite alternate}
+.novice #actions .attack b{display:block;position:absolute;left:50%;top:100%;transform:translateX(-50%);margin:0;font-size:clamp(10px,1.95vh,13px)}
+/* cartas entre oleadas */
+.held{pointer-events:none}
+.panel.pick{width:min(94vw,780px);background:linear-gradient(120deg,#172525e8,#0a1718ee 80%)}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;width:100%}
+.card{--tone:#ff9a2e;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:.5em;padding:1em .8em .9em;min-height:9.6em;text-align:center;white-space:normal;border:1.5px solid var(--tone);border-radius:5px;color:var(--cream);background:linear-gradient(170deg,#ffffff14,#ffffff05);box-shadow:inset 0 -3px var(--tone);animation:deal .32s both cubic-bezier(.2,1.3,.5,1)}
+.card:nth-child(2){animation-delay:.07s}
+.card:nth-child(3){animation-delay:.14s}
+@keyframes deal{0%{opacity:0;transform:translateY(24px) scale(.94)}100%{opacity:1;transform:none}}
+.card svg{flex:none;font-size:2.25em;color:var(--tone)}
+.card span{display:flex;flex-direction:column;gap:.3em}
+.card b{font:400 1.16em/1.1 Anton;letter-spacing:.025em}
+.card small{font-size:.9em;line-height:1.22;color:#d6dfd6}
+.card em{font-style:normal;font-size:.84em;line-height:1.2;color:#ffd36b}
+.card.life{--tone:#6fce86}
+.card.rage{--tone:#ff6442}
+.card.risk{--tone:#c08cff}
+.card.big{--tone:#ffd35a;background:linear-gradient(170deg,#ffd35a33,#ffffff08)}
+.card:active{transform:scale(.97);background:#ffffff26}
+@media(hover:hover){.card:hover{background:linear-gradient(170deg,#ffffff2b,#ffffff10)}}
+.card:focus-visible{outline:2px solid white;outline-offset:2px}
+.note.build{margin:.1em 0 .2em}
+/* cuánto faltó */
+.near{width:100%;height:9px;border-radius:5px;background:#ffffff1f;overflow:hidden;margin:.1em 0 .35em}
+.near i{display:block;height:100%;border-radius:5px;background:linear-gradient(90deg,#ff7a1f,#ffd35a);animation:fill .7s .15s both cubic-bezier(.2,.8,.3,1);transform-origin:left}
+@keyframes fill{0%{transform:scaleX(0)}}
+@media(orientation:portrait){
+  .cards{grid-template-columns:1fr;gap:10px}
+  .card{flex-direction:row;text-align:left;min-height:84px;padding:.7em .95em;gap:.95em;box-shadow:inset 3px 0 var(--tone)}
+  .card svg{font-size:2.1em}
+}
+@media(max-height:540px) and (orientation:landscape){
+  .panel.pick{width:min(95vw,720px);padding:11px 18px}
+  .panel.pick h2{margin-bottom:.3em;font-size:28px}
+  .card{min-height:0;padding:.65em .6em .7em;gap:.3em;font-size:15px}
+  .card svg{font-size:1.9em}
+  .near{height:7px}
+  .endless h2{font-size:30px;margin-bottom:.2em}
+  .result p{margin-bottom:.35em}
+  .result .summary{margin:.15em 0 .3em;padding:.3em 0}
+  .result .note{margin-top:.1em}
+}
+@media(max-height:350px) and (orientation:landscape){.card{font-size:13.5px}.panel.pick h2{font-size:23px}.result .note.build{display:none}.endless h2{font-size:26px}.panel.result .pair .sub{min-height:32px}.summary strong{font-size:1.4em}}
+@media(prefers-reduced-motion:reduce){.card,.near i{animation:none}}

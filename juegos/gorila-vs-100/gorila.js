@@ -351,15 +351,28 @@
   //   rush    ganas de embestir de los forzudos; rushHit, lo que quita su topetazo; heal, lo que cura un plátano
   var LEVELS = [
     { crowd: 6, grow: 40, hit: 5, rest: 0.5, turn: 0.1, wind: 0.95, pace: 0.98, tough: 0.5, stones: 0.35, stoneHit: 6, lead: 0.5, grips: 2, bite: 1.2, rush: 0.6, rushHit: 9, heal: 20 },
-    { crowd: 8, grow: 40, hit: 6, rest: 0.33, turn: 0.05, wind: 0.75, pace: 1.05, tough: 0.7, stones: 0.6, stoneHit: 9, lead: 0.9, grips: 4, bite: 1.6, rush: 1, rushHit: 14, heal: 15 },
-    { crowd: 9, grow: 40, hit: 7, rest: 0.31, turn: 0.045, wind: 0.68, pace: 1.13, tough: 0.8, stones: 0.85, stoneHit: 11, lead: 1, grips: 6, bite: 2, rush: 1.5, rushHit: 17, heal: 12 }
+    { crowd: 8, grow: 40, hit: 7, rest: 0.33, turn: 0.05, wind: 0.75, pace: 1.05, tough: 0.85, stones: 0.65, stoneHit: 9, lead: 0.9, grips: 4, bite: 1.6, rush: 1, rushHit: 15, heal: 15 },
+    { crowd: 9, grow: 40, hit: 9, rest: 0.28, turn: 0.045, wind: 0.68, pace: 1.13, tough: 0.8, stones: 0.85, stoneHit: 11, lead: 1, grips: 6, bite: 2, rush: 1.5, rushHit: 17, heal: 12 }
   ];
+  // Las primeras partidas van de menos a más: la primera se parece a esta fila y cada una se acerca un poco más a la dificultad elegida.
+  // Los peligros también llegan de uno en uno: al principio nadie embiste ni se agarra. En Brutal no hay rodaje, que para eso se elige
+  var GENTLE = { crowd: 4, grow: 60, hit: 3, rest: 0.9, turn: 0.38, wind: 1.55, pace: 0.86, tough: 0.1, stones: 0.14, stoneHit: 4, lead: 0, grips: 0, bite: 0.6, rush: 0, rushHit: 5, heal: 30 };
+  function softened(t, ease) {
+    if (!ease) return t;
+    const soft = {};
+    for (const key in t) soft[key] = t[key] + (GENTLE[key] - t[key]) * ease;
+    soft.grips = ease > 0.5 ? 0 : round(soft.grips);
+    if (ease > 0.6) soft.rush = 0;
+    return soft;
+  }
   // El modo sin fin arranca entre fácil y normal, y cada oleada aprieta un poco más, también por encima de brutal.
+  //   step, lo que sube por oleada; hit, lo que crece cada golpe; hp, cada cuántas oleadas aguantan un golpe más
+  var CLIMB = { step: 0.27, hit: 0.07, hp: 4 };
   function tuning(level, wave) {
     if (!wave) return LEVELS[level];
-    const k = min(3.6, 0.2 + 0.17 * (wave - 1)), i = min(1, floor(k)), a = LEVELS[i], b = LEVELS[i + 1], t = {};
+    const k = min(6, 0.2 + CLIMB.step * (wave - 1)), i = min(1, floor(k)), a = LEVELS[i], b = LEVELS[i + 1], t = {};
     for (const key in a) t[key] = a[key] + (b[key] - a[key]) * (k - i);
-    return Object.assign(t, { grow: 1e9, crowd: min(28, t.crowd), rest: max(0.26, t.rest), turn: max(0.05, t.turn), wind: max(0.62, t.wind), tough: min(0.8, t.tough), grips: min(7, round(t.grips)), heal: max(9, t.heal) });
+    return Object.assign(t, { grow: 1e9, hit: t.hit * (1 + CLIMB.hit * (wave - 1)), crowd: min(28, t.crowd), rest: max(0.26, t.rest), turn: max(0.05, t.turn), wind: max(0.62, t.wind), tough: min(0.8, t.tough), grips: min(7, round(t.grips)), heal: max(9, t.heal) });
   }
   var turn = (a, b, k) => a + atan2(sin(b - a), cos(b - a)) * min(1, k);
   var range = (a, b) => a + (b - a) * random();
@@ -375,6 +388,33 @@
   }
   // dónde se cuelgan: los primeros, de las patas y los costados; los demás, a la espalda. Ángulo desde el frente, distancia y altura
   var HOLDS = [[2.35, 1.5, 0], [-2.35, 1.5, 0], [1.45, 1.62, 0], [-1.45, 1.62, 0], [2.86, 1.06, 1.02], [-2.86, 1.06, 1.06], [3.14, 1.5, 0.05]];
+  // Mejoras del modo sin fin: al acabar cada oleada eliges una de tres.
+  //   max, cuántas veces se puede coger; with, con cuáles se multiplica; big, las que solo salen cada cinco oleadas
+  var PERKS = {
+    fists: { max: 2, with: ["reach", "bowl", "giant"] },
+    reach: { max: 2, with: ["fists", "giant"] },
+    quake: { max: 2, with: ["haste", "seismic"] },
+    haste: { max: 2, with: ["quake"] },
+    dash: { max: 2, with: ["seismic"] },
+    bowl: { max: 2, with: ["fists"] },
+    hide: { max: 3, with: ["leech"] },
+    hunger: { max: 2, with: ["rage"] },
+    rage: { max: 2, with: ["fury", "roar", "beast", "hunger"] },
+    fury: { max: 2, with: ["rage", "roar"] },
+    roar: { max: 1, with: ["rage", "fury"] },
+    leech: { max: 2, with: ["hide"] },
+    swift: { max: 2, with: [] },
+    bat: { max: 1, with: ["rage"] },
+    rest: { max: 99, with: [] },
+    double: { max: 99, with: [] },
+    giant: { max: 1, big: true, with: ["fists", "reach"] },
+    seismic: { max: 1, big: true, with: ["dash", "quake"] },
+    beast: { max: 1, big: true, with: ["rage", "fury"] },
+    feast: { max: 99, big: true, with: ["hunger"] }
+  };
+  // a más combo, más deprisa se llena la furia
+  var STREAKS = [10, 25, 50, 100];
+  var streak = (combo) => STREAKS.filter((n) => combo >= n).length;
   // cuántos hombres distintos hay: los del montón y los forzudos
   var REGULARS = 87;
   var STRONGMEN = 13;
@@ -388,8 +428,9 @@
   }
   var Battle = class {
     constructor(level = 1, notify = () => {
-    }, mode = "cien") {
+    }, mode = "cien", ease = 0) {
       this.level = level;
+      this.ease = level === 2 && mode === "cien" ? 0 : ease;   // rodaje: 1 en la primera partida, 0 cuando ya se sabe jugar
       this.mode = mode;
       this.notify = notify;
       this.hero = {
@@ -448,12 +489,23 @@
       this.spawnClock = 0;
       this.pause = 0;
       this.nextFruit = 18;
+      this.furyFull = FURY;
+      this.instinct = 1;   // la remontada: una por partida, y en el modo sin fin, otra cada cuatro oleadas
+      this.splits = [];    // a qué segundo cayó cada quinto hombre: con la mejor partida se hace el fantasma
+      this.slow = 0;
+      this.perks = {};
+      this.picks = 0;
+      this.choosing = null;
+      this.girth = 1;
+      this.crews = shuffled(CREWS.length);
+      if (ease) this.crews.sort((a, b) => (b === 1) - (a === 1));   // para empezar, los del flotador, que son los más fáciles
+      this.crew = null;
       if (mode === "sinfin") {
         this.pause = 0.01;
-        this.tune = tuning(1, 1);
+        this.tune = softened(tuning(1, 1), this.ease);
         return;
       }
-      const t = this.tune = tuning(level);
+      const t = this.tune = softened(tuning(level), this.ease);
       for (let [count, r] of [[8, 7.65], [15, 12], [29, 16.75], [48, 19.4]]) {
         for (let i = 0; i < count; i++) {
           const j = this.serial, elite = j > 20 && j % 6 === 0;
@@ -463,10 +515,13 @@
         }
       }
     }
-    man(angle, radius, elite) {
+    owned(key) {
+      return this.perks[key] || 0;
+    }
+    man(angle, radius, elite, dressed) {
       const id = this.serial++;
-      const look = elite ? REGULARS + this.strong[this.strongSerial++ % STRONGMEN] : this.plain[(id - this.strongSerial) % REGULARS];
-      const hp = elite ? 5 : stamina(random(), this.tune.tough);
+      const look = dressed !== void 0 ? dressed : elite ? REGULARS + this.strong[this.strongSerial++ % STRONGMEN] : this.plain[(id - this.strongSerial) % REGULARS];
+      const more = this.wave ? floor((this.wave - 1) / CLIMB.hp) : 0, hp = elite ? 5 + 2 * more : stamina(random(), this.tune.tough) + more;
       return {
         id,
         x: sin(angle) * radius,
@@ -475,6 +530,9 @@
         angle: angle + PI,
         phase: range(0, TAU),
         look,
+        helmet: !!looks[look].helmet,   // aguanta un golpe flojo
+        float: looks[look].float ? 1 : 0,   // rebota
+        gift: looks[look].gift || 0,   // lleva comida
         elite,
         hp,
         maxHp: hp,
@@ -542,6 +600,7 @@
     act(key, input2, moving) {
       let h = this.hero, target = this.target(input2, key === "dash" ? 35 : 6.4);
       h.grab = false;
+      h.fresh = this.request[key] > 0;   // recién pulsado, no mantenido
       this.passenger = null;
       h.action = key;
       h.progress = 0;
@@ -561,12 +620,12 @@
         this.emit("swing", h.x, h.z, { heavy: h.heavy });
       } else if (key === "slam") {
         h.duration = 0.87;
-        h.slam = SLAM;
+        h.slam = h.slamFull = SLAM * 0.72 ** this.owned("haste");
         h.immune = max(h.immune, 0.7);
         this.emit("leap", h.x, h.z);
       } else {
         h.duration = 0.385;
-        h.dash = DASH;
+        h.dash = h.dashFull = DASH * 0.65 ** this.owned("dash");
         h.immune = max(h.immune, 0.42);
         this.emit("rush", h.x, h.z, { angle: h.aim });
       }
@@ -591,10 +650,51 @@
     fell(e) {
       e.hp = 0;
       e.dead = true;
+      e.helmet = false;
       this.ko++;
+      if (this.ko % 5 === 0) this.splits.push(round(this.time * 10) / 10);
+      if (e.float) e.projectile = 6;
+      if (e.gift) {
+        e.gift = 0;
+        this.fruit.push({ x: e.x, z: e.z, age: 0, turn: range(0, TAU) });
+        this.emit("gift", e.x, e.z);
+      }
+      if (this.fury && this.owned("beast")) this.fury = min(this.furyFull, this.fury + 0.35);
+      if (this.owned("leech")) this.hero.hp = min(100, this.hero.hp + 0.3 * this.owned("leech"));
+    }
+    charge(n) {
+      if (!this.fury) this.energy += n * (1 + 0.35 * this.owned("rage")) * (1 + 0.1 * streak(this.combo));
+    }
+    enrage(time) {
+      const h = this.hero;
+      this.energy = 0;
+      this.fury = this.furyFull = time;
+      this.emit("fury", h.x, h.z, { roar: this.owned("roar") });
+      if (this.owned("roar")) this.strike("roar");
+    }
+    // con un pie en la tumba sale la furia: da una oportunidad de darle la vuelta
+    rescue() {
+      const h = this.hero;
+      if (h.hp <= 0 || h.hp > 20 || !this.instinct) return;
+      this.instinct = 0;
+      h.immune = 1.1;
+      this.emit("instinct", h.x, h.z);
+      this.enrage(3.4);
+    }
+    // el casco se lleva el primer golpe; si es flojo, el hombre ni se entera
+    dent(e, dx, dz, hard) {
+      if (!e.helmet) return false;
+      e.helmet = false;
+      this.emit("helmet", e.x, e.z, { dx, dz, who: e });
+      if (hard) return false;
+      e.wind = e.punch = e.flight = e.vx = e.vz = e.vy = 0;
+      e.stun = 0.34;
+      return true;
     }
     score(n, time = 2) {
+      const before = streak(this.combo);
       this.combo += n;
+      if (streak(this.combo) > before) this.emit("streak", this.hero.x, this.hero.z, { rank: streak(this.combo), combo: this.combo });
       this.comboTime = max(this.comboTime, time);
       this.bestCombo = max(this.bestCombo, this.combo);
     }
@@ -611,40 +711,49 @@
       this.fell(e);
       this.toss(e, sx, sz, 16.9, 5.25);
       e.spin *= 1.83;
-      e.projectile = true;
+      e.projectile = max(e.projectile || 0, 1 + 2 * this.owned("bowl"));
       this.score(1, 2.25);
       this.hitStop = 0.043;
       this.emit("throw", e.x, e.z, { dx: sx, dz: sz, who: e });
     }
     strike(kind) {
-      let h = this.hero, slam = kind === "slam", dash = kind === "dash";
-      const rangeHit = slam ? 4.8 : dash ? 2.36 : h.heavy ? 3.5 : 3.05;
+      // tremor es el terremoto pequeño de la embestida sísmica, y roar, el rugido que tumba
+      const h = this.hero, tremor = kind === "tremor", roar = kind === "roar", slam = kind === "slam" || tremor || roar, dash = kind === "dash", big = this.owned("giant");
+      const wide = 1 + 0.22 * this.owned("quake") + 0.1 * big, long = 1 + 0.16 * this.owned("reach") + 0.12 * big, extra = this.owned("fists") + big;
+      const rangeHit = roar ? 5 : tremor ? 3.3 * wide : slam ? 4.8 * wide : (dash ? 2.36 : h.heavy ? 3.5 : 3.05) * long;
+      if (kind === "punch" && h.fresh) this.bat();
+      if (kind === "slam") this.stones = this.stones.filter((s) => {   // el terremoto parte las piedras que van a caer dentro
+        if (s.mine || s.T - s.t > 0.7 || dist({ x: s.tx, z: s.tz }, h) > rangeHit) return true;
+        this.emit("shatter", s.x, s.z, { y: s.y });
+        return false;
+      });
       let victims = [];
       const sx = sin(h.aim), sz = cos(h.aim);
       for (let e of this.men) {
-        if (e.dead || e.carried || e.last === h.serial || e.y > 1.58) continue;
+        if (e.dead || e.carried || e.last === h.serial && !roar || e.y > 1.58) continue;
         let dx = e.x - h.x, dz = e.z - h.z, d = sqrt(dx * dx + dz * dz) || 1e-3;
         if (d > rangeHit) continue;
         let dot = (dx * sx + dz * sz) / d;
         if (!e.latched && !slam && !dash && dot < (h.heavy ? -0.1 : 0.29)) continue;
-        victims.push({ e, dx: dx / d, dz: dz / d, d, hit: slam && d < 2.7 ? 2 : 1 });
+        victims.push({ e, dx: dx / d, dz: dz / d, d, hit: roar ? 1 : slam ? (!tremor && d < 2.7 * wide ? 2 : 1) + big : 1 + extra });
       }
       if (!slam && !dash) {
         victims.sort((a, b) => a.d - b.d);
-        victims.length = min(victims.length, h.heavy ? 3 : 2);
+        victims.length = min(victims.length, (h.heavy ? 3 : 2) + this.owned("reach"));
       }
       let count = victims.length;
-      if (slam) this.emit("quake", h.x, h.z, { power: count, angle: h.angle });
+      if (slam && !roar) this.emit("quake", h.x, h.z, { power: count, angle: h.angle, small: tremor });
       if (!dash && !slam) this.emit("arc", h.x, h.z, { angle: h.aim, side: h.side, heavy: h.heavy });
       if (!count) return;
       this.score(count);
       const held = this.count((e) => e.latched);
       for (let { e, dx, dz, hit } of victims) {
         e.last = h.serial;
+        if (this.dent(e, dx, dz, slam || dash || h.heavy)) continue;
         e.hp -= hit + (this.fury > 0 ? 1 : 0) + (e.elite && h.heavy && !dash ? 1 : 0);
         e.flash = 0.062;
         e.active = true;
-        if (!this.fury) this.energy += 2.43;
+        this.charge(2.43);
         if (e.elite && e.hp > 0 && !slam && !dash && !h.heavy) {
           // los forzudos encajan un golpe suelto sin inmutarse
           this.emit("impact", e.x, e.z, { dx, dz, ko: false, who: e });
@@ -660,25 +769,39 @@
         this.emit("impact", e.x, e.z, { dx, dz, ko: dead, who: e });
       }
       if (held > 1 && !this.count((e) => e.latched)) this.emit("free", h.x, h.z, { count: held });
-      if (!dash) this.hitStop = slam ? 0.058 : h.heavy ? 0.04 : 0.024;
+      if (!dash && !tremor) this.hitStop = slam ? 0.058 : h.heavy ? 0.04 : 0.024;
       this.emit("hit", h.x, h.z, { count, big: slam || h.heavy });
+    }
+    // devolver una piedra de un puñetazo: hay que soltarlo justo antes de que caiga, no vale tenerlo pulsado
+    bat() {
+      const h = this.hero, time = this.owned("bat") ? 0.5 : 0.3;
+      for (const s of this.stones) {
+        if (s.mine || s.T - s.t > time || dist({ x: s.tx, z: s.tz }, h) > 2.7) continue;
+        const to = s.by && !s.by.dead && !s.by.latched ? s.by : this.target({ x: sin(h.aim), z: cos(h.aim) }, 15) || { x: h.x + sin(h.aim) * 8, z: h.z + cos(h.aim) * 8 };
+        Object.assign(s, { mine: true, x0: s.x, z0: s.z, y0: s.y, tx: to.x, tz: to.z, t: 0, T: 0.45, top: 0.35 });
+        this.hitStop = 0.07;
+        this.charge(15);
+        this.score(1);
+        this.emit("bat", s.x, s.z, { y: s.y });
+      }
     }
     hurt(amount, angle, by) {
       let h = this.hero;
       if (h.immune > 0 || this.over) return false;
-      amount = Math.ceil(amount * (this.fury ? 0.5 : 1));
+      amount = Math.ceil(amount * (this.fury ? 0.5 : 1) * 0.82 ** (this.owned("hide") + this.owned("giant")));
       h.hp = max(0, h.hp - amount);
       h.immune = this.tune.rest;
       h.hurt = 0.32;
-      if (!this.fury) this.energy += 3;
+      this.charge(3);
       this.emit("hurt", h.x, h.z, { angle, damage: amount, by });
+      this.rescue();
       return true;
     }
     control(dt, input2) {
       let h = this.hero;
       let mag = sqrt(input2.x * input2.x + input2.z * input2.z), moving = mag > 0.08;
       // cada hombre colgado pesa
-      let speed = (this.fury ? 8.7 : 7.4) * min(1, mag) * max(0.45, 1 - 0.11 * this.grips);
+      let speed = (this.fury ? 8.7 : 7.4) * (1 + 0.12 * this.owned("swift")) * min(1, mag) * max(0.45, 1 - 0.11 * this.grips);
       const x0 = h.x, z0 = h.z;
       h.hurt = stepDown(h.hurt, dt);
       h.immune = stepDown(h.immune, dt);
@@ -737,6 +860,7 @@
           if (k < 0.62 && u >= 0.62) this.strike("slam");
         }
         if (u >= 1) {
+          if (h.action === "dash" && this.owned("seismic")) this.strike("tremor");
           h.action = "";
           h.progress = 0;
         }
@@ -758,11 +882,10 @@
       h.vx += ((h.x - x0) / dt - h.vx) * k;
       h.vz += ((h.z - z0) / dt - h.vz) * k;
       if (this.energy >= 100) {
-        this.energy = 0;
-        this.fury = FURY;
         h.hp = min(100, h.hp + 4);
-        this.emit("fury", h.x, h.z);
+        this.enrage(FURY + 2 * this.owned("fury"));
       }
+      this.girth += ((this.owned("giant") ? 1.16 : 1) - this.girth) * min(1, dt * 3);
     }
     dispatch() {
       const h = this.hero, t = this.tune;
@@ -802,19 +925,35 @@
         const u = min(1, s.t / s.T);
         s.x = s.x0 + (s.tx - s.x0) * u;
         s.z = s.z0 + (s.tz - s.z0) * u;
-        s.y = 1.9 * (1 - u) + 4 * s.top * u * (1 - u);
+        s.y = (s.y0 ?? 1.9) * (1 - u) + 4 * s.top * u * (1 - u);
         if (u < 1) {
           this.stones[n++] = s;
           continue;
         }
         this.emit("crash", s.x, s.z);
+        if (s.mine) {   // devuelta: tumba a los que pille donde cae
+          const reach = this.owned("bat") ? 3 : 2;
+          for (const f of this.men) {
+            const d = dist(f, s) || 1e-3;
+            if (f.dead || f.carried || d > reach) continue;
+            f.hp -= 3 + this.owned("fists");
+            f.latched = 0;
+            const dead = f.hp <= 0, dx = (f.x - s.x0) / 8, dz = (f.z - s.z0) / 8;
+            if (dead) this.fell(f);
+            this.toss(f, (f.x - s.x) / d + dx * 0.5, (f.z - s.z) / d + dz * 0.5, 6.5, 5);
+            this.score(1);
+            this.emit("impact", f.x, f.z, { ko: dead, dx, dz, who: f });
+          }
+          continue;
+        }
         if (dist(s, h) < 1.45 && h.y < 0.9) this.hurt(t.stoneHit, atan2(s.tx - s.x0, s.tz - s.z0), "piedra");
         for (const f of this.men) {   // y si cae en uno de los suyos, peor para él
           if (f.dead || f.carried || f.latched || f.elite || dist(f, s) > 0.95) continue;
+          const a = range(0, TAU);
+          if (this.dent(f, sin(a), cos(a))) continue;
           f.hp--;
           const dead = f.hp <= 0;
           if (dead) this.fell(f);
-          const a = range(0, TAU);
           this.toss(f, sin(a), cos(a), 3.4, 3.1);
           this.emit("impact", f.x, f.z, { ko: dead, dx: sin(a) * 0.3, dz: cos(a) * 0.3, who: f });
         }
@@ -825,7 +964,7 @@
       const h = this.hero, t = this.tune, d = dist(e, h), T = clamp(d / 12.5, 0.78, 1.3), a = range(0, TAU), r = range(0, 0.75);
       const p = { x: h.x + h.vx * T * t.lead + sin(a) * r, z: h.z + h.vz * T * t.lead + cos(a) * r };
       limit(p, ARENA);
-      this.stones.push({ x0: e.x, z0: e.z, x: e.x, z: e.z, y: 1.9, tx: p.x, tz: p.z, t: 0, T, top: 1.5 + d * 0.11, spin: range(-9, 9), size: range(0.17, 0.25) });
+      this.stones.push({ x0: e.x, z0: e.z, x: e.x, z: e.z, y: 1.9, tx: p.x, tz: p.z, t: 0, T, top: 1.5 + d * 0.11, by: e, spin: range(-9, 9), size: range(0.17, 0.25) });
       e.punch = 0.275;
       this.emit("stone", e.x, e.z);
     }
@@ -835,41 +974,54 @@
       for (const f of this.fruit) {
         f.age += dt;
         if (dist(f, h) < 1.9 && f.age > 0.3) {
-          h.hp = min(100, h.hp + round(this.tune.heal));
-          this.emit("eat", f.x, f.z, { heal: round(this.tune.heal) });
-        } else if (f.age < 16) this.fruit[n++] = f;
+          // el mismo plátano vale para dos cosas: si te falta vida, cura; si no, llena la furia. El dorado, las dos
+          const heal = f.gold ? 45 : round(this.tune.heal * (1 + 0.5 * this.owned("hunger"))), rage = f.gold || h.hp > 92;
+          if (f.gold || !rage) h.hp = min(100, h.hp + heal);
+          if (rage) this.charge(f.gold ? 100 : 50);
+          this.emit("eat", f.x, f.z, { heal: rage && !f.gold ? 0 : heal, gold: f.gold });
+        } else if (f.age < (f.gold ? 9 : 16)) this.fruit[n++] = f;
       }
       this.fruit.length = n;
       if (this.mode === "cien" && this.ko >= this.nextFruit && this.ko < 92) {
         this.nextFruit += 20;
-        this.dropFruit();
+        this.dropFruit(random() < 0.12);
       }
     }
-    dropFruit() {
-      const h = this.hero;
+    dropFruit(gold = false) {
+      const h = this.hero, far = gold ? 8.5 : 5.5;
       let p = { x: 0, z: 0 };
       for (let i = 0; i < 12; i++) {
         const a = range(0, TAU), r = range(2, 10.5);
         p = { x: sin(a) * r, z: cos(a) * r };
-        if (dist(p, h) > 5.5) break;
+        if (dist(p, h) > far) break;
       }
-      this.fruit.push({ ...p, age: 0, turn: range(0, TAU) });
-      this.emit("fruit", p.x, p.z);
+      this.fruit.push({ ...p, age: 0, turn: range(0, TAU), gold });
+      this.emit("fruit", p.x, p.z, { gold });
     }
     // modo sin fin: cada oleada sale corriendo de la selva por dos o tres sitios
     waves(dt) {
       if (this.pause > 0) {
         this.pause -= dt;
         if (this.pause <= 0) {
+          if (this.picks) {
+            this.choosing = this.deal();
+            this.emit("choose", 0, 0, { cards: this.choosing });
+            return;
+          }
           this.wave++;
-          this.tune = tuning(1, this.wave);
-          this.waveSize = this.toSpawn = min(52, 10 + 5 * this.wave);
+          // en el modo sin fin el rodaje dura cuatro oleadas: si durase más, la primera marca sería imposible de superar
+          this.tune = softened(tuning(1, this.wave), this.ease * max(0, 1 - (this.wave - 1) / 4));
+          // cada tres oleadas viene una cuadrilla, y cada una pide pelear de otra manera
+          const crew = this.crew = this.wave % 3 ? null : CREWS[this.crews[(this.wave / 3 - 1) % CREWS.length]];
+          if (crew) this.tune.stones *= crew.stones || 1;
+          this.waveSize = this.toSpawn = round(min(56, 10 + 5 * this.wave) * (crew ? crew.size : 1) * (this.doubled ? 1.7 : 1));
+          if (this.wave % 4 === 1 && this.wave > 1) this.instinct = 1;
           this.waveStart = this.ko;
           this.spawnClock = 0;
           this.doors = Array.from({ length: 2 + this.wave % 3 }, () => range(0, TAU));
           this.men = this.men.filter((e) => !(e.landed && e.fall > 9));
-          this.emit("wave", 0, 0, { wave: this.wave });
-          if (this.wave > 1) this.dropFruit();
+          this.emit("wave", 0, 0, { wave: this.wave, crew });
+          if (this.wave > 1) for (let i = 0; i <= this.owned("hunger"); i++) this.dropFruit(!i && random() < 0.14);
         }
         return;
       }
@@ -877,9 +1029,13 @@
         this.spawnClock -= dt;
         while (this.toSpawn && this.spawnClock <= 0) {
           this.spawnClock += 0.1;
-          const n = this.waveSize - this.toSpawn--, elite = this.wave > 1 && n % max(4, 9 - floor(this.wave / 2)) === 3;
-          const a = this.doors[n % this.doors.length] + range(-0.34, 0.34), e = this.man(a, 21.2, elite);
-          e.home = range(6.5, 15);
+          const crew = this.crew, n = this.waveSize - this.toSpawn--, elite = crew ? !!crew.strong : this.wave > 1 && n % max(4, 9 - floor(this.wave / 2)) === 3;
+          const a = this.doors[n % this.doors.length] + range(-0.34, 0.34), e = this.man(a, 21.2, elite, crew && !elite ? crew.looks[n % crew.looks.length] : void 0);
+          if (crew) {
+            e.speed *= crew.speed || 1;
+            if (crew.frail) e.hp = e.maxHp = 1;
+          }
+          e.home = range(6.5, max(9.5, 15.5 - this.wave * 0.6));   // el corro se va cerrando
           e.base = a + range(-1.1, 1.1);
           e.fresh = 1.6;
           this.men.push(e);
@@ -889,8 +1045,43 @@
         this.pause = 2.5;
         this.beat = 2.2;
         this.hero.hp = min(100, this.hero.hp + 8);
+        this.picks = this.doubled ? 2 : 1;
+        this.doubled = false;
         this.emit("clear", this.hero.x, this.hero.z, { wave: this.wave });
       }
+    }
+    // tres cartas distintas. Si vas justo de vida suele salir la cura, y se procura que alguna combine con lo que ya tienes
+    deal() {
+      const free = (k) => this.owned(k) < PERKS[k].max, big = this.wave % 5 === 0 && this.picks === 1;
+      let pool = Object.keys(PERKS).filter((k) => free(k) && !!PERKS[k].big === big && k !== "rest" && k !== "double");
+      const cards = [], take = (k) => {
+        cards.push(k);
+        pool = pool.filter((q) => q !== k);
+      };
+      const some = (list) => list[floor(random() * list.length)];
+      if (!big) {
+        if (this.hero.hp < 50 && random() < 0.7) take("rest");
+        else if (this.wave > 1 && random() < 0.35) take("double");
+        const pairs = pool.filter((k) => PERKS[k].with.some((q) => this.owned(q)));
+        if (pairs.length && random() < 0.6) take(some(pairs));
+      }
+      while (cards.length < 3 && pool.length) take(some(pool));
+      if (cards.length < 3 && !cards.includes("rest")) cards.push("rest");
+      return cards.sort(() => random() - 0.5);
+    }
+    choose(key) {
+      if (!this.choosing || !this.choosing.includes(key)) return false;
+      const h = this.hero;
+      this.choosing = null;
+      this.picks--;
+      this.pause = 0.01;
+      if (key === "rest") h.hp = min(100, h.hp + 40);
+      else if (key === "double") this.doubled = true;
+      else if (key === "feast") {
+        h.hp = 100;
+        for (let i = 0; i < 5; i++) this.dropFruit();
+      } else this.perks[key] = this.owned(key) + 1;
+      return true;
     }
     opponents(dt) {
       const h = this.hero, t = this.tune;
@@ -918,11 +1109,11 @@
             if (e.projectile && e.y < 1.98) {
               for (let f of this.men) {
                 if (f === e || f.dead || f.carried || dist(e, f) > 1.21 || f.stun) continue;
-                f.hp--;
+                f.hp -= 1 + this.owned("fists");
                 const dead = f.hp <= 0;
                 if (dead) this.fell(f);
                 this.toss(f, e.vx * 0.12, e.vz * 0.12, 5.12, 3.58);
-                e.projectile = false;
+                e.projectile--;
                 this.score(1);
                 this.emit("impact", f.x, f.z, { ko: dead, dx: f.vx * 0.2, dz: f.vz * 0.2, who: f });
                 break;
@@ -930,8 +1121,12 @@
             }
             if (e.y <= 0) {
               e.y = 0;
-              e.projectile = false;
-              if (e.dead) {
+              if (e.dead && e.float && e.bounce < 4 && e.vy < -2) {   // con flotador, sale botando
+                e.vy = max(3.6, -e.vy * 0.72);
+                e.bounce++;
+                this.emit("boing", e.x, e.z);
+              } else if (e.dead) {
+                e.projectile = 0;
                 if (!e.bounce && e.vy < -4.4) {
                   e.vy = -e.vy * 0.24;
                   e.bounce = 1;
@@ -945,7 +1140,7 @@
                 }
               } else e.vy = 0;
             }
-            let drag = max(0, 1 - dt * (e.dead ? 0.87 : 3.26));
+            let drag = max(0, 1 - dt * (e.dead ? e.float ? 0.3 : 0.87 : 3.26));
             e.vx *= drag;
             e.vz *= drag;
             if (!e.stun && !e.dead) e.y = 0;
@@ -959,8 +1154,8 @@
           const [hold, reach, lift] = HOLDS[e.slot];
           e.latched = stepDown(e.latched, dt);
           e.climb = min(1, e.climb + dt * 4);
-          e.x = h.x + sin(h.angle + hold) * reach;
-          e.z = h.z + cos(h.angle + hold) * reach;
+          e.x = h.x + sin(h.angle + hold) * reach * this.girth;
+          e.z = h.z + cos(h.angle + hold) * reach * this.girth;
           e.y = h.y + lift * e.climb;
           e.angle = h.angle + hold + PI;
           e.punch = 0;
@@ -983,8 +1178,18 @@
           limit(e, 20);
           for (const f of this.men) {
             if (f === e || f.dead || f.stun || f.carried || f.latched || f.elite || dist(e, f) > 1.15) continue;
-            const side = (f.x - e.x) * cos(e.dir) - (f.z - e.z) * sin(e.dir) > 0 ? 1 : -1;
-            this.toss(f, cos(e.dir) * side + sin(e.dir) * 0.4, sin(e.dir) * -side + cos(e.dir) * 0.4, 5.4, 2.6);
+            const side = (f.x - e.x) * cos(e.dir) - (f.z - e.z) * sin(e.dir) > 0 ? 1 : -1, dx = cos(e.dir) * side + sin(e.dir) * 0.4, dz = sin(e.dir) * -side + cos(e.dir) * 0.4;
+            const dead = !this.dent(f, dx, dz, true) && --f.hp <= 0;   // se lleva por delante a los suyos
+            if (dead) this.fell(f);
+            this.toss(f, dx, dz, 5.4, dead ? 4.4 : 2.6);
+            this.emit("impact", f.x, f.z, { ko: dead, dx, dz, who: f });
+          }
+          // esquivarlo por los pelos frena el tiempo un instante y da furia
+          if (!e.missed && dist(e, h) < 2.7 && h.action === "dash") {
+            e.missed = true;
+            this.slow = 0.5;
+            this.charge(18);
+            this.emit("dodge", h.x, h.z);
           }
           if (dist(e, h) < 1.95 && h.y < 0.9) {
             if (this.hurt(t.rushHit, e.dir, "forzudo")) {
@@ -1008,6 +1213,7 @@
           if (e.aim <= 0) {
             e.aim = 0;
             e.run = 0.68;
+            e.missed = false;
             this.emit("charge", e.x, e.z, { angle: e.dir });
           }
         } else if (e.cast > 0) {
@@ -1084,6 +1290,7 @@
         this.bitten -= n;
         h.hp = max(0, h.hp - n);
         this.emit("bite", h.x, h.z, { damage: n, by: "agarre" });
+        this.rescue();
       }
       this.crowd();
     }
@@ -1108,8 +1315,9 @@
           }
         }
         let dx = e.x - h.x, dz = e.z - h.z, d = sqrt(dx * dx + dz * dz) || 1e-3;
-        if (d < 1.78) {
-          let c = 1.78 / d;
+        const body = 1.78 * this.girth;
+        if (d < body) {
+          let c = body / d;
           e.x = h.x + c * dx;
           e.z = h.z + c * dz;
         }
@@ -1126,7 +1334,7 @@
         }
         return;
       }
-      if (this.age < 0.95) return;
+      if (this.age < 0.95 || this.choosing) return;
       this.time += dt;
       this.comboTime = stepDown(this.comboTime, dt);
       if (!this.comboTime) this.combo = 0;
@@ -1276,7 +1484,7 @@
     return pt(m.bones[m.limbs[side === 1 ? 1 : 0].hand], 0, -0.13, 0.14);
   }
 
-  // ---------------------------------------------------------------- cien hombres distintos
+  // ---------------------------------------------------------------- cien hombres distintos (y las cuadrillas)
   // Ochenta y siete del montón y trece forzudos. De rojo solo van los forzudos, para que se les vea venir.
   //   top, top2, top3    colores de la prenda de arriba (sin top, a pecho descubierto) y print, su dibujo
   //   sleeve             0 sin mangas, 1 cortas, 2 largas; arms, su color si es otro
@@ -1300,7 +1508,7 @@
     // profesor, con coderas
     { s: 5, hair: "grey", hairdo: "fringe", beard: "full", glasses: 1, top: 0x82703f, sleeve: 2, elbow: 0x503024, hem: 1, puff: 0.016, open: 0xc9c2ab, neck: 1, tie: 0x405137, legs: 0x4d4332, shoe: 0x503024 },
     // cocina y sala
-    { s: 2, hair: "black", hairdo: "crop", beard: "tache", top: 0xf1f1f1, sleeve: 2, hem: 1, apron: 0xe1e1e1, legs: 0x363740, print: "buttons", top2: 0x282828, shoe: 0x1d1d1d, hat: "chef", hatColor: 0xf4f4f4, fat: 1 },
+    { s: 2, hair: "black", hairdo: "crop", beard: "tache", top: 0xf1f1f1, sleeve: 2, hem: 1, apron: 0xe1e1e1, legs: 0x363740, print: "buttons", top2: 0x282828, shoe: 0x1d1d1d, hat: "chef", hatColor: 0xf4f4f4, fat: 1, gift: 1 },
     { s: 1, hair: "black", hairdo: "side", top: 0xededed, sleeve: 2, vest: 0x1e1e24, bow: 0x18181a, apron: 0x1e1e24, legs: 0x1e1e24, shoe: 0x141414, fat: -0.4 },
     // obra y taller
     { s: 3, hair: "brown", beard: "stubble", hairdo: "crop", top: 0x8e8e8e, sleeve: 1, hem: 1, vest: 0xea701d, bands: 0xdddddd, legs: 0x3f5070, boot: 0x8a6241, shoe: 0x8a6241, hat: "helmet", hatColor: 0xf3b41b, fat: 1.1 },
@@ -1335,7 +1543,7 @@
     // dos ruedas
     { s: 1, hair: "grey", hairdo: "long", beard: "long", glasses: 2, top: 0x1b1b1c, sleeve: 2, hem: 1, puff: 0.02, open: 0x939393, legs: 0x2b3132, boot: 0x18181a, shoe: 0x18181a, hat: "bandana", hatColor: 0x282828, fat: 1.2 },
     { s: 2, hairdo: "bald", top: 0x202632, top2: 0xeeeeee, print: "panels", sleeve: 2, hem: 1, puff: 0.014, legs: 0x202632, side: 0xeeeeee, boot: 0x18181a, shoe: 0x18181a, hat: "moto", hatColor: 0xebebeb, hat2: 0x1f65ab },
-    { s: 1, hair: "brown", hairdo: "crop", beard: "stubble", top: 0x4a4f50, sleeve: 2, hem: 1, puff: 0.014, legs: 0x252628, box: 0x743cb0, hat: "bike", hatColor: 0x743cb0, hat2: 0x252628, shoe: 0xe0e0e0 },
+    { s: 1, hair: "brown", hairdo: "crop", beard: "stubble", top: 0x4a4f50, sleeve: 2, hem: 1, puff: 0.014, legs: 0x252628, box: 0x743cb0, hat: "bike", hatColor: 0x743cb0, hat2: 0x252628, shoe: 0xe0e0e0, gift: 1 },
     // música y pelos
     { s: 0, hair: "black", mohawk: 0x3fdb3a, hairdo: "mohawk", top: 0x1e1e1e, sleeve: 0, hem: 1, open: 0x8d8d8d, legs: 0x334356, torn: 1, boot: 0x1a1a1a, shoe: 0x1a1a1a, fat: -0.6, ink: 1 },
     { s: 2, hair: "black", hairdo: "long", beard: "goatee", top: 0x18181a, sleeve: 1, hem: 1, vest: 0x43567e, legs: 0x191919, boot: 0x18181a, shoe: 0x18181a, ink: 1 },
@@ -1394,6 +1602,28 @@
     looks.push({ s, shoe: SHOES[i * 4 % SHOES.length], ...TOPS[i % TOPS.length], ...legs, ...head, ...BUILDS[i * 2 % BUILDS.length], ...(s > 3 && fair ? { hair: "black" } : {}) });
   }
   looks.push(...STRONG);
+  // Cuadrillas del modo sin fin: de uniforme, y cada una pide pelear de otra manera
+  function crew(n, make) {
+    return Array.from({ length: n }, (_, i) => looks.push({ s: (i * 5 + 1) % 8, hair: ["black", "brown", "grey", "chestnut"][i % 4], hairdo: ["crop", "shaved", "side", "curly", "bald"][i % 5], beard: [void 0, "stubble", "full", void 0, "tache"][i % 5], ...make(i), ...BUILDS[i * 4 % BUILDS.length] }) - 1);
+  }
+  var CREWS = [
+    // con casco: los golpes flojos no les hacen nada
+    { name: "LA OBRA", tip: "¡Llevan casco! Embiste o aplasta", size: 1, looks: crew(8, (i) => ({ top: [0x8e8e8e, 0x7c9bc6, 0x3b5a7a, 0xd8d2c0][i % 4], sleeve: 1 + (i & 1), hem: 1, vest: [0xea6f1d, 0xccd921][i & 1], bands: 0xe4e4e4, legs: [0x3f5070, 0x8b7a5a, 0x3a3f46][i % 3], boot: 0x7a4a2a, shoe: 0x7a4a2a, hat: "helmet", hatColor: [0xf3b41b, 0xf0f0f0, 0xf3b41b, 0x2f7fd0][i % 4] })) },
+    // con flotador: salen botando y tumban a los de alrededor
+    { name: "LOS DOMINGUEROS", tip: "¡Van con flotador! Úsalos de bolos", size: 1.35, looks: crew(8, (i) => ({ legs: [0x2fa0b0, 0xe0892a, 0x3a5fc0, 0x3c9a4e][i % 4], cut: "short", bare: 1, chest: i & 1, float: [0xe23b34, 0xf2c230, 0x2f9fd8, 0xea6fae][i % 4], glasses: i % 3 === 0 ? 2 : 0, ...(i % 4 === 2 ? { hat: "straw", hatColor: 0xe5d27e } : {}) })) },
+    // corredores: caen al primer golpe, pero llegan todos de golpe
+    { name: "LA SAN SILVESTRE", tip: "¡Corren mucho y caen pronto!", size: 1.5, speed: 1.45, frail: 1, looks: crew(8, (i) => ({ top: [0xd1f825, 0x2fd0e0, 0xff8a1f, 0xf0f0f0][i % 4], sleeve: 0, hem: 1, dorsal: 1, legs: [0x1c1c1f, 0x22304a][i & 1], cut: i % 3 ? "short" : "slip", sock: 0xf0f0f0, sockTop: -0.28, shoe: [0xf26a2e, 0x35d06a, 0xe8e8e8][i % 3], band: i & 1 ? 0xf2f2f2 : void 0, beard: void 0 })) },
+    // gente del campo con buena puntería
+    { name: "LA PEDREA", tip: "¡Llueven piedras! Devuélvelas", size: 0.9, stones: 3.4, looks: crew(8, (i) => ({ top: [0xc9ae7d, 0x6d8a4a, 0xa85f3a, 0xe0d8c4][i % 4], print: i & 1 ? "checks" : void 0, top2: 0xf0e8d8, sleeve: 2, legs: [0x4b5a3a, 0x6b5238, 0x3c5a78][i % 3], ...(i & 1 ? {} : { bib: [0x4b5a3a, 0x6b5238, 0x3c5a78][i % 3] }), boot: 0x5a402c, shoe: 0x5a402c, hat: ["straw", "beret", "straw", "cap"][i % 4], hatColor: [0xd9bb62, 0x26262a, 0xe5d27e, 0x4b5a3a][i % 4] })) },
+    // solo forzudos
+    { name: "EL GIMNASIO", tip: "¡Todos forzudos! Que embistan a los suyos", size: 0.42, strong: 1, looks: [] }
+  ];
+  // a quien lleva casco se le cae con el primer golpe: la misma persona, a cabeza descubierta
+  var HELMETS = ["helmet", "bike", "moto", "fire"];
+  for (let i = 0, n = looks.length; i < n; i++) if (HELMETS.includes(looks[i].hat)) {
+    looks[i].helmet = 1;
+    looks[i].bareheaded = looks.push({ ...looks[i], helmet: 0, hat: void 0, bareheaded: void 0 }) - 1;
+  }
 
   // ---------------------------------------------------------------- los hombres
   var between = (a, b, t) => {
@@ -1776,7 +2006,19 @@
     return pt(b.bones[b.limbs[1].lo], 0.02, -0.42, 0.09);
   }
 
-  // ---------------------------------------------------------------- piedras y plátanos
+  // ---------------------------------------------------------------- piedras, plátanos y cascos
+  var helmets = {};
+  function makeHelmet(color, kind) {
+    const key = kind + color;
+    if (helmets[key]) return helmets[key];
+    const b = new Body();
+    b.core = b.part();
+    const round2 = kind === "moto" ? [[-0.19, 0.1, 0.11], [-0.1, 0.165, 0.18], [0.02, 0.17, 0.19], [0.13, 0.12, 0.14], [0.2, 0, 0]] : [[-0.09, 0.142, 0.17], [-0.02, 0.141, 0.168], [0.04, 0.112, 0.134], [0.076, 0.058, 0.07], [0.088, 0, 0]];
+    b.shape(round2, color, 11);
+    if (kind === "helmet" || kind === "fire") b.shape([[-0.1, 0.172, 0.215, 0.018], [-0.075, 0.14, 0.166]], tint(color, 0.9), 11);
+    b.shape([[-0.088, 0, 0], [-0.0879, 0.135, 0.16]].reverse(), 0x2a2622, 11);
+    return helmets[key] = b.finish();
+  }
   function makeStone() {
     const b = new Body();
     b.core = b.part();
@@ -2142,6 +2384,17 @@
         return part;
       }));
     }
+    // entre oleadas la tierra se bebe parte de la sangre: si no, en una partida larga no se vería el suelo ni sus avisos
+    fade(k) {
+      const t = k * 256 | 0;
+      for (const [tile, parts] of this.saved) parts.forEach((part, m) => {
+        const s = 64 >> m, n = N >> m, from = (tile >> 5) * s * n + (tile & 31) * s, map = this.mips[m];
+        for (let j = 0; j < s; j++) for (let i = 0; i < s; i++) {
+          const at = from + j * n + i, clean = part[j * s + i];
+          if (map[at] !== clean) map[at] = mix(map[at], clean, t);
+        }
+      });
+    }
     // suelo limpio para la partida siguiente
     clean() {
       for (const [tile, parts] of this.saved) parts.forEach((part, m) => {
@@ -2235,7 +2488,7 @@
     const scene = await landscape(ground, treeline);
     // los cien hombres, en su versión de lejos; también a ratos, para no congelar la portada
     scene.men = [];
-    for (let clock = performance.now(); scene.men.length < looks.length; ) {
+    for (let clock = performance.now(); scene.men.length < REGULARS + STRONGMEN; ) {
       if (performance.now() - clock > pace.slice) {
         await new Promise((done) => setTimeout(done));
         clock = performance.now();
@@ -2349,8 +2602,8 @@
       if (abs(this.x - tx) > 2.38) this.x = tx + clamp(this.x - tx, -2.38, 2.38);
       if (abs(this.z - tz) > 2.38) this.z = tz + clamp(this.z - tz, -2.38, 2.38);
       const proud = fade(g.beat * 1.6) * fade((2.2 - g.beat) * 3);
-      const D = 8.85 + this.pull - 1.15 * proud - (1.825 - 1.6 * portrait) * opening - 0.45 * portrait - (g.win ? fade(g.endTime / 1.48) * 1.84 : 0);
-      const high = 6.63 + this.height - 1.9 * proud - (3.16 - 1.7 * portrait) * opening + 0.36 * leap - 0.43 * grab - 1.01 * portrait + 0.087 * h.move * cos(h.step * 2) - (g.win ? fade(g.endTime / 1.63) * 2.77 : 0);
+      const D = 8.85 + 4 * (g.girth - 1) + this.pull - 1.15 * proud - (1.825 - 1.6 * portrait) * opening - 0.45 * portrait - (g.win ? fade(g.endTime / 1.48) * 1.84 : 0);
+      const high = 6.63 + 2.6 * (g.girth - 1) + this.height - 1.9 * proud - (3.16 - 1.7 * portrait) * opening + 0.36 * leap - 0.43 * grab - 1.01 * portrait + 0.087 * h.move * cos(h.step * 2) - (g.win ? fade(g.endTime / 1.63) * 2.77 : 0);
       const focal = H * (1.105 - 0.471 * portrait);
       const pitch = atan2(high, D) - atan2(H * (0.311 - 0.128 * portrait + 0.078 * opening - 0.03 * leap), focal);
       const jitter = shake * H;
@@ -2416,7 +2669,8 @@
     // los de cerca se visten la primera vez que se les ve, y no más de uno por fotograma, que si no da tirones
     dressed(look, near) {
       const made = this.rivals[near][look];
-      if (made || this.busy) return made || this.rivals[near - 1][look] || this.rivals[0][look];
+      if (!made && !near) return this.rivals[0][look] = rival(look, true, 1);   // las cuadrillas, al vuelo
+      if (made || this.busy && this.rivals[0][look]) return made || this.rivals[near - 1][look] || this.rivals[0][look];
       this.busy = !this.opening;
       return this.rivals[near][look] = rival(look, false, near === 1 ? 0.6 : 1);
     }
@@ -2473,21 +2727,51 @@
         this.bleed(x - 0.8 * sin(e.angle), 1.6, z - 0.8 * cos(e.angle), 0.4 * sin(e.angle), 0.4 * cos(e.angle), min(12, 3 + e.damage * 0.6), 0.8);
       } else if (k === "bite") this.bleed(x + rand2(-0.9, 0.9), 1.5, z + rand2(-0.9, 0.9), 0, 0, 2, 0.5);
     }
+    sparks(x, y, z, n, speed, color) {
+      for (let i = 0; i < n; i++) this.effect("spark", { x, z, y: y + rand2(-0.3, 0.3), dx: rand2(-1, 1) * speed, dz: rand2(-1, 1) * speed, dy: rand2(0.2, 1) * speed, w: rand2(0.03, 0.09), color }, rand2(0.25, 0.7));
+    }
     onEvent(k, e) {
       const { x, z, big } = e;
       if (this.blood) this.gore(k, e);
-      if (k === "impact") {
+      if (k === "helmet") {
+        // sale volando y el hombre se queda a cabeza descubierta
+        const look = looks[e.who.look];
+        this.effect("helmet", { x, z, y: 2 * e.who.scale, dx: e.dx * 4 + rand2(-1.5, 1.5), dz: e.dz * 4 + rand2(-1.5, 1.5), dy: rand2(5, 7.5), rx: 0, ry: rand2(0, TAU), spin: rand2(5, 12), body: makeHelmet(look.hatColor, look.hat), falls: 0 }, 5);
+        if (look.bareheaded !== void 0) e.who.look = look.bareheaded;
+        this.sparks(x, 2, z, 8, 3, "#fff3c4");
+      } else if (k === "bat") {
+        this.shake = 0.018;
+        this.kick = 0.9;
+        this.sparks(x, e.y, z, 22, 6, "#fff3c4");
+        this.debris(x, z, 10, 0.5, e.y);
+      } else if (k === "shatter") {
+        this.debris(x, z, 18, 0.55, e.y);
+        this.smoke(x, z, 3, 0.8, 1.6, e.y);
+      } else if (k === "gift") {
+        this.sparks(x, 1.2, z, 16, 3, "#ffe15a");
+      } else if (k === "clear") {
+        if (this.blood) this.stains.fade(0.4);
+      } else if (k === "boing") {
+        this.smoke(x, z, 3, 0.7, 1.9);
+      } else if (k === "instinct") {
+        this.shake = 0.03;
+        this.kick = 1.2;
+        this.smoke(x, z, 16, 1.7, 5.5, 0.5);
+      } else if (k === "fury" && e.roar) {
+        this.smoke(x, z, 14, 1.4, 6, 0.9);
+      } else if (k === "impact") {
         this.smoke(x, z, 3, 0.67, 1.58, 0.89);
         this.debris(x, z, 6, 0.46);
       } else if (k === "quake") {
-        this.shake = 0.034;
-        this.kick = 1.2;
-        this.blur = 1;
+        const less = e.small ? 0.5 : 1;
+        this.shake = 0.034 * less;
+        this.kick = 1.2 * less;
+        this.blur = less;
         let a = e.angle, p = cos(a), q = sin(a);
         for (let side of [-1, 1]) {
           let fx = x + 0.96 * q + side * 1.63 * p, fz = z + 0.96 * p - side * 1.63 * q;
-          this.smoke(fx, fz, 13, 2.36, 5.25, 0.25);
-          this.debris(fx, fz, 52, 1.21, 0.2);
+          this.smoke(fx, fz, round(13 * less), 2.36, 5.25, 0.25);
+          this.debris(fx, fz, round(52 * less * less), 1.21, 0.2);
           this.smoke(fx + side * 1.91 * p, fz - side * 1.91 * q, 6, 1.51, 2.14, 0.28);
         }
       } else if (k === "throw") {
@@ -2525,7 +2809,7 @@
       } else if (k === "free") {
         this.kick = max(this.kick, 0.8);
       } else if (k === "eat") {
-        for (let i = 0; i < 14; i++) this.effect("spark", { x, z, y: rand2(0.3, 1.6), dx: rand2(-1.6, 1.6), dz: rand2(-1.6, 1.6), dy: rand2(1.4, 4.2), w: rand2(0.05, 0.11) }, rand2(0.45, 0.9));
+        for (let i = 0; i < (e.gold ? 40 : 14); i++) this.effect("spark", { x, z, y: rand2(0.3, 1.6), dx: rand2(-1.6, 1.6), dz: rand2(-1.6, 1.6), dy: rand2(1.4, 4.2), w: rand2(0.04, 0.09), color: e.heal ? "#ffe15a" : "#ff8a3a" }, rand2(0.45, 0.9));
       }
     }
     advance(g, dt) {
@@ -2544,6 +2828,8 @@
         this.drip = 0.1 + h.hp * 0.014;
         this.bleed(h.x + rand2(-0.7, 0.7), 1, h.z + rand2(-0.7, 0.7), 0, 0, 1, 0.3);
       }
+      // los plátanos dorados echan chispas
+      for (const f of g.fruit) if (f.gold && random() < dt * 22) this.effect("spark", { x: f.x + rand2(-0.6, 0.6), z: f.z + rand2(-0.6, 0.6), y: rand2(0.3, 1.4), dx: 0, dz: 0, dy: rand2(0.8, 2), w: rand2(0.03, 0.06), color: "#fff3b0" }, 0.7);
       const a = this.effects;
       let n = 0;
       for (let i = 0; i < a.length; i++) {
@@ -2558,6 +2844,17 @@
           if (m.next <= 0) {
             m.next = 0.15;
             this.stains.add(m.x, m.z, m.w * (0.4 + 0.6 * fade(m.age / m.life)), m.turn, 1.15, 0.42, m.art);
+          }
+        } else if (m.kind === "helmet") {
+          m.dy -= dt * 21.4;
+          m.rx += m.spin * dt;
+          if (m.y < 0.12 && m.dy < 0) {
+            m.y = 0.12;
+            m.dy *= ++m.falls > 2 ? 0 : -0.45;
+            m.dx *= 0.5;
+            m.dz *= 0.5;
+            m.spin *= 0.4;
+            if (m.falls > 2) m.spin = m.dx = m.dz = 0;
           }
         } else if (m.kind === "blood") {
           m.dy -= dt * 21.4;
@@ -2612,7 +2909,7 @@
       const dusts = this.tone.a > 0.3 && this.tone.b < 90 ? this.nightDusts : this.dusts;
       d.save();
       for (let m of this.effects) {
-        if (m.kind === "blood" || m.kind === "pool") continue;
+        if (m.kind === "blood" || m.kind === "pool" || m.kind === "helmet") continue;
         let p = project(c, m.x, m.z, m.y);
         if (p.d < 1.4) continue;
         let k = m.age / m.life;
@@ -2625,7 +2922,7 @@
           d.drawImage(dusts[m.art], p.x - w * 0.55, p.y - w * 0.5, w * 1.1, w);
         } else if (m.kind === "spark") {
           d.globalAlpha = min(1, (1 - k) * 2);
-          d.fillStyle = "#ffe15a";
+          d.fillStyle = m.color || "#ffe15a";
           d.fillRect(p.x - w, p.y - w, w * 2, w * 2);
         } else {
           if (hidden || w < 0.46) continue;
@@ -2663,8 +2960,9 @@
       const screen = this.raster, h = g.hero;
       for (const f of g.fruit) {
         const pulse = 46 + 26 * sin(g.age * 5 + f.turn);
-        mark(screen, c, f.x, f.z, 1.5, 0xff4fe2ff, (x, z) => {
-          const q = (x * x + z * z) / 2.25;
+        const wide = f.gold ? 2.1 : 1.5;
+        mark(screen, c, f.x, f.z, wide, f.gold ? 0xffb8f6ff : 0xff4fe2ff, (x, z) => {
+          const q = (x * x + z * z) / (wide * wide);
           return q > 1 ? 0 : (1 - q) * pulse + (q > 0.78 ? 62 : 0);
         });
       }
@@ -2679,9 +2977,10 @@
         });
       }
       for (const s of g.stones) {
-        // un aro que se va cerrando: cuando llega al círculo, cae la piedra
-        const u = s.t / s.T, ring = 3.3 - 1.85 * u, seen = min(1, u * 6);
-        mark(screen, c, s.tx, s.tz, 3.4, 0xff2a86ff, (x, z) => {
+        // un aro que se va cerrando: cuando llega al círculo, cae la piedra. Se pone blanco cuando se puede devolver
+        if (s.mine) continue;
+        const u = s.t / s.T, ring = 3.3 - 1.85 * u, seen = min(1, u * 6), left = s.T - s.t, ripe = left < (g.owned("bat") ? 0.72 : 0.52) && left > 0.19 && dist({ x: s.tx, z: s.tz }, h) < 2.7;
+        mark(screen, c, s.tx, s.tz, 3.4, ripe ? 0xffd8fbff : 0xff2a86ff, (x, z) => {
           const q = sqrt(x * x + z * z);
           return (abs(q - ring) < 0.1 ? 235 : q > 1.45 ? 0 : q > 1.28 ? 205 : 40 + 70 * u) * seen;
         });
@@ -2690,11 +2989,12 @@
     // piedras en la mano, piedras en el aire y plátanos
     things(g, c, hands) {
       const screen = this.raster, shadows = this.shadows, list = [];
-      for (const s of g.stones) list.push({ body: this.stone, x: s.x, y: s.y, z: s.z, size: s.size * 2.1, rx: s.t * s.spin, ry: s.t * 3, flash: 0.16 });
+      for (const s of g.stones) list.push({ body: this.stone, x: s.x, y: s.y, z: s.z, size: s.size * (s.mine ? 2.7 : 2.1), rx: s.t * s.spin * (s.mine ? 3 : 1), ry: s.t * 3, flash: s.mine ? 0.5 : 0.16 });
+      for (const m of this.effects) if (m.kind === "helmet") list.push({ body: m.body, x: m.x, y: m.y, z: m.z, size: 1.12, rx: m.rx, ry: m.ry, flash: 0 });
       for (const q of hands) list.push({ body: this.stone, ...q, size: 0.4, rx: 0, ry: 0, flash: 0.1 });
       for (const f of g.fruit) {
-        const late = f.age > 12.5 && sin(f.age * 16) < -0.1, drop = fade(f.age / 0.45);
-        if (!late) list.push({ body: this.bunch, x: f.x, y: 0.72 + 0.1 * sin(g.age * 3.2 + f.turn) + (1 - drop) * 5, z: f.z, size: 1.06, rx: 0, ry: g.age * 1.9 + f.turn, flash: 0.1 + 0.08 * sin(g.age * 5) });
+        const late = f.age > (f.gold ? 6.5 : 12.5) && sin(f.age * 16) < -0.1, drop = fade(f.age / 0.45);
+        if (!late) list.push({ body: this.bunch, x: f.x, y: 0.72 + 0.1 * sin(g.age * 3.2 + f.turn) + (1 - drop) * 5, z: f.z, size: f.gold ? 1.5 : 1.06, rx: 0, ry: g.age * (f.gold ? 3.4 : 1.9) + f.turn, flash: f.gold ? 0.55 + 0.25 * sin(g.age * 9) : 0.1 + 0.08 * sin(g.age * 5) });
       }
       for (const o of list) shadows.cast(c, o.x, o.z, max(0.05, o.y), o.size * 0.5, 190);
       return list.map((o) => () => {
@@ -2705,7 +3005,7 @@
       });
     }
     paint(g, dt, shakeOn) {
-      const h = g.hero, W = this.w, H = this.h, q = QUALITY[this.quality];
+      const h = g.hero, W = this.w, H = this.h, q = QUALITY[this.quality], size = 0.91 * g.girth;
       const hour = HOURS[hourOf(g.wave)];
       for (const k in hour) this.tone[k] += (hour[k] - this.tone[k]) * min(1, dt * 0.75);
       this.raster.tone = this.tone;
@@ -2727,9 +3027,9 @@
         let x = e.x, z = e.z, y = e.y;
         if (e.carried) {
           let v = grip(this.hero, h.side), blend = fade((h.progress - 0.21) / 0.113);
-          x = e.caughtX * (1 - blend) + (h.x + v[0] * 0.91) * blend;
-          y = 1 + (h.y + v[1] * 0.91 - 1) * blend;
-          z = e.caughtZ * (1 - blend) + (h.z + v[2] * 0.91) * blend;
+          x = e.caughtX * (1 - blend) + (h.x + v[0] * size) * blend;
+          y = 1 + (h.y + v[1] * size - 1) * blend;
+          z = e.caughtZ * (1 - blend) + (h.z + v[2] * size) * blend;
           e.tilt = (1.07 + h.progress * 1.9) * blend;
           e.roll = h.side * 1.26 * blend;
           e.twist = h.angle - h.side * h.progress * 3;
@@ -2752,12 +3052,12 @@
         shadows.character(c, body, e.carried ? { x, y, z } : e, radius, false, far && !e.landed && !e.dead);
         records.push({ e, pos, body, radius, bones: body.bones.slice() });
       }
-      shadows.character(c, this.hero, h, 0.91, true);
+      shadows.character(c, this.hero, h, size, true);
       const things = this.things(g, c, hands);
       shadows.apply(screen.words);
       let here = location(c, h.x, h.z, h.y);
       here.sun = localSun(h.x, h.z);
-      screen.actor(this.hero, c, here, 0.91, g.fury ? 0.51 : 0, max(0, h.hurt - 0.23) * 2.01, q.hair, this.blood && g.ko ? redhanded(g.ko, this.tone) : null);
+      screen.actor(this.hero, c, here, size, g.fury ? 0.51 : 0, max(0, h.hurt - 0.23) * 2.01, q.hair, this.blood && g.ko ? redhanded(g.ko, this.tone) : null);
       for (let { e, pos, body, radius, bones } of records) {
         body.bones = bones;
         screen.actor(body, c, pos, radius, 0, e.flash * 3.21 + (e.aim > 0 ? 0.16 + 0.16 * sin(g.age * 30) : 0), 1, e.gore ? bloodied(e, this.tone) : null);
@@ -2947,11 +3247,33 @@
         burst(1800, 120, 0.35, 0.28, true, 0.139);
       }
       if (key === "win" || key === "fury") this.roar(0.69);
+      if (key === "instinct") burst(60, 240, 0.5, 0.4, false, 0, "sawtooth");
       if (key === "stone") burst(520, 1500, 0.32, 0.1, true);
       if (key === "crash") {
         this.sample("golpe", 0.5, 1.2 * tone);
         burst(1900, 130, 0.2, 0.26, true);
         burst(140, 46, 0.17, 0.34);
+      }
+      if (key === "bat") {
+        this.sample("golpe", 1, 1.5);
+        burst(1500, 420, 0.1, 0.34, false, 0, "triangle");
+        burst(600, 4200, 0.28, 0.24, true, 0.03);
+      }
+      if (key === "helmet") [[1870, 0.16], [2790, 0.11], [3610, 0.07]].forEach(([f, v]) => burst(f * tone, f * 0.93 * tone, 0.26, v, false, 0, "triangle"));
+      if (key === "shatter") {
+        this.sample("golpe", 0.45, 1.6);
+        burst(3200, 300, 0.22, 0.26, true);
+      }
+      if (key === "boing" && !(c.currentTime - this.bounced < 0.09)) {
+        this.bounced = c.currentTime;
+        burst(170 * tone, 560 * tone, 0.2, 0.2);
+      }
+      if (key === "dodge") burst(400, 3600, 0.34, 0.3, true);
+      if (key === "gift") [587, 880, 1175].forEach((f, i) => burst(f, f * 1.01, 0.18, 0.13, false, i * 0.07, "triangle"));
+      if (key === "pick") [440, 660, 990].forEach((f, i) => burst(f, f * 1.01, 0.26, 0.15, false, i * 0.05, "triangle"));
+      if (key.startsWith("streak")) {
+        const rank = +key.slice(-1);
+        for (let i = 0; i <= rank; i++) burst(392 * 1.189 ** (i * 2 + rank), 392 * 1.189 ** (i * 2 + rank) * 1.01, 0.15, 0.1, false, i * 0.05, "triangle");
       }
       if (key === "grip") {
         burst(230 * tone, 96, 0.15, 0.22, false, 0, "triangle");
@@ -3008,7 +3330,10 @@
   var clock = (n) => String(floor(n / 60)).padStart(2, "0") + ":" + String(floor(n % 60)).padStart(2, "0");
   var LEVEL_NAMES = ["Fácil", "Normal", "Brutal"];
   // cien: lo mejor en cada dificultad (tumbados y, si los tumbaste a todos, el tiempo). top es el récord que enseña la portada de Juegos
-  var options = { level: 1, music: true, sound: true, shake: !matchMedia("(prefers-reduced-motion: reduce)").matches, blood: true, cien: [], sinfin: 0, oleada: 0, top: 0 };
+  var options = { level: 1, music: true, sound: true, shake: !matchMedia("(prefers-reduced-motion: reduce)").matches, blood: true, cien: [], sinfin: 0, oleada: 0, top: 0, plays: 0, ghosts: {} };
+  // rodaje: las cinco primeras partidas van de menos a más
+  var WARMUP = 5;
+  var ease = () => max(0, 0.7 - 0.15 * options.plays);
   try {
     Object.assign(options, JSON.parse(localStorage.getItem("gorila-2") || "{}"));
   } catch {
@@ -3034,6 +3359,8 @@
   var drawCost = 0;
   var told = {};
   var pulse = 0;
+  var queue = [];
+  var hint = 0;
   var art = assets().catch(() => null);
   var sfx = new Sound(options, art);
   var icon = (id) => '<svg><use href="#' + id + '"/></svg>';
@@ -3081,7 +3408,7 @@
     if (mode === "pause") return resume();
     if (mode === "helpPause") return pauseScreen();
     if (mode === "result" || mode === "error") return home();
-    if (mode === "loading") return;
+    if (mode === "loading" || mode === "pick") return;
     hideBox();
     mode = "menu";
     updateHome();
@@ -3097,8 +3424,8 @@
       ["fist", "Golpe", mobile ? "Mantén pulsado. Cada tres golpes lanzas a uno por los aires." : "Mantén espacio. Cada tres golpes lanzas a uno por los aires."],
       ["i-dash", "Embestida", (mobile ? "" : "Tecla E. ") + "Te saca del corro y te quita de encima a los que se agarran."],
       ["i-slam", "Terremoto", (mobile ? "" : "Tecla Q. ") + "Derriba a todos los que te rodean."],
-      ["ring", "Apártate", "En el círculo naranja cae una piedra. Por la franja roja embiste un forzudo."],
-      ["banana", "Plátanos", "Devuelven vida, pero duran poco en el suelo."]
+      ["ring", "Apártate", "Donde hay un círculo naranja cae una piedra. Por la franja roja embiste un forzudo."],
+      ["banana", "Plátanos", "Devuelven vida. Si la tienes llena, dan furia."]
     ];
     openBox("how", "CÓMO JUGAR", '<div class="guide">' + lines.map(([id, n, t]) => "<div>" + icon(id) + "<span><b>" + n.toUpperCase() + "</b>" + t + "</span></div>").join("") + '</div><div class="note">Con la barra roja llena entras en furia: pegas más y te duele la mitad.</div>' + button("doneHelp", mode === "helpPause" ? "VOLVER" : "JUGAR"));
     $("doneHelp").onclick = mode === "helpPause" ? pauseScreen : () => start("cien");
@@ -3163,33 +3490,94 @@
     last = performance.now();
     schedule();
   }
+  // entre oleadas: una carta de tres. El color dice de qué va: ataque, aguante, furia o apuesta
+  var CARDS = {
+    fists: ["Puños de piedra", "Cada golpe vale por uno más", "fist", "hit"],
+    reach: ["Brazos largos", "Llegas más lejos y das a uno más", "c-reach", "hit"],
+    quake: ["Gran terremoto", "Alcanza a los de más lejos", "i-slam", "hit"],
+    haste: ["Pies de plomo", "El terremoto se recarga antes", "c-clock", "hit"],
+    dash: ["Embestida ágil", "La embestida se recarga antes", "i-dash", "hit"],
+    bowl: ["Bolos", "El que lanzas tumba a dos más", "c-bowl", "hit"],
+    bat: ["Bateador", "Devuelves piedras con más margen, y tumban a más", "ring", "hit"],
+    hide: ["Piel gruesa", "Los golpes te quitan menos", "c-hide", "life"],
+    hunger: ["Más hambre", "Los plátanos curan más y cae otro por oleada", "banana", "life"],
+    leech: ["Segundo aire", "Recuperas vida con cada hombre que tumbas", "c-drop", "life"],
+    rest: ["Siesta", "Recuperas 40 de vida ahora mismo", "c-heart", "life"],
+    swift: ["Pies ligeros", "Corres más", "c-swift", "life"],
+    rage: ["Sangre caliente", "La furia se llena antes", "fire", "rage"],
+    fury: ["Furia larga", "La furia dura dos segundos más", "fire", "rage"],
+    roar: ["Rugido", "Al entrar en furia derribas a los de cerca", "vol", "rage"],
+    double: ["Doble o nada", "La próxima oleada trae casi el doble. Si la superas, eliges dos cartas", "c-dice", "risk"],
+    giant: ["Gigante", "Creces: pegas más, llegas más lejos y te duele menos", "c-giant", "big"],
+    seismic: ["Embestida sísmica", "Cada embestida acaba en un temblor", "i-slam", "big"],
+    beast: ["Furia sin freno", "Cada hombre que tumbas alarga la furia", "fire", "big"],
+    feast: ["Banquete", "Toda la vida y cinco plátanos", "banana", "big"]
+  };
+  var roman = (n) => ["", "", " II", " III"][n] || "";
+  var build = () => Object.entries(battle.perks).map(([k, n]) => CARDS[k][0] + roman(n)).join(" · ");
+  // las manos siguen aporreando cuando sale un cuadro: durante un instante no se puede tocar nada
+  function hold(ms) {
+    const body = $("modalBody");
+    body.classList.add("held");
+    setTimeout(() => body.classList.remove("held"), ms);
+  }
+  function pick(cards) {
+    mode = "pick";
+    resetInput();
+    const second = battle.picks < (battle.lastPicks || 1);
+    battle.lastPicks = battle.picks;
+    const big = cards.some((k) => PERKS[k].big);
+    const face = (k) => {
+      const [name, text, ico, kind] = CARDS[k], n = battle.owned(k), top = PERKS[k].max, ally = PERKS[k].with.find((q) => battle.owned(q));
+      return '<button class="card ' + kind + '" data-key="' + k + '">' + icon(ico) + "<span><b>" + name + (top < 9 ? roman(n + 1) : "") + "</b><small>" + text + "</small>" + (ally ? "<em>Combina con " + CARDS[ally][0] + "</em>" : "") + "</span></button>";
+    };
+    openBox("pick", second ? "Y OTRA MÁS" : big ? "MEJORA GRANDE" : "ELIGE UNA", '<div class="cards">' + cards.map(face).join("") + "</div>" + (build() ? '<div class="note">Llevas: ' + build() + "</div>" : '<div class="note">Te dura toda la partida.</div>'), false);
+    hold(420);
+    for (const b of document.querySelectorAll(".card")) b.onclick = () => take(b.dataset.key);
+  }
+  function take(key) {
+    if (mode !== "pick" || $("modalBody").classList.contains("held") || !battle.choose(key)) return;
+    sfx.fx("pick");
+    told.build = true;
+    resume();
+  }
   var tally = (...cells) => '<div class="summary">' + cells.map(([n, t]) => "<div><strong>" + n + "</strong><small>" + t + "</small></div>").join("") + "</div>";
   function finish() {
     mode = "result";
     resetInput();
     sfx.set(false);
-    const g = battle;
+    const g = battle, trained = g.ease > 0;
     options.top = max(options.top, g.ko);
+    // quien se defiende avanza más deprisa en el rodaje
+    options.plays = min(WARMUP, options.plays + (g.win || g.ko >= 60 ? 1 : 0.5));
+    const spirit = { s: g.splits, t: g.time, k: g.ko };
+    const warm = trained ? '<div class="note">' + (ease() > 0 ? "Rodaje: la próxima aprieta algo más." : "Se acabó el rodaje: ahora va en serio.") + "</div>" : "";
+    const near = (n, of) => '<div class="near"><i style="width:' + min(100, 100 * n / of).toFixed(1) + '%"></i></div>';
     if (g.mode === "sinfin") {
       const fresh = g.ko > options.sinfin, before = options.sinfin;
       options.sinfin = max(options.sinfin, g.ko);
+      if (fresh) options.ghosts.sinfin = spirit;
+      const close = !fresh && before - g.ko <= max(5, before * 0.12);
       options.oleada = max(options.oleada, g.wave);
-      const message = dare && g.ko > dare ? "¡Reto superado! Eran " + dare + "." : dare && dare > before ? (g.ko === dare ? "Te faltó 1" : "Te faltaron " + (dare + 1 - g.ko)) + " para superar el reto." : fresh ? "¡Nuevo récord!" : "Tu récord: " + options.sinfin + ".";
+      const message = dare && g.ko > dare ? "¡Reto superado! Eran " + dare + "." : dare && dare > before ? (g.ko === dare ? "Te faltó 1" : "Te faltaron " + (dare + 1 - g.ko)) + " para superar el reto." : fresh ? "¡Nuevo récord!" : close ? (before === g.ko ? "¡Has igualado tu récord!" : "¡Casi! Te quedaste a " + (before - g.ko) + " de tu récord.") : "Tu récord: " + options.sinfin + ".";
       save();
       updateHome();
-      openBox("result endless", g.ko + (g.ko === 1 ? " HOMBRE" : " HOMBRES"), "<p>" + (g.ko === 1 ? "hizo" : "hicieron") + " falta para tumbar al gorila. <b>" + message + "</b></p>" + tally([g.wave, "OLEADA"], [clock(g.time), "TIEMPO"], ["×" + g.bestCombo, "COMBO MÁX."]) + button("again", "OTRA PARTIDA") + '<div class="pair">' + button("dare", "RETAR", "sub", "share") + button("exit", "MENÚ", "sub") + "</div>", false);
+      openBox("result endless", g.ko + (g.ko === 1 ? " HOMBRE" : " HOMBRES"), "<p>" + (g.ko === 1 ? "hizo" : "hicieron") + " falta para tumbar al gorila. <b>" + message + "</b></p>" + tally([g.wave, "OLEADA"], [clock(g.time), "TIEMPO"], ["×" + g.bestCombo, "COMBO MÁX."]) + (before && !fresh ? near(g.ko, before) : "") + (build() ? '<div class="note build">' + build() + "</div>" : "") + button("again", "OTRA PARTIDA") + '<div class="pair">' + button("dare", "RETAR", "sub", "share") + button("exit", "MENÚ", "sub") + "</div>" + warm, false);
       $("dare").onclick = () => share(g.ko);
     } else {
       const r = record(g.level), quicker = g.win && (!r.quick || g.time < r.quick), better = g.ko > r.best;
+      if (better || quicker) options.ghosts["cien" + g.level] = spirit;
       options.cien = [0, 1, 2].map((i) => i === g.level ? { best: max(r.best, g.ko), quick: quicker ? g.time : r.quick } : record(i));
       save();
       updateHome();
       const message = g.win ? quicker ? "¡Nuevo mejor tiempo!" : "Mejor tiempo: " + clock(r.quick) + "." : better ? "¡Nuevo récord!" : "Tu récord: " + r.best + ".";
-      openBox("result", g.win ? "¡VICTORIA!" : "DERROTA", "<p>" + (g.win ? "Ni cien hombres han podido contigo." : 100 - g.ko === 1 ? "Solo te quedaba uno." : "Te quedaban " + (100 - g.ko) + ".") + " <b>" + message + "</b></p>" + tally([g.ko + "/100", LEVEL_NAMES[g.level].toUpperCase()], [clock(g.time), "TIEMPO"], ["×" + g.bestCombo, "COMBO MÁX."]) + button("again", "OTRA PARTIDA") + '<div class="pair">' + button("more", "SIN FIN", "sub", "loop") + button("exit", "MENÚ", "sub") + "</div>", false);
+      const few = 100 - g.ko <= 12;
+      openBox("result", g.win ? "¡VICTORIA!" : few ? "¡CASI!" : "DERROTA", "<p>" + (g.win ? "Ni cien hombres han podido contigo." : 100 - g.ko === 1 ? "Solo te quedaba uno." : (few ? "Solo te quedaban " : "Te quedaban ") + (100 - g.ko) + ".") + " <b>" + message + "</b></p>" + tally([g.ko + "/100", LEVEL_NAMES[g.level].toUpperCase()], [clock(g.time), "TIEMPO"], ["×" + g.bestCombo, "COMBO MÁX."]) + (g.win ? "" : near(g.ko, 100)) + button("again", "OTRA PARTIDA") + '<div class="pair">' + button("more", "SIN FIN", "sub", "loop") + button("exit", "MENÚ", "sub") + "</div>" + warm, false);
       $("more").onclick = () => start("sinfin");
     }
-    $("again").onclick = () => start();
+    $("again").onclick = () => start(game, true);
     $("exit").onclick = home;
+    hold(350);
   }
   // retar es mandar un enlace con tu marca
   async function share(n) {
@@ -3217,29 +3605,43 @@
     $("callout").classList.toggle("hot", hot);
     $("callout").style.opacity = 1;
   }
+  // este espera a que acabe el que haya
+  var after = (title, n, hot) => queue.push([title, n, hot]);
   // cada aviso, una vez por partida
-  function tell(key, title, n = 1.3) {
+  function tell(key, title, n = 1.3, wait = false) {
     if (told[key]) return;
     told[key] = true;
-    callout(title, n, true);
+    if (wait && callTime > 0.2) after(title, n, true);
+    else callout(title, n, true);
   }
   var buzz = (n) => options.shake && navigator.vibrate?.(n);
   function event(k, e) {
     view.onEvent(k, e);
-    sfx.fx(k);
+    sfx.fx(k === "streak" ? k + e.rank : k);
     if (options.blood && (k === "throw" || k === "impact" && e.ko)) sfx.fx("splat");
-    if (k === "fury") callout("¡FURIA!", 1.05, true);
+    if (k === "instinct") told.instinct = battle.time;
+    if (k === "fury") told.instinct === battle.time ? callout("¡REMONTADA!", 1.5, true) : callout("¡FURIA!", 1.05, true);
     if (k === "last") callout("¡ÚLTIMOS RIVALES!", 1.2);
     if (k === "surge") callout("¡AVALANCHA!", 0.86);
-    if (k === "wave") callout("OLEADA " + e.wave, 1.5, true);
+    if (k === "wave") {
+      callout("OLEADA " + e.wave + (e.crew ? " · " + e.crew.name : ""), e.crew ? 1.9 : 1.5, true);
+      if (e.crew) after(e.crew.tip, 2);
+    }
+    if (k === "choose") pick(e.cards);
+    if (k === "streak" && e.rank > 1) tell("streak" + e.rank, ["", "", "×25 ¡IMPARABLE!", "×50 ¡SALVAJE!", "×100 ¡LEYENDA!"][e.rank], 1.1);
+    if (k === "bat") callout("¡DEVUELTA!", 0.8, true);
+    if (k === "dodge") callout("¡POR LOS PELOS!", 0.8, true);
+    if (k === "gift") callout("¡LLEVABA COMIDA!", 1);
+    if (k === "helmet" && !battle.crew) tell("helmet", "¡ESE LLEVABA CASCO!", 1);
     if (k === "clear") callout("¡OLEADA SUPERADA!", 1.6);
     if (k === "stone") tell("stone", "¡OJO A LAS PIEDRAS!");
     if (k === "aim") tell("aim", "¡UN FORZUDO COGE CARRERILLA!");
     if (k === "grip" && e.count === 2) tell("grip", "¡SACÚDETELOS!");
-    if (k === "fruit") tell("fruit", "¡UN PLÁTANO!", 1);
-    if (k === "eat") callout("+" + e.heal + " DE VIDA", 0.8);
+    if (k === "fruit") e.gold ? (callTime > 0.2 ? after : callout)("¡PLÁTANO DORADO!", 1.2, true) : tell("fruit", "¡UN PLÁTANO!", 1, true);
+    if (k === "eat") callout(e.gold ? "¡VIDA Y FURIA!" : e.heal ? "+" + e.heal + " DE VIDA" : "¡MÁS FURIA!", 0.8);
     if (k === "hurt") buzz(16);
-    if (k === "quake" || k === "ram") buzz(34);
+    if (k === "quake" && !e.small || k === "ram") buzz(34);
+    if (k === "bat") buzz(24);
     if (k === "impact" && e.ko && game === "sinfin") milestone(battle.ko);
     if (k === "loss" || k === "win") {
       $("controls").style.opacity = 0;
@@ -3273,15 +3675,19 @@
     setText($("left"), endless ? dare && battle.ko <= dare ? "RETO " + dare : "OLEADA " + max(1, battle.wave) : "QUEDAN");
     $("enemyHealth").style.transform = "scaleX(" + (endless ? battle.waveSize ? clampOpacity((battle.alive + battle.toSpawn) / battle.waveSize) : 1 : (100 - battle.ko) / 100) + ")";
     setText($("chain"), battle.combo > 1 ? "×" + battle.combo : "");
+    $("chain").className = "r" + streak(battle.combo);
     $("chain").style.opacity = min(1, battle.comboTime * 2.7);
+    $("chain").style.setProperty("--left", min(1, battle.comboTime / 2).toFixed(2));
     $("health").style.transform = "scaleX(" + h.hp / 100 + ")";
     $("health").classList.toggle("low", h.hp < 31);
-    $("energy").style.transform = "scaleX(" + (battle.fury > 0 ? battle.fury / FURY : min(1, battle.energy / 100)) + ")";
+    $("energy").style.transform = "scaleX(" + (battle.fury > 0 ? battle.fury / battle.furyFull : min(1, battle.energy / 100)) + ")";
     $("game").classList.toggle("enraged", battle.fury > 0);
     setText($("rage").lastElementChild, battle.fury > 0 ? "FURIA · " + Math.ceil(battle.fury) + " s" : "FURIA");
     $("damage").style.opacity = clampOpacity(h.hurt * 2.5 + battle.grips * 0.07 + (h.hp < 25 ? 0.32 + 0.14 * Math.cos(battle.age * 6) : 0));
-    cool("slam", h.slam, SLAM);
-    cool("dash", h.dash, DASH);
+    cool("slam", h.slam, h.slamFull);
+    cool("dash", h.dash, h.dashFull);
+    race();
+    coach(dt);
     pulse -= dt;
     if (h.hp < 25 && !battle.over && pulse <= 0) {
       pulse = 0.5 + h.hp * 0.016;
@@ -3289,10 +3695,41 @@
     }
     if (hour !== hourOf(battle.wave)) $("sky").className = "sky" + (hour = hourOf(battle.wave));
     callTime -= dt;
+    if (callTime <= 0 && queue.length && !battle.over) callout(...queue.shift());
     if (callTime <= 0) $("callout").hidden = true;
     else $("callout").style.opacity = clampOpacity(callTime * 4.2);
   }
   var clampOpacity = (v) => max(0, min(1, v));
+  // el fantasma: cuántos hombres llevas de más o de menos que en tu mejor partida, a esta misma hora
+  function race() {
+    const best = options.ghosts[battle.mode === "sinfin" ? "sinfin" : "cien" + battle.level];
+    if (!best || battle.time < 3 || battle.over) return setText($("pace"), "");
+    const t = battle.time, i = best.s.findIndex((s) => s > t), from = i > 0 ? best.s[i - 1] : 0;
+    const then = t >= best.t ? best.k : i < 0 ? best.s.length * 5 : floor(i * 5 + 5 * (t - from) / (best.s[i] - from || 1));
+    const ahead = battle.ko - then;
+    setText($("pace"), ahead > 0 ? "▲" + ahead : ahead < 0 ? "▼" + -ahead : "=");
+    $("pace").className = ahead < 0 ? "behind" : "";
+    if (ahead > 4 && t > 12) tell("ahead", "¡VAS MEJOR QUE EN TU RÉCORD!", 1.5);
+  }
+  // en las dos primeras partidas, pistas de una en una y solo cuando vienen a cuento
+  function coach(dt) {
+    hint -= dt;
+    if (options.plays > 1.5 || battle.over || callTime > 0 || hint > 0) return;
+    const h = battle.hero, close = battle.count((e) => !e.dead && dist(e, h) < 3.8), say = (key, text, id) => {
+      if (told[key]) return false;
+      tell(key, text, 2.2);
+      hint = 5;
+      if (id) {
+        $(id).classList.add("show");
+        setTimeout(() => $(id).classList.remove("show"), 2600);
+      }
+      return true;
+    };
+    if (battle.time > 0.6 && !battle.ko && !h.swings && say("c-punch", "MANTÉN PULSADO EL PUÑO", "punch")) return;
+    if (close >= 4 && !h.slam && say("c-slam", "TE RODEAN: ¡TERREMOTO!", "slam")) return;
+    if (h.hp < 55 && battle.fruit.length && say("c-fruit", "¡A POR EL PLÁTANO!")) return;
+    if (battle.time > 16 && !h.dash && close >= 2) say("c-dash", "SAL DE AHÍ: EMBISTE", "dash");
+  }
   var backupFrame = 0;
   function stopLoop() {
     cancelAnimationFrame(frameId);
@@ -3318,9 +3755,14 @@
     view.cam.relative(input);
     let gap = min(dt, battle.hitStop);
     battle.hitStop -= gap;
-    let slow = options.shake && view.kick > 0.56 ? 0.68 : 1;
+    battle.slow = max(0, battle.slow - dt);
+    let slow = battle.slow ? 0.35 : options.shake && view.kick > 0.56 ? 0.68 : 1;
     accum += (dt - gap) * slow;
     while (accum >= 1 / 60) {
+      if (mode !== "play") {   // ha salido una carta a mitad
+        accum = 0;
+        break;
+      }
       battle.tick(1 / 60, input);
       accum -= 1 / 60;
     }
@@ -3340,10 +3782,11 @@
         frames = 0;
       }
     }
-    if (battle.endTime > (battle.win ? 1.95 : 1.28)) return finish();
+    if (battle.endTime > (battle.win ? 1.95 : 1)) return finish();
     schedule();
   }
-  async function start(which = game) {
+  // again: repetir tras perder entra directo, sin la presentación
+  async function start(which = game, again = false) {
     if (mode === "loading") return;
     game = which;
     mode = "loading";
@@ -3378,8 +3821,12 @@
     $("home").hidden = true;
     $("controls").style.opacity = 1;
     told = {};
+    queue = [];
     pulse = 0;
-    battle = new Battle(options.level, event, game);
+    hint = 0;
+    battle = new Battle(options.level, event, game, ease());
+    if (again) battle.age = 0.7;
+    $("game").classList.toggle("novice", options.plays < 3);
     view.blood = options.blood;
     view.reset();
     sfx.roar();
@@ -3459,6 +3906,8 @@
     };
   }
   window.addEventListener("keydown", (e) => {
+    if (mode === "pick" && /^(Digit|Numpad)[1-3]$/.test(e.code)) return document.querySelectorAll(".card")[e.code.slice(-1) - 1]?.click();
+    if (mode === "result" && e.code === "KeyR" && !e.repeat) return $("again").click();
     if (["Escape", "KeyP"].includes(e.code) && !e.repeat) {
       if (mode === "play") pauseScreen();
       else if (mode !== "menu") closeBox();
