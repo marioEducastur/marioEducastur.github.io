@@ -226,7 +226,7 @@
       this.actor(body, c, { x: 0, v: 0, d: 10 }, 1, fury, flash, 1);
       return this.colors;
     }
-    actor(body, camera, pos, size, fury = 0, flash = 0, hairStep = 1) {
+    actor(body, camera, pos, size, fury = 0, flash = 0, hairStep = 1, stained = null) {
       const { cx, cy, f, cos: av, sin: sv, cp, sp } = camera;
       const px = pos.x, py = pos.v, pz = pos.d;
       let v = body.buf, out = body.transformed, faces = body.faces, p = 0;
@@ -271,6 +271,7 @@
           out[p++] = min(255, (v[j + 8] * (shade2 + 0.044 - 0.119 * diffuse) + glint * 198 + fade2 * 144 + 5) * tk + toneB + flash * 69);
         }
       }
+      if (stained) stained(body);
       let buf = this.words, dep = this.z, W = this.w, H = this.h;
       for (let fi = 0; fi < faces.length; fi += 3) {
         const a = faces[fi] * 6, b = faces[fi + 1] * 6, c = faces[fi + 2] * 6;
@@ -597,7 +598,7 @@
       e.projectile = true;
       this.score(1, 2.25);
       this.hitStop = 0.043;
-      this.emit("throw", e.x, e.z, { dx: sx, dz: sz });
+      this.emit("throw", e.x, e.z, { dx: sx, dz: sz, who: e });
     }
     strike(kind) {
       let h = this.hero, slam = kind === "slam", dash = kind === "dash";
@@ -630,7 +631,7 @@
         if (!this.fury) this.energy += 2.43;
         if (e.elite && e.hp > 0 && !slam && !dash && !h.heavy) {
           // los forzudos encajan un golpe suelto sin inmutarse
-          this.emit("impact", e.x, e.z, { dx, dz, ko: false });
+          this.emit("impact", e.x, e.z, { dx, dz, ko: false, who: e });
           continue;
         }
         e.wind = 0;
@@ -640,7 +641,7 @@
         let power = dead ? range(7.7, 12.7) * (slam ? 1.34 : 1) : slam ? 9 : 6.5;
         this.toss(e, dx + (dash ? 0.52 * sx : 0), dz + (dash ? 0.52 * sz : 0), power, dead ? slam ? range(6.2, 9.3) : range(3.76, 6.83) : slam ? 3.3 : 1.75);
         if (!dead) e.stun = slam ? 1.15 : 0.48;
-        this.emit("impact", e.x, e.z, { dx, dz, ko: dead });
+        this.emit("impact", e.x, e.z, { dx, dz, ko: dead, who: e });
       }
       if (held > 1 && !this.count((e) => e.latched)) this.emit("free", h.x, h.z, { count: held });
       if (!dash) this.hitStop = slam ? 0.058 : h.heavy ? 0.04 : 0.024;
@@ -799,7 +800,7 @@
           if (dead) this.fell(f);
           const a = range(0, TAU);
           this.toss(f, sin(a), cos(a), 3.4, 3.1);
-          this.emit("impact", f.x, f.z, { ko: dead, dx: sin(a) * 0.3, dz: cos(a) * 0.3 });
+          this.emit("impact", f.x, f.z, { ko: dead, dx: sin(a) * 0.3, dz: cos(a) * 0.3, who: f });
         }
       }
       this.stones.length = n;
@@ -907,7 +908,7 @@
                 this.toss(f, e.vx * 0.12, e.vz * 0.12, 5.12, 3.58);
                 e.projectile = false;
                 this.score(1);
-                this.emit("impact", f.x, f.z, { ko: dead, dx: f.vx * 0.2, dz: f.vz * 0.2 });
+                this.emit("impact", f.x, f.z, { ko: dead, dx: f.vx * 0.2, dz: f.vz * 0.2, who: f });
                 break;
               }
             }
@@ -920,11 +921,11 @@
                   e.bounce = 1;
                   e.vx *= 0.49;
                   e.vz *= 0.49;
-                  this.emit("dust", e.x, e.z, { power: 1 });
+                  this.emit("dust", e.x, e.z, { power: 1, who: e });
                 } else {
                   e.landed = true;
                   e.vy = 0;
-                  this.emit("dust", e.x, e.z, { power: 0.44 });
+                  this.emit("dust", e.x, e.z, { power: 0.44, who: e });
                 }
               } else e.vy = 0;
             }
@@ -1732,6 +1733,113 @@
     }
   };
 
+  // ---------------------------------------------------------------- la sangre
+  // Las manchas se pintan en la propia foto del suelo: duran toda la partida y, una vez puestas, dibujarlas no cuesta nada
+  var SPLAT = 96;
+  // una salpicadura: el charco del centro, los chorretones y las gotas sueltas. Devuelve cuánto tapa cada punto, de 0 a 255
+  function splat(rays) {
+    const mask = new Uint8Array(SPLAT * SPLAT), half = SPLAT / 2;
+    const dot = (x, y, r) => {
+      x = (x + 1) * half;
+      y = (y + 1) * half;
+      r *= half;
+      for (let j = max(0, floor(y - r - 1)); j <= min(SPLAT - 1, y + r + 1); j++) for (let i = max(0, floor(x - r - 1)); i <= min(SPLAT - 1, x + r + 1); i++) {
+        const v = clamp((r - sqrt((i - x) ** 2 + (j - y) ** 2)) * 0.7 + 0.5, 0, 1) * 255;
+        if (v > mask[j * SPLAT + i]) mask[j * SPLAT + i] = v;
+      }
+    };
+    for (let i = 0; i < 7; i++) {
+      const a = rand2(0, TAU), d = rand2(0, 0.24);
+      dot(sin(a) * d, cos(a) * d, rand2(0.15, 0.31));
+    }
+    for (let i = 0; i < rays; i++) {
+      const a = (i + rand2(-0.4, 0.4)) * TAU / rays, long = rand2(0.4, 0.88);
+      for (let d = 0.2; d < long; d += 0.03) dot(sin(a) * d, cos(a) * d, 0.09 * (1 - d / long) + 0.014);
+      dot(sin(a) * long, cos(a) * long, rand2(0.02, 0.07));
+    }
+    for (let i = 0; i < 16; i++) {
+      const a = rand2(0, TAU), d = rand2(0.48, 0.95);
+      dot(sin(a) * d, cos(a) * d, 0.012 + random() ** 2 * 0.045);
+    }
+    return mask;
+  }
+  var Stains = class {
+    constructor(mips) {
+      this.mips = mips;
+      this.arts = Array.from({ length: 6 }, (_, i) => splat(7 + i));
+      this.saved = new Map();   // los trozos de suelo limpio que se han ido manchando, de dos metros de lado
+    }
+    keep(tile) {
+      if (this.saved.has(tile)) return;
+      this.saved.set(tile, this.mips.map((map, m) => {
+        const s = 64 >> m, n = N >> m, from = (tile >> 5) * s * n + (tile & 31) * s, part = new Uint32Array(s * s);
+        for (let j = 0; j < s; j++) part.set(map.subarray(from + j * n, from + j * n + s), j * s);
+        return part;
+      }));
+    }
+    // suelo limpio para la partida siguiente
+    clean() {
+      for (const [tile, parts] of this.saved) parts.forEach((part, m) => {
+        const s = 64 >> m, n = N >> m, from = (tile >> 5) * s * n + (tile & 31) * s;
+        for (let j = 0; j < s; j++) this.mips[m].set(part.subarray(j * s, j * s + s), from + j * n);
+      });
+      this.saved.clear();
+    }
+    // r, el radio; a y long, hacia dónde se estira y cuánto; cover, cuánto tapa
+    add(x, z, r, a = rand2(0, TAU), long = 1, cover = 0.9, art = floor(random() * 6)) {
+      const reach = r * max(1, long) * scale, cx = (x + 32) * scale, cz = (z + 32) * scale;
+      let x0 = Math.ceil(cx - reach), x1 = floor(cx + reach), y0 = Math.ceil(cz - reach), y1 = floor(cz + reach);
+      if (x0 < 96 || y0 < 96 || x1 > N - 96 || y1 > N - 96 || x0 > x1 || y0 > y1) return;
+      for (let j = y0 >> 6; j <= y1 >> 6; j++) for (let i = x0 >> 6; i <= x1 >> 6; i++) this.keep(j * 32 + i);
+      const mask = this.arts[art], map = this.mips[0], half = SPLAT / 2, s = sin(a), c = cos(a), ku = half / (r * long * scale), kv = half / (r * scale), wet = 58 * localSun(x, z);
+      for (let j = y0; j <= y1; j++) for (let i = x0; i <= x1; i++) {
+        const dx = i - cx, dz = j - cz, u = (dx * s + dz * c) * ku + half | 0, v = (dx * c - dz * s) * kv + half | 0;
+        if (u < 0 || v < 0 || u >= SPLAT || v >= SPLAT) continue;
+        const k = mask[v * SPLAT + u] * cover | 0;
+        if (k < 6) continue;
+        const o = map[j * N + i], lum = ((o & 255) * 3 + (o >> 8 & 255) * 4 + (o >> 16 & 255)) / 8;
+        map[j * N + i] = mix(o, pack(wet + lum * 0.62, lum * 0.07 + 2, lum * 0.06 + 3), k);
+      }
+      for (let m = 1; m < this.mips.length; m++) {
+        const big = this.mips[m - 1], small = this.mips[m], n = N >> m;
+        x0 >>= 1;
+        x1 >>= 1;
+        y0 >>= 1;
+        y1 >>= 1;
+        for (let j = y0; j <= y1; j++) for (let i = x0; i <= x1; i++) {
+          const k = (2 * j * n + i) * 2;
+          small[j * n + i] = mix(mix(big[k], big[k + 1], 128), mix(big[k + 2 * n], big[k + 2 * n + 1], 128), 128);
+        }
+      }
+    }
+  };
+  // tiñe un hueso de un cuerpo ya colocado. how(x, y, z) dice cuánto, de 0 a 1, y red, lo vivo que es el rojo
+  function dye(body, bone, tone, red, how) {
+    const v = body.buf, out = body.transformed, base = red * (1 - tone.a) * (0.4 + 0.6 * tone.sun);
+    for (let j = body.parts[bone], end = body.parts[bone + 1], p = j / 9 * 6 + 3; j < end; j += 9, p += 6) {
+      const a = how(v[j], v[j + 1], v[j + 2]);
+      if (a <= 0) continue;
+      const lum = (out[p] * 3 + out[p + 1] * 4 + out[p + 2]) / 8;
+      out[p] += (base + lum * 0.45 - out[p]) * a;
+      out[p + 1] += (lum * 0.07 - out[p + 1]) * a;
+      out[p + 2] += (lum * 0.06 - out[p + 2]) * a;
+    }
+  }
+  // a los hombres, la camisa y la cara, a manchas distintas para cada uno
+  var bloodied = (e, tone) => (body) => {
+    const q = e.id * 1.7, g = e.gore;
+    dye(body, body.core, tone, 72, (x, y, z) => clamp(0.55 * sin(x * 13 + q) + 0.5 * sin(y * 15 - q * 2.3) + 0.3 * sin(z * 17 + q) + y * 0.9 - 1.25 + g * 1.35, 0, 0.92));
+    dye(body, body.head, tone, 66, (x, y, z) => clamp(z * 4.2 + 0.42 * sin(x * 31 + q) + 0.42 * sin(y * 36 - q) - 0.85 + g * 0.72, 0, 0.88));
+  };
+  // al gorila, los puños: cuantos más tumba, más rojos, sobre todo los nudillos
+  var redhanded = (ko, tone) => (body) => {
+    const k = 1 - exp(-ko / 18);
+    for (const l of body.limbs) {
+      dye(body, l.hand, tone, 44, (x, y, z) => k * clamp(0.3 + 0.62 * sin(x * 27 + y * 19) * cos(z * 23 - x * 9) + (z > 0.24 || y < -0.3 ? 0.38 : 0), 0, 0.92));
+      dye(body, l.lower, tone, 52, (x, y, z) => k * clamp(-y * 1.3 - 1.15 + 0.5 * sin(x * 13 + z * 11 + y * 9), 0, 0.85));
+    }
+  };
+
   // ---------------------------------------------------------------- la cámara y la escena
   var pictures = { "clear": "img/claro.webp", "jungle": "img/selva.webp" };
   var rand2 = (a, b) => a + random() * (b - a);
@@ -1765,6 +1873,7 @@
   var HOURS = [{ r: 0, g: 0, b: 0, a: 0, sun: 1 }, { r: 120, g: 42, b: 4, a: 0.22, sun: 0.95 }, { r: 12, g: 24, b: 66, a: 0.47, sun: 0.42 }, { r: 92, g: 44, b: 84, a: 0.24, sun: 0.66 }];
   var hourOf = (wave) => wave ? floor((wave - 1) / 2) % HOURS.length : 0;
   function smokeTexture(n, night = 0) {
+    const [red, green, blue] = [[202, 161, 114], [127, 93, 60], [150, 14, 12]][n];
     let c = canvas(128, 128), p = c.getContext("2d"), img = p.createImageData(128, 128);
     const vec = Float32Array.from({ length: 1024 }, () => random() - 0.5);
     function noise2(x, y) {
@@ -1777,9 +1886,9 @@
       let i = (x - 64) / 64, j = (y - 64) / 64, r = sqrt(i * i + j * j);
       let noiseVal = noise2(i * 3, j * 3) * 0.74 + noise2(i * 8, j * 8) * 0.49 + noise2(i * 18, j * 18) * 0.235 + noise2(i * 34, j * 34) * 0.15;
       let l = 1 + noiseVal * 0.43 - j * 0.173;
-      img.data[k++] = (n ? 127 : 202) * l * (1 - 0.62 * night);
-      img.data[k++] = (n ? 93 : 161) * l * (1 - 0.52 * night);
-      img.data[k++] = (n ? 60 : 114) * l * (1 - 0.14 * night);
+      img.data[k++] = red * l * (1 - 0.62 * night);
+      img.data[k++] = green * l * (1 - 0.52 * night);
+      img.data[k++] = blue * l * (1 - 0.14 * night);
       img.data[k++] = sat((1 - r) * 1.17 + noiseVal - 0.13) * 255 * sat((1 - r) * 4);
     }
     p.putImageData(img, 0, 0);
@@ -1892,8 +2001,10 @@
       this.hero = makeGorilla();
       this.quality = quality;
       this.rivals = [[true, 1], [false, 0.6], [false, 1]].map(([low, detail]) => Array.from({ length: 10 }, (_, i) => rival(i, low, detail)));
-      this.dusts = [smokeTexture(0), smokeTexture(1), smokeTexture(0)];
-      this.nightDusts = [smokeTexture(0, 1), smokeTexture(1, 1), smokeTexture(0, 1)];
+      this.dusts = [smokeTexture(0), smokeTexture(1), smokeTexture(0), smokeTexture(2)];
+      this.nightDusts = [smokeTexture(0, 1), smokeTexture(1, 1), smokeTexture(0, 1), smokeTexture(2, 1)];
+      this.stains = new Stains(art2.mips);
+      this.blood = true;
       this.stone = makeStone();
       this.bunch = makeFruit();
       this.reset();
@@ -1904,6 +2015,8 @@
       this.kick = 0;
       this.lastStep = -1;
       this.blur = 0;
+      this.drip = 0;
+      this.stains.clean();
       this.tone = { ...HOURS[0] };
       this.cam = new Director();
       this.resize();
@@ -1940,8 +2053,47 @@
         this.effect("stone", { x, z, y, dx: v * sin(a), dz: v * cos(a), dy: rand2(2.1, 10.66) * intensity, w: (0.014 + random() ** 4 * 0.201) * intensity, spin: rand2(-10, 10), tilt: rand2(-3, 3), dark: j % 3 === 0 }, rand2(0.49, 1.24));
       }
     }
+    // n gotas que salen de (x, y, z), sobre todo hacia donde iba el golpe
+    bleed(x, y, z, dx, dz, n, power = 1) {
+      for (let i = 0; i < n; i++) {
+        const a = rand2(0, TAU), v = rand2(0.2, 2.5) * power, k = rand2(0.4, 5.6) * power;
+        this.effect("blood", { x: x + rand2(-0.14, 0.14), z: z + rand2(-0.14, 0.14), y: y + rand2(-0.2, 0.22), dx: dx * k + v * sin(a), dz: dz * k + v * cos(a), dy: rand2(0.5, 5.7) * power ** 0.7, w: 0.014 + random() ** 3 * 0.05, color: pack(rand2(104, 168), rand2(3, 11), rand2(3, 10)) }, 3);
+      }
+    }
+    mist(x, y, z, n, size) {
+      for (let i = 0; i < n; i++) this.effect("dust", { x: x + rand2(-0.2, 0.2), z: z + rand2(-0.2, 0.2), y, dx: rand2(-1.6, 1.6), dz: rand2(-1.6, 1.6), dy: rand2(0.1, 1.2), w: rand2(0.7, 1.3) * size, rot: 0, art: 3 }, rand2(0.18, 0.34));
+    }
+    tooth(x, y, z, dx, dz) {
+      this.effect("stone", { x, y, z, dx: dx * 2.4 + rand2(-2, 2), dz: dz * 2.4 + rand2(-2, 2), dy: rand2(4, 8), w: 0.042, spin: rand2(-16, 16), tilt: rand2(-3, 3), tooth: true }, 1.4);
+    }
+    gore(k, e) {
+      const { x, z, dx = 0, dz = 0, who } = e;
+      if (k === "impact") {
+        who.gore = min(1, (who.gore || 0) + (e.ko ? 0.62 : 0.4));
+        this.bleed(x, 1.35, z, dx, dz, e.ko ? 15 : 7, e.ko ? 1.1 : 0.8);
+        this.mist(x, 1.35, z, e.ko ? 3 : 1, e.ko ? 1 : 0.7);
+        if (e.ko && random() < 0.35) this.tooth(x, 1.7, z, dx, dz);
+      } else if (k === "throw") {
+        who.gore = 1;
+        this.bleed(x, 2.1, z, dx, dz, 16, 1.3);
+        this.mist(x, 2.1, z, 3, 1.1);
+        this.tooth(x, 2.3, z, dx, dz);
+      } else if (k === "dust" && who) {
+        // al caer deja un salpicón; donde se queda, un charco que crece debajo del pecho
+        if (e.power > 0.7) {
+          this.stains.add(x, z, rand2(0.35, 0.6), atan2(who.vx, who.vz), 1.35);
+          this.bleed(x, 0.2, z, who.vx * 0.12, who.vz * 0.12, 5, 0.6);
+        } else {
+          const side = (who.flip || -1) * 0.5;
+          this.effect("pool", { x: x + side * sin(who.restAngle), z: z + side * cos(who.restAngle), y: 0, dx: 0, dz: 0, dy: 0, w: rand2(0.42, 0.66), turn: rand2(0, TAU), art: floor(random() * 6), next: 0 }, 1.9);
+        }
+      } else if (k === "hurt") {
+        this.bleed(x - 0.8 * sin(e.angle), 1.6, z - 0.8 * cos(e.angle), 0.4 * sin(e.angle), 0.4 * cos(e.angle), min(12, 3 + e.damage * 0.6), 0.8);
+      } else if (k === "bite") this.bleed(x + rand2(-0.9, 0.9), 1.5, z + rand2(-0.9, 0.9), 0, 0, 2, 0.5);
+    }
     onEvent(k, e) {
       const { x, z, big } = e;
+      if (this.blood) this.gore(k, e);
       if (k === "impact") {
         this.smoke(x, z, 3, 0.67, 1.58, 0.89);
         this.debris(x, z, 6, 0.46);
@@ -2005,6 +2157,11 @@
         if (h.action === "dash") this.debris(h.x, h.z, 2, 0.48);
         this.lastStep = step;
       }
+      // con poca vida va dejando un rastro de gotas
+      if (this.blood && h.hp < 30 && !g.over && (this.drip -= dt) <= 0) {
+        this.drip = 0.1 + h.hp * 0.014;
+        this.bleed(h.x + rand2(-0.7, 0.7), 1, h.z + rand2(-0.7, 0.7), 0, 0, 1, 0.3);
+      }
       const a = this.effects;
       let n = 0;
       for (let i = 0; i < a.length; i++) {
@@ -2014,7 +2171,19 @@
         m.x += m.dx * dt;
         m.z += m.dz * dt;
         m.y += m.dy * dt;
-        if (m.kind === "dust" || m.kind === "spark") {
+        if (m.kind === "pool") {
+          m.next -= dt;
+          if (m.next <= 0) {
+            m.next = 0.15;
+            this.stains.add(m.x, m.z, m.w * (0.4 + 0.6 * fade(m.age / m.life)), m.turn, 1.15, 0.42, m.art);
+          }
+        } else if (m.kind === "blood") {
+          m.dy -= dt * 21.4;
+          if (m.y < 0.03) {
+            this.stains.add(m.x, m.z, m.w * rand2(2.6, 4.6) + 0.02, atan2(m.dx, m.dz), 1 + min(1.7, sqrt(m.dx * m.dx + m.dz * m.dz) * 0.17));
+            continue;
+          }
+        } else if (m.kind === "dust" || m.kind === "spark") {
           let d = max(0, 1 - dt * 3.31);
           m.dx *= d;
           m.dz *= d;
@@ -2028,11 +2197,40 @@
       }
       a.length = n;
     }
+    // las gotas se pintan dentro de la escena, con su estela, para que los cuerpos las tapen
+    drops(c) {
+      const { w: W, h: H, z: dep, words: buf } = this.raster, t = this.tone, dusk = pack(t.r, t.g, t.b), dark = t.a * 256 | 0, sun = (0.45 + 0.55 * t.sun) * 256 | 0;
+      for (const m of this.effects) {
+        if (m.kind !== "blood") continue;
+        const p = project(c, m.x, m.z, m.y);
+        if (p.d < 1.2) continue;
+        const o = project(c, m.x - m.dx * 0.024, m.z - m.dz * 0.024, m.y - m.dy * 0.024), r = max(0.75, p.s * m.w), z = 0.25 - p.d;
+        const n = min(16, Math.ceil(max(abs(o.x - p.x), abs(o.y - p.y)) / max(0.9, r * 0.6))), color = mix(light(m.color, sun), dusk, dark);
+        for (let i = 0; i <= n; i++) {
+          const u = n ? i / n : 0, x = p.x + (o.x - p.x) * u, y = p.y + (o.y - p.y) * u, q = r * (1 - 0.72 * u) + 0.15;
+          for (let j = max(0, Math.ceil(y - q)); j <= min(H - 1, y + q); j++) {
+            const half = sqrt(max(0, q * q - (j - y) * (j - y)));
+            for (let l = max(0, Math.ceil(x - half)); l <= min(W - 1, x + half); l++) if (z > dep[j * W + l]) buf[j * W + l] = color;
+          }
+        }
+        if (r < 1.9) continue;
+        // las gordas, con sombra por abajo y un brillo arriba
+        const shady = light(color, 150), shine = mix(color, 0xffbebeff, 120), R = floor(r);
+        for (let j = -R; j <= R; j++) for (let l = -R; l <= R; l++) {
+          const far = l * l + j * j, x = p.x + l | 0, y = p.y + j | 0, i = y * W + x;
+          if (far > r * r || x < 0 || y < 0 || x >= W || y >= H || z <= dep[i]) continue;
+          const u = (l + 0.35 * r) ** 2 + (j + 0.38 * r) ** 2;
+          if (u < r * r * 0.07) buf[i] = shine;
+          else if (u > r * r * 0.95) buf[i] = shady;
+        }
+      }
+    }
     particles(c) {
       let d = this.d, W = this.w, H = this.h, zbuf = this.raster.z;
       const dusts = this.tone.a > 0.3 && this.tone.b < 90 ? this.nightDusts : this.dusts;
       d.save();
       for (let m of this.effects) {
+        if (m.kind === "blood" || m.kind === "pool") continue;
         let p = project(c, m.x, m.z, m.y);
         if (p.d < 1.4) continue;
         let k = m.age / m.life;
@@ -2051,13 +2249,13 @@
           if (hidden || w < 0.46) continue;
           d.globalAlpha = min(1, (1 - k) * 5);
           if (w < 2) {
-            d.fillStyle = m.dark ? "#211812" : "#473720";
+            d.fillStyle = m.tooth ? "#fff6de" : m.dark ? "#211812" : "#473720";
             d.fillRect(p.x, p.y, w * 1.73, w * 1.18);
             continue;
           }
           let cs = cos(m.tilt) * w, sn = sin(m.tilt) * w;
           d.setTransform(cs, sn, -sn, cs, p.x, p.y);
-          d.fillStyle = m.dark ? "#211914" : "#493624";
+          d.fillStyle = m.tooth ? "#d8ccae" : m.dark ? "#211914" : "#493624";
           d.beginPath();
           d.moveTo(-1, -0.28);
           d.lineTo(-0.52, -0.72);
@@ -2071,7 +2269,7 @@
           d.lineTo(-0.52, -0.72);
           d.lineTo(0.65, -0.65);
           d.lineTo(-0.11, -0.04);
-          d.fillStyle = "#967351";
+          d.fillStyle = m.tooth ? "#fffbee" : "#967351";
           d.fill();
           d.resetTransform();
         }
@@ -2095,7 +2293,7 @@
           const a = (x * sx + z * sz) / long + 0.5, b = abs(x * sz - z * sx);
           if (a < 0 || a > 1 || b > 0.86) return 0;
           const arrow = (a * long * 0.62 - b * 0.55 - flow) % 1;
-          return ((b > 0.72 ? 92 : 30 + 46 * ready) + ((arrow + 1) % 1 < 0.34 ? 54 : 0)) * (1.1 - a * 0.55);
+          return ((b > 0.72 ? 165 : 30 + 46 * ready) + ((arrow + 1) % 1 < 0.34 ? 54 : 0)) * (1.1 - a * 0.55);
         });
       }
       for (const s of g.stones) {
@@ -2175,12 +2373,13 @@
       shadows.apply(screen.words);
       let here = location(c, h.x, h.z, h.y);
       here.sun = localSun(h.x, h.z);
-      screen.actor(this.hero, c, here, 0.91, g.fury ? 0.51 : 0, max(0, h.hurt - 0.23) * 2.01, q.hair);
+      screen.actor(this.hero, c, here, 0.91, g.fury ? 0.51 : 0, max(0, h.hurt - 0.23) * 2.01, q.hair, this.blood && g.ko ? redhanded(g.ko, this.tone) : null);
       for (let { e, pos, body, radius, bones } of records) {
         body.bones = bones;
-        screen.actor(body, c, pos, radius, 0, e.flash * 3.21 + (e.aim > 0 ? 0.16 + 0.16 * sin(g.age * 30) : 0));
+        screen.actor(body, c, pos, radius, 0, e.flash * 3.21 + (e.aim > 0 ? 0.16 + 0.16 * sin(g.age * 30) : 0), 1, e.gore ? bloodied(e, this.tone) : null);
       }
       for (const draw of things) draw();
+      if (this.blood) this.drops(c);
       if (shakeOn && this.blur > 0.155) {
         let buf = screen.words, b = this.blur / H * 8, mid = H * 0.55, r = H * 0.33;
         for (let y = 1; y < H - 1; y++) {
@@ -2344,6 +2543,11 @@
         burst(2950, 149, 0.27, 0.14, true);
         burst(314, 64, 0.082, 0.14, false, 0.017);
       }
+      if (key === "splat" && !(c.currentTime - this.wet < 0.07)) {
+        this.wet = c.currentTime;
+        burst(1750 * tone, 210, 0.15, 0.3, true, 0.012);
+        burst(520 * tone, 95, 0.1, 0.2, true, 0.055);
+      }
       if (key === "hurt") {
         burst(155, 57, 0.29, 0.32);
         burst(680, 95, 0.41, 0.42, true);
@@ -2420,7 +2624,7 @@
   var clock = (n) => String(floor(n / 60)).padStart(2, "0") + ":" + String(floor(n % 60)).padStart(2, "0");
   var LEVEL_NAMES = ["Fácil", "Normal", "Brutal"];
   // cien: lo mejor en cada dificultad (tumbados y, si los tumbaste a todos, el tiempo). top es el récord que enseña la portada de Juegos
-  var options = { level: 1, music: true, sound: true, shake: !matchMedia("(prefers-reduced-motion: reduce)").matches, cien: [], sinfin: 0, oleada: 0, top: 0 };
+  var options = { level: 1, music: true, sound: true, shake: !matchMedia("(prefers-reduced-motion: reduce)").matches, blood: true, cien: [], sinfin: 0, oleada: 0, top: 0 };
   try {
     Object.assign(options, JSON.parse(localStorage.getItem("gorila-2") || "{}"));
   } catch {
@@ -2517,7 +2721,7 @@
   }
   function settings() {
     mode = "settings";
-    let rows = [["sound", "Sonido"], ["music", "Música"], ["shake", "Sacudidas"]];
+    let rows = [["sound", "Sonido"], ["music", "Música"], ["shake", "Sacudidas"], ["blood", "Sangre"]];
     openBox("settings", "AJUSTES", rows.map(([k, t]) => '<button id="opt-' + k + '" class="setting" role="switch" aria-checked="' + options[k] + '">' + t + "<i></i></button>").join("") + '<div class="setting">Dificultad</div><div class="level">' + LEVEL_NAMES.map((l, i) => '<button data-idx="' + i + '" class="' + (options.level === i ? "selected" : "") + '" aria-pressed="' + (options.level === i) + '">' + l + "</button>").join("") + "</div>" + button("doneSettings", "LISTO"));
     for (let [k] of rows) {
       const el = $("opt-" + k);
@@ -2639,6 +2843,7 @@
   function event(k, e) {
     view.onEvent(k, e);
     sfx.fx(k);
+    if (options.blood && (k === "throw" || k === "impact" && e.ko)) sfx.fx("splat");
     if (k === "fury") callout("¡FURIA!", 1.05, true);
     if (k === "last") callout("¡ÚLTIMOS RIVALES!", 1.2);
     if (k === "surge") callout("¡AVALANCHA!", 0.86);
@@ -2791,6 +2996,7 @@
     told = {};
     pulse = 0;
     battle = new Battle(options.level, event, game);
+    view.blood = options.blood;
     view.reset();
     sfx.roar();
     mode = "play";
