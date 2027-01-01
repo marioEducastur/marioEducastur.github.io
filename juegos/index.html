@@ -224,7 +224,7 @@ footer { position: relative; z-index: 3; padding: .9rem var(--lado) max(1.1rem, 
       <img src="gorila-vs-100/cartel.webp" width="1200" height="1700" loading="lazy" alt="Un gorila gigante ruge con los puños en el suelo. Delante, de espaldas, una multitud de hombres corre hacia él. Al fondo, un templo en ruinas y una palmera al atardecer.">
     </picture>
     <div class="pie">
-      <p>¿Cien hombres pueden con un gorila? Zanja el debate a puñetazos: el gorila eres tú. <span data-record="gorila:1:best" hidden></span></p>
+      <p>¿Cien hombres pueden con un gorila? Zanja el debate a puñetazos: el gorila eres tú. <span data-record="gorila-2:top" hidden></span></p>
       <div class="botones"><a class="jugar" href="gorila-vs-100/" aria-label="Jugar a Gorila vs 100 hombres">Jugar</a></div>
     </div>
   </div>
@@ -264,7 +264,7 @@ footer { position: relative; z-index: 3; padding: .9rem var(--lado) max(1.1rem, 
 // tu récord en cada juego: los juegos lo guardan en este mismo navegador. Se mira también al volver de jugar
 addEventListener('pageshow', () => {
   for (const s of document.querySelectorAll('[data-record]')) try {
-    const [, clave, campo] = s.dataset.record.match(/(.+):(.+)/), n = campo.split('.').reduce((o, k) => o?.[k], JSON.parse(localStorage.getItem(clave) || '{}'));
+    const [clave, campo] = s.dataset.record.split(':'), n = campo.split('.').reduce((o, k) => o?.[k], JSON.parse(localStorage.getItem(clave) || '{}'));
     if (n > 0) { s.textContent = 'Tu récord: ' + Math.round(n).toLocaleString('es-ES') + '.'; s.hidden = false; }
   } catch (e) { /* navegación privada: sin récord */ }
 });
