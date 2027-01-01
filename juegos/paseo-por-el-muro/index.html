@@ -1,0 +1,188 @@
+<!doctype html>
+<!--
+  Paseo por el Muro. Gijón en 3D, del puerto deportivo a La Escalerona.
+  © 2026 Mario Rodríguez Boya. Todos los derechos reservados (código, diseño y textos).
+  No se permite copiar, modificar ni redistribuir este código sin autorización del autor. Los datos y los recursos conservan sus propias licencias:
+  calles, edificios y alturas, a partir de Gijón 3D: © colaboradores de OpenStreetMap (ODbL); PNOA-LiDAR © Instituto Geográfico Nacional (CC BY 4.0);
+  Dirección General del Catastro (CC BY 4.0). Figuras y ropa: MakeHuman (CC0). Perro: a partir del shiba de Quaternius (CC0). Texturas: Poly Haven y ambientCG (CC0).
+  Pasos: «The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.»
+  Letra: Gabarito (© The Gabarito Project Authors), SIL Open Font License 1.1. Motor: Three.js 0.170.0 (© 2010-2024 Three.js Authors), licencia MIT.
+  La lista completa está en la propia página: «Hora y marea», «Datos y créditos». El código va sin minificar en js/.
+-->
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Paseo por el Muro</title>
+<meta name="description" content="Gijón en 3D para pasear: la Plaza Mayor, San Pedro, el Muro de San Lorenzo, La Escalerona y el puerto. A pie con el perro, volando como un raitán o en kart con un trasgu. En Navidad, en Antroxu o con temporal. Para el móvil y el ordenador, sin descargas.">
+<meta name="author" content="Mario Rodríguez Boya">
+<meta name="copyright" content="© 2026 Mario Rodríguez Boya. Todos los derechos reservados.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Paseo por el Muro">
+<meta property="og:description" content="Pasea al perro por Gijón, vuela como un raitán o conduce como un trasgu.">
+<meta property="og:url" content="https://marioeducastur.github.io/juegos/paseo-por-el-muro/">
+<meta property="og:image" content="https://marioeducastur.github.io/juegos/paseo-por-el-muro/vista.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" href="icono.png">
+<link rel="apple-touch-icon" href="icono.png">
+<meta name="theme-color" content="#0e1a20">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="El Muro">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="letras/gabarito.woff2">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script type="importmap">{"imports":{"three":"./js/three.module.min.js","./js/main.js":"./js/main.js?v=202701012158","./js/mundo.js":"./js/mundo.js?v=202701012158","./js/motor.js":"./js/motor.js?v=202701012158","./js/cielo.js":"./js/cielo.js?v=202701012158","./js/agua.js":"./js/agua.js?v=202701012158","./js/figuras.js":"./js/figuras.js?v=202701012158","./js/vida.js":"./js/vida.js?v=202701012158","./js/luces.js":"./js/luces.js?v=202701012158","./js/fiestas.js":"./js/fiestas.js?v=202701012158","./js/ropero.js":"./js/ropero.js?v=202701012158","./js/figurantes.js":"./js/figurantes.js?v=202701012158","./js/antroxu.js":"./js/antroxu.js?v=202701012158","./js/musica.js":"./js/musica.js?v=202701012158","./js/raitan.js":"./js/raitan.js?v=202701012158","./js/vuelo.js":"./js/vuelo.js?v=202701012158","./js/trafico.js":"./js/trafico.js?v=202701012158","./js/vecinos.js":"./js/vecinos.js?v=202701012158","./js/campanas.js":"./js/campanas.js?v=202701012158","./js/temporal.js":"./js/temporal.js?v=202701012158","./js/misiones.js":"./js/misiones.js?v=202701012158","./js/kart.js":"./js/kart.js?v=202701012158"}}</script>
+<link rel="modulepreload" href="js/three.module.min.js">
+<script>SITIO=u=>'datos/'+u.replace('.json','.js')+'?v=202701012158';PRE={};for(const u of["mundo.json","mundo_0_datos.json","figuras.json","figuras_datos.json"])PRE[u]=fetch(SITIO(u))</script>
+<link rel="modulepreload" href="js/main.js?v=202701012158">
+<link rel="modulepreload" href="js/mundo.js?v=202701012158">
+<link rel="modulepreload" href="js/motor.js?v=202701012158">
+<link rel="modulepreload" href="js/cielo.js?v=202701012158">
+<link rel="modulepreload" href="js/agua.js?v=202701012158">
+<link rel="modulepreload" href="js/figuras.js?v=202701012158">
+<link rel="modulepreload" href="js/vida.js?v=202701012158">
+<link rel="modulepreload" href="js/luces.js?v=202701012158">
+<link rel="modulepreload" href="js/fiestas.js?v=202701012158">
+<link rel="modulepreload" href="js/ropero.js?v=202701012158">
+<link rel="modulepreload" href="js/figurantes.js?v=202701012158">
+<link rel="modulepreload" href="js/antroxu.js?v=202701012158">
+<link rel="modulepreload" href="js/musica.js?v=202701012158">
+<link rel="modulepreload" href="js/raitan.js?v=202701012158">
+<link rel="modulepreload" href="js/vuelo.js?v=202701012158">
+<link rel="modulepreload" href="js/trafico.js?v=202701012158">
+<link rel="modulepreload" href="js/vecinos.js?v=202701012158">
+<link rel="modulepreload" href="js/campanas.js?v=202701012158">
+<link rel="modulepreload" href="js/temporal.js?v=202701012158">
+<link rel="modulepreload" href="js/misiones.js?v=202701012158">
+<link rel="modulepreload" href="js/kart.js?v=202701012158">
+<style>
+@font-face{font-family:Gabarito;font-weight:400 900;font-display:swap;src:url(letras/gabarito.woff2) format("woff2")}
+:root{--letra:Gabarito,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--papel:#f6f1e6;--tinta:#16232b;--mar:#0f3a4a;--sol:#e9b872;--s:env(safe-area-inset-bottom,0px);--st:env(safe-area-inset-top,0px);--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#0e1a20;color:var(--papel);font:500 15.5px/1.38 var(--letra);overscroll-behavior:none}
+#lona{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none;cursor:grab}
+#lona:active{cursor:grabbing}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:2px solid var(--sol);outline-offset:3px;border-radius:6px}
+.hud{position:fixed;z-index:3;opacity:0;transition:opacity .5s;pointer-events:none;text-shadow:0 1px 10px #0b161c99,0 0 2px #0b161c80}
+.lista .hud{opacity:1}.lista .hud button,.lista .hud input,.lista .hud a,.lista #panel{pointer-events:auto}
+.limpio .hud{opacity:0!important}.limpio .hud *{pointer-events:none!important}
+#titulo{left:calc(18px + var(--sl));top:calc(14px + var(--st))}
+#titulo h1{margin:0;font:600 13.5px/1.2 var(--letra);letter-spacing:.01em;opacity:.88}
+#lugar{margin:1px 0 0;font:750 25px/1.08 var(--letra);letter-spacing:-.022em}
+#arriba{right:calc(12px + var(--sr));top:calc(12px + var(--st));display:flex;gap:8px}
+#fila{display:flex;gap:8px}
+#quien{width:46px;height:46px;border-radius:12px;overflow:hidden;background:#dfe7e6;box-shadow:0 0 0 2px #f6f1e6cc}#quien img{display:block;width:46px;height:46px;object-fit:cover}#quien:hover{box-shadow:0 0 0 3px var(--papel)}
+#elenco{right:calc(12px + var(--sr));top:calc(68px + var(--st));width:min(420px,calc(100vw - 24px));background:#13242ce6;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-radius:18px;padding:14px 12px 12px;text-shadow:none;pointer-events:none}.lista #elenco{pointer-events:auto}
+#elenco h2{margin:0 4px 10px;font:750 21px/1.15 var(--letra);letter-spacing:-.018em}
+#elenco div{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+#elenco button{display:grid;justify-items:center;padding:8px 4px 9px;border-radius:13px;background:#ffffff12;transition:background .2s,color .2s}#elenco button:hover{background:#ffffff26}#elenco button[aria-pressed=true]{background:var(--papel);color:var(--tinta)}
+#elenco img{width:min(84px,18.5vw);height:min(84px,18.5vw);border-radius:12px;background:#dfe7e6;object-fit:cover;margin-bottom:7px}#elenco b{font-weight:650;line-height:1.2}#elenco span{font-size:13px;line-height:1.25;opacity:.82}
+#alas{right:calc(16px + var(--sr));bottom:calc(150px + var(--s));display:none;gap:12px;flex-direction:column}#alas.ver{display:flex}#alas button{width:64px;height:64px;border-radius:50%;display:grid;place-items:center;background:#13242cb8;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;transition:background .12s,color .12s,transform .12s}#alas button.pulsa{background:var(--papel);color:var(--tinta);transform:scale(.94)}
+.vid{background:#13242cb8;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-radius:11px;min-height:44px;padding:0 15px;text-shadow:none;transition:background .2s}
+.vid:hover{background:#1c3540d9}.vid[aria-pressed=true]{background:var(--papel);color:var(--tinta)}
+#ambiente{display:flex;background:#13242cb8;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-radius:12px;padding:3px;text-shadow:none}
+#ambiente button{min-height:40px;padding:0 13px;border-radius:9px;white-space:nowrap;transition:background .2s,color .2s}
+#ambiente button:hover{background:#ffffff1f}
+#ambiente button[aria-pressed=true]{background:var(--papel);color:var(--tinta)}
+#sitios{left:0;right:0;bottom:calc(16px + var(--s));display:flex;justify-content:center;gap:4px;padding:0 10px}
+#sitios div{display:flex;background:#13242cb8;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-radius:13px;padding:3px;text-shadow:none;max-width:100%}
+#sitios button{min-height:44px;padding:0 14px;border-radius:10px;white-space:nowrap}
+#sitios button:hover{background:#ffffff1f}
+#asomar{right:calc(16px + var(--sr));bottom:calc(84px + var(--s));opacity:0!important;visibility:hidden;transition:opacity .25s,visibility .25s;min-height:52px;padding:0 22px;border-radius:26px;background:var(--papel);color:var(--tinta);font-weight:650;text-shadow:none;box-shadow:0 6px 24px #0b161c55}
+.lista #asomar.ver{opacity:1!important;visibility:visible;pointer-events:auto}.limpio #asomar.ver{opacity:0!important}
+#panel{right:calc(12px + var(--sr));top:calc(64px + var(--st));width:min(300px,calc(100vw - 24px));background:#13242ce6;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-radius:16px;padding:16px 16px 8px;text-shadow:none}
+#panel label{display:grid;grid-template-columns:1fr auto;gap:2px 10px;margin-bottom:12px}#panel output{font-variant-numeric:tabular-nums;color:var(--sol)}
+#panel input{grid-column:1/-1;width:100%;height:32px;margin:0;accent-color:var(--sol);touch-action:pan-y}
+#panel .fila{display:block;width:100%;text-align:left;min-height:44px;border-top:1px solid #ffffff1c}#panel a.fila{line-height:44px;color:inherit;text-decoration:none}#panel a.fila[hidden]{display:none}
+#ayuda{left:0;right:0;bottom:calc(84px + var(--s));text-align:center;padding:0 max(24px,calc(50vw - 260px));transition:opacity .8s;font-size:15px}
+#ayuda.fuera{opacity:0!important}
+#volver{position:fixed;z-index:4;right:calc(12px + var(--sr));top:calc(12px + var(--st));display:none;min-height:44px;padding:0 15px;opacity:.35}
+.limpio #volver{display:block}
+#joy{position:fixed;left:0;top:0;z-index:2;width:0;height:0;opacity:0;transition:opacity .2s;pointer-events:none}#joy.ver{opacity:1}
+#joy::before{content:"";position:absolute;width:124px;height:124px;left:-62px;top:-62px;border-radius:50%;border:1.5px solid #f6f1e688;background:#13242c33}
+#joy i{position:absolute;width:52px;height:52px;left:-26px;top:-26px;border-radius:50%;background:#f6f1e6d0}
+#velo{position:fixed;inset:0;background:#0e1a20;opacity:0;transition:opacity .3s;pointer-events:none;z-index:5;display:grid;place-items:center;padding:24px;text-align:center;font:650 22px/1.3 var(--letra);letter-spacing:-.01em}#velo.ver{opacity:1}
+#vin{position:fixed;inset:0;pointer-events:none;z-index:1;background:radial-gradient(120% 95% at 50% 45%,transparent 62%,#07121838 100%)}
+#misiones{left:calc(18px + var(--sl));top:calc(76px + var(--st));display:none}.conmis #misiones{display:block}.lista #misiones{pointer-events:auto}.limpio #misiones{pointer-events:none!important}.mision #misiones,.mision #sitios,.mision #arriba,.mision #titulo,.mision:not([data-mision=cimas]) #asomar{display:none!important}
+#lista{left:calc(12px + var(--sl));top:calc(128px + var(--st));width:min(372px,calc(100vw - 24px));max-height:calc(100dvh - 210px - var(--st) - var(--s));overflow:auto;overscroll-behavior:contain;background:#13242cf0;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-radius:18px;padding:14px 12px 6px;text-shadow:none}.lista #lista{pointer-events:auto}
+#lista h2,#final h2{margin:0 4px 10px;font:750 21px/1.15 var(--letra);letter-spacing:-.018em}
+#lista button{display:grid;gap:2px;width:100%;text-align:left;padding:10px 12px 11px;border-radius:13px;background:#ffffff12;margin-bottom:8px;transition:background .2s}#lista button:not(:disabled):hover{background:#ffffff26}#lista button:disabled{opacity:.6;cursor:default}#lista b{font-weight:650}#lista span{font-size:14px;line-height:1.32;opacity:.88}#lista small{font-size:13px;color:var(--sol);font-variant-numeric:tabular-nums}
+#marcador{left:0;right:0;top:calc(14px + var(--st));display:none;justify-content:center;align-items:center;gap:8px;text-shadow:none}.mision #marcador{display:flex}#marcador p{margin:0;display:flex;align-items:baseline;gap:12px;background:#13242ce0;border-radius:14px;padding:9px 18px}#marcador b{font:700 25px/1.1 var(--letra);font-variant-numeric:tabular-nums;min-width:4.1em;text-align:right}#marcador span{color:var(--sol);font-variant-numeric:tabular-nums}#marcador button{background:#13242ce0;border-radius:14px;min-height:46px;padding:0 15px}
+#flecha{position:fixed;left:0;top:0;z-index:3;width:0;height:0;opacity:0;transition:opacity .25s;pointer-events:none}#flecha.ver{opacity:1}#flecha svg{position:absolute;left:-29px;top:-29px;width:58px;height:58px}#flecha span{position:absolute;left:-40px;width:80px;top:27px;text-align:center;font:700 14.5px/1 var(--letra);font-variant-numeric:tabular-nums;text-shadow:0 1px 6px #0b161c,0 0 2px #0b161c}#flecha.den svg{display:none}#flecha.den span{top:0}
+#cuenta{position:fixed;inset:0;z-index:4;display:grid;place-items:center;pointer-events:none;font:800 clamp(76px,21vw,150px)/1 var(--letra);text-shadow:0 4px 30px #0b161ccc}.limpio #flecha,.limpio #cuenta{display:none}
+#final{left:50%;top:44%;transform:translate(-50%,-50%);width:min(350px,calc(100vw - 28px));background:#13242cf2;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-radius:20px;padding:20px 14px 14px;text-align:center;text-shadow:none}#final h2{font-size:27px}#final p{margin:0 0 6px}#final p b{display:block;font:750 46px/1.1 var(--letra);letter-spacing:-.02em;font-variant-numeric:tabular-nums}#final small{display:block;font-size:14px;color:var(--sol);margin-bottom:14px}#final div{display:flex;gap:7px;justify-content:center}#final button{min-height:46px;padding:0 14px;border-radius:12px;background:#ffffff1a}#final button:first-child{background:var(--papel);color:var(--tinta);font-weight:650}
+#gotas{position:fixed;inset:0;width:100%;height:100%;z-index:1;pointer-events:none;opacity:0}#gotas.seca{animation:seca 5.5s ease-out both}@keyframes seca{0%{opacity:1;transform:none}100%{opacity:0;transform:translateY(5vh)}}
+#carga{position:fixed;inset:0;z-index:10;display:grid;align-content:end;padding:0 calc(26px + var(--sr)) calc(12vh + var(--s)) calc(26px + var(--sl));background:linear-gradient(#17323e,#2f5866 32%,#c08d5a 56%,#e8c391 57%,#24434f 57.4%,#122730);transition:opacity .9s,visibility .9s}
+#carga.fuera{opacity:0;visibility:hidden}#salir{position:absolute;left:calc(14px + var(--sl));top:calc(12px + var(--st));display:flex;align-items:center;gap:4px;min-height:44px;padding:0 12px 0 4px;color:inherit;font-weight:650;text-decoration:none}#salir[hidden]{display:none}
+#carga h2{margin:0 0 8px;font:800 clamp(44px,11.5vw,92px)/.92 var(--letra);letter-spacing:-.034em;text-wrap:balance}
+#carga p{margin:0 0 18px;max-width:34em}#barra{height:3px;background:#ffffff2e;max-width:420px;overflow:hidden}#barra i{display:block;height:100%;background:var(--papel);transform:scaleX(0);transform-origin:left;transition:transform .25s}
+#carga small{display:flex;justify-content:space-between;max-width:420px;margin-top:9px;font-size:14px;font-variant-numeric:tabular-nums}
+.mal #barra,.mal #pct{display:none}
+dialog{border:0;border-radius:18px;padding:0;max-width:min(560px,calc(100vw - 28px));max-height:84vh;background:var(--papel);color:var(--tinta);overflow:auto}dialog::backdrop{background:#0b161c99}
+dialog article{padding:24px 24px 12px}dialog h2{margin:0 0 10px;font:750 27px/1.1 var(--letra);letter-spacing:-.02em}dialog p{margin:0 0 11px}dialog a{color:#0b5a72}
+#cerrarC{min-height:46px;padding:0 18px;margin:4px 0 12px -18px;color:#0b5a72;font-weight:650}
+@media (max-width:640px){#ayuda{bottom:calc(148px + var(--s));padding:0 92px 0 24px}#arriba{flex-direction:column-reverse;align-items:flex-end}#panel,#elenco{top:calc(118px + var(--st))}#ambiente button{padding:0 9px;font-size:13.5px}}
+@media (max-width:560px){#sitios button{padding:0 8px;font-size:14px}#lugar{font-size:22px}.vid{padding:0 13px}}
+@media (max-width:470px){#sitios button{padding:0 6px;font-size:13px}}
+@media (max-width:384px){#sitios button{padding:0 5px;font-size:12.5px}}
+@media (max-width:640px){#misiones{top:calc(122px + var(--st))}#lista{top:calc(174px + var(--st));max-height:calc(100dvh - 250px - var(--st) - var(--s))}}
+@media (max-width:400px){#ambiente button{padding:0 7.5px;font-size:13px}#fila{gap:6px}}
+#panel,#elenco,#lista,#final{z-index:4}body:has(#final:not([hidden])) :is(#alas,#misiones,#asomar){display:none!important}
+@media (max-width:366px){#sitios button{padding:0 3.5px}#ambiente button{padding:0 5.5px;font-size:12.5px}}
+@media (max-width:340px){#sitios button{padding:0 1.5px;font-size:11.5px}#lugar{font-size:17px}}
+@media (max-height:430px){#final{top:50%;padding:11px 14px 11px}#final h2{font-size:22px;margin-bottom:3px}#final p{margin-bottom:3px}#final p b{font-size:34px}#final small{margin-bottom:8px}#final button{min-height:44px}#lista{top:calc(12px + var(--st));max-height:calc(100vh - 24px)}#asomar{bottom:calc(74px + var(--s))}#ayuda{bottom:calc(72px + var(--s))}#panel,#elenco{max-height:calc(100vh - 78px);overflow:auto}#elenco{width:min(560px,calc(100vw - 24px))}#elenco div{grid-template-columns:repeat(7,1fr);gap:5px}#elenco img{width:58px;height:58px}#elenco{width:min(620px,calc(100vw - 24px))!important}#alas{bottom:calc(138px + var(--s));flex-direction:row}}
+@media (prefers-reduced-motion:reduce){*{transition-duration:.01s!important}}
+</style>
+</head>
+<body>
+<canvas id="lona" tabindex="0" aria-label="Escena 3D del paseo del Muro de San Lorenzo, en Gijón"></canvas>
+<div id="vin"></div><canvas id="gotas" class="seca" aria-hidden="true"></canvas>
+<div id="titulo" class="hud"><h1>Gijón</h1><p id="lugar">Campo Valdés</p></div>
+<div id="arriba" class="hud"><div id="fila"><button id="quien" aria-expanded="false" aria-controls="elenco" aria-label="Elegir personaje"><img src="tex/pj_ella.webp" alt="" width="42" height="42"></button><div id="ambiente" role="group" aria-label="Ambiente"><button data-amb="normal" aria-pressed="true">Normal</button><button data-amb="navidad" aria-pressed="false">Navidad</button><button data-amb="carnaval" aria-pressed="false">Carnaval</button><button data-amb="temporal" aria-pressed="false">Temporal</button></div></div><button id="ajustes" class="vid">Hora y marea</button></div>
+<section id="panel" class="hud" hidden>
+<label id="hora"><span>Hora (28 de septiembre)</span><output>09:45</output><input type="range" min="8.4" max="20.2" step="0.05" aria-label="Hora del día"></label>
+<label id="marea"><span>Marea</span><output>Media alta</output><input type="range" min="-8.1" max="-3.7" step="0.05" aria-label="Nivel de la marea"></label>
+<button class="fila" id="auto" aria-pressed="true">Parar el paseo automático</button><button class="fila" id="sonido" aria-pressed="false">Oír el mar</button><button class="fila" id="ocultar">Ocultar los botones</button><button class="fila" id="verCreditos">Datos y créditos</button><a class="fila" data-vuelta href="../" hidden>Más juegos</a>
+</section>
+<section id="elenco" class="hud" aria-label="Elegir personaje" hidden><h2>¿Quién pasea?</h2><div>
+<button data-pj="ella" aria-pressed="true"><img src="tex/pj_ella.webp" alt="" width="84" height="84"><b>Ella</b><span>con su shiba</span></button>
+<button data-pj="el" aria-pressed="false"><img src="tex/pj_el.webp" alt="" width="84" height="84"><b>Él</b><span>con su shiba</span></button>
+<button data-pj="abuelo" aria-pressed="false"><img src="tex/pj_abuelo.webp" alt="" width="84" height="84"><b>El abuelo</b><span>con su shiba</span></button>
+<button data-pj="abuela" aria-pressed="false"><img src="tex/pj_abuela.webp" alt="" width="84" height="84"><b>La abuela</b><span>con su shiba</span></button>
+<button data-pj="shiba" aria-pressed="false"><img src="tex/pj_shiba.webp" alt="" width="84" height="84"><b>El shiba</b><span>suelto</span></button>
+<button data-pj="raitan" aria-pressed="false"><img src="tex/pj_raitan.webp" alt="" width="84" height="84"><b>Raitán</b><span>vuela</span></button>
+<button data-pj="kart" aria-pressed="false"><img src="tex/pj_kart.webp" alt="" width="84" height="84"><b>El trasgu</b><span>en kart</span></button>
+</div></section>
+<p id="ayuda" class="hud" role="status"></p>
+<div id="alas" class="hud"><button data-ala="sube" aria-label="Subir"><svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path d="M5 15l7-7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button data-ala="baja" aria-label="Bajar"><svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path d="M5 9l7 7 7-7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
+<button id="misiones" class="hud vid">Misiones</button>
+<section id="lista" class="hud" aria-label="Misiones del raitán" hidden><h2>Misiones del raitán</h2><div></div></section>
+<div id="marcador" class="hud"><p><b>0:00,0</b><span></span></p><button>Dejarlo</button></div>
+<div id="flecha" aria-hidden="true"><svg viewBox="0 0 44 44"><path d="M31 22L15 31.5L19.5 22L15 12.5Z" fill="#ffc24a" stroke="#13242c" stroke-width="2" stroke-linejoin="round"/></svg><span></span></div>
+<div id="cuenta" aria-hidden="true"></div>
+<section id="final" class="hud" role="status" hidden><h2></h2><p></p><small></small><div><button data-f="otra">Repetir</button><button data-f="lista">Otra misión</button><button data-f="sigue">Volar</button></div></section>
+<button id="asomar" class="hud">Asomarse</button>
+<nav id="sitios" class="hud" aria-label="Ir a"><div><button data-ir="ayuntamiento">Ayuntamiento</button><button data-ir="sanpedro">San Pedro</button><button data-ir="muro">El Muro</button><button data-ir="escalerona">Escalerona</button><button data-ir="puerto">Puerto</button></div></nav>
+<button id="volver">Mostrar botones</button>
+<div id="joy"><i></i></div><div id="velo" role="status"><span></span></div>
+<div id="carga"><a id="salir" data-vuelta href="../" hidden><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Juegos</a><h2>Paseo por el Muro</h2><p>Gijón, del puerto deportivo a La Escalerona, por el Ayuntamiento y San Pedro.</p><div id="barra"><i></i></div><small><span id="estado">Preparando la escena</span><span id="pct">0 %</span></small><noscript>Para pasear, activa JavaScript en el navegador.</noscript></div>
+<dialog id="creditos"><article><h2>Datos y créditos</h2>
+<p>La planta de calles y casas, la línea del Muro, las alturas y casi todos los árboles están donde están en la ciudad; los datos vienen del proyecto Gijón 3D. El Ayuntamiento, San Pedro, la balaustrada, La Escalerona, la Antigua Pescadería, el Palacio de Valdés, el palacio de Revillagigedo con su colegiata, la Torre del Reloj y la estatua de Pelayo se han modelado mirando fotografías. Las fachadas del resto de casas, los faroles de pared y los barcos son verosímiles, no copias. Las letras de GIJÓN del puerto son un diseño propio de esta escena, no las que hay allí.</p>
+<p>El raitán, que es como se llama en Asturias al petirrojo, y su manera de volar están hechos para esta escena, igual que el kart y su trasgu, el duende doméstico de gorro rojo de la mitología asturiana.</p>
+<p>La calle: los sentidos, los carriles, los pasos de peatones, el carril bici y las líneas 4 y 10 del autobús, con sus paradas, son los de verdad según OpenStreetMap. Los coches son genéricos y las terrazas, los aparcados y quien los ocupa son inventados. Las campanas de San Pedro están sintetizadas.</p>
+<p>Temporal: la fecha, la altura de las olas y la forma de los golpes de mar son inventadas; la marea es la de una pleamar viva.</p>
+<p>Navidad: el árbol de 18 metros y el contorno iluminado de la Plaza Mayor, el techo de luces del Muro, el laberinto del Náutico con su esfera de 12 metros y los árboles y farolas con luces están entre lo anunciado por el Ayuntamiento para 2026; su dibujo y su colocación exacta son aproximados. El techo de luces de verdad va de La Escalerona al puente del Piles; aquí cubre también el tramo desde San Pedro. La luna llena sale por donde sale el 23 de diciembre de 2026. Las casetas, el rótulo, los trajes y las luces del palacio de Revillagigedo, de Pelayo y del puerto son inventados.</p>
+<p>Carnaval: la sardina, la charanga, el pregón y los frixuelos son del Antroxu de Gijón; la forma que tienen aquí, inventada. A Pelayo lo disfrazan de verdad cada año; su traje de arlequín de aquí y el gorro de Augusto son inventados.</p>
+<p>Edificios, calles y árboles: © colaboradores de <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> (ODbL). Alturas y relieve: PNOA-LiDAR © Instituto Geográfico Nacional (CC BY 4.0). Plantas y años de las casas: Dirección General del Catastro.</p>
+<p>Figuras y ropa: MakeHuman (CC0). Perro: a partir del shiba de Quaternius (CC0). Texturas base: Poly Haven y ambientCG (CC0). Pasos: «The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.»</p>
+<p>Letra de la página: Gabarito (© The Gabarito Project Authors, SIL Open Font License 1.1). Letra de los rótulos: Lobster, Bangers, Rye y Mountains of Christmas (OFL y Apache 2.0). Música: «Noche de paz» (F. X. Gruber, 1818) y una marcha propia, sintetizadas.</p>
+<p>Motor: Three.js (MIT). Luz solar calculada para Gijón en la fecha de cada ambiente.</p>
+<p>© 2026 Mario Rodríguez Boya. Todos los derechos reservados (código, diseño y textos). Los datos, las figuras y las texturas conservan sus licencias.</p>
+<button id="cerrarC">Cerrar</button></article></dialog>
+<script>if(location.pathname.includes('/juegos/'))for(const a of document.querySelectorAll('[data-vuelta]'))a.hidden=false</script>
+<script type="module" src="js/main.js?v=202701012158"></script>
+</body>
+</html>
