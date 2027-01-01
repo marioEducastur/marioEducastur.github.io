@@ -116,6 +116,8 @@
     return seed / 4294967296;
   }
   var tint = (a, t) => min(255, (a >> 16) * t) << 16 | min(255, (a >> 8 & 255) * t) << 8 | min(255, (a & 255) * t);
+  // los puntos ya colocados en pantalla. Uno para todos: son cien cuerpos distintos y así caben en la memoria rápida
+  var placed = new Float32Array(8192 * 6);
   var Body = class {
     constructor(detail = 1) {
       this.detail = detail;   // con menos de 1, los mismos cuerpos con menos caras
@@ -202,8 +204,7 @@
       this.follicles.push(this.coat.length);
       this.coat = new Float32Array(this.coat);
       this.buf = new Float32Array(this.buf);
-      this.faces = new Uint32Array(this.faces);
-      this.transformed = new Float32Array(this.buf.length / 9 * 6);
+      this.faces = new Uint16Array(this.faces);
       return this;
     }
   };
@@ -229,7 +230,7 @@
     actor(body, camera, pos, size, fury = 0, flash = 0, hairStep = 1, stained = null) {
       const { cx, cy, f, cos: av, sin: sv, cp, sp } = camera;
       const px = pos.x, py = pos.v, pz = pos.d;
-      let v = body.buf, out = body.transformed, faces = body.faces, p = 0;
+      let v = body.buf, out = placed, faces = body.faces, p = 0;
       const lx = -0.488, ly = 0.785, lz = -0.391;
       const animal = body.coat.length > 0, hidden = animal ? -0.3 : -0.62, fade2 = clamp((pz - 12) * 9e-3, 0, 0.24);
       const tone = this.tone, ta = tone ? tone.a : 0, tk = 1 - ta, toneR = ta ? tone.r * ta : 0, toneG = ta ? tone.g * ta : 0, toneB = ta ? tone.b * ta : 0;
@@ -249,8 +250,10 @@
           z = v[j + 5];
           let nx = x * tr[0] + y * tr[1] + z * tr[2], ny = x * tr[4] + y * tr[5] + z * tr[6], nz = x * tr[8] + y * tr[9] + z * tr[10];
           let eye = sp * ny + cp * (nz * av - nx * sv);
-          if (eye < hidden) {
-            p += 3;
+          if (eye < hidden) {   // de espaldas: casi no se ve, basta con un tono apagado
+            out[p++] = v[j + 6] * 0.5 * tk + toneR;
+            out[p++] = v[j + 7] * 0.5 * tk + toneG;
+            out[p++] = v[j + 8] * 0.5 * tk + toneB;
             continue;
           }
           let diffuse = max(0, nx * lx + ny * ly + nz * lz);
@@ -372,6 +375,17 @@
   }
   // dónde se cuelgan: los primeros, de las patas y los costados; los demás, a la espalda. Ángulo desde el frente, distancia y altura
   var HOLDS = [[2.35, 1.5, 0], [-2.35, 1.5, 0], [1.45, 1.62, 0], [-1.45, 1.62, 0], [2.86, 1.06, 1.02], [-2.86, 1.06, 1.06], [3.14, 1.5, 0.05]];
+  // cuántos hombres distintos hay: los del montón y los forzudos
+  var REGULARS = 87;
+  var STRONGMEN = 13;
+  function shuffled(n) {
+    const list = Array.from({ length: n }, (_, i) => i);
+    for (let i = n - 1; i > 0; i--) {
+      const j = floor(random() * (i + 1));
+      [list[i], list[j]] = [list[j], list[i]];
+    }
+    return list;
+  }
   var Battle = class {
     constructor(level = 1, notify = () => {
     }, mode = "cien") {
@@ -405,6 +419,9 @@
       this.stones = [];
       this.fruit = [];
       this.serial = 0;
+      this.plain = shuffled(REGULARS);   // en qué orden van saliendo: hasta que no han salido todos, no se repite ninguno
+      this.strong = shuffled(STRONGMEN);
+      this.strongSerial = 0;
       this.age = 0;
       this.time = 0;
       this.ko = 0;
@@ -448,8 +465,7 @@
     }
     man(angle, radius, elite) {
       const id = this.serial++;
-      let type = elite ? 5 : (id * 7 + floor(id / 10)) % 9;
-      if (!elite && type >= 5) type++;
+      const look = elite ? REGULARS + this.strong[this.strongSerial++ % STRONGMEN] : this.plain[(id - this.strongSerial) % REGULARS];
       const hp = elite ? 5 : stamina(random(), this.tune.tough);
       return {
         id,
@@ -458,7 +474,7 @@
         y: 0,
         angle: angle + PI,
         phase: range(0, TAU),
-        type,
+        look,
         elite,
         hp,
         maxHp: hp,
@@ -1260,77 +1276,426 @@
     return pt(m.bones[m.limbs[side === 1 ? 1 : 0].hand], 0, -0.13, 0.14);
   }
 
-  // ---------------------------------------------------------------- los hombres
-  var looks = [
-    [13207386, 14934228, 4216691, 3154199],
-    [10049590, 10336975, 7496789, 2169879],
-    [14257504, 4999237, 11967351, 5124125],
-    [7619636, 13878953, 3426643, 1643795],
-    [13271122, 10527113, 2963784, 1840403],
-    [11891793, 9845798, 3295072, 2432278],
-    [14851436, 11184028, 6969151, 9455906],
-    [10118479, 14538171, 6378812, 1578256],
-    [14064241, 5793395, 9274217, 3155745],
-    [15379322, 11637078, 5659734, 6374185]
+  // ---------------------------------------------------------------- cien hombres distintos
+  // Ochenta y siete del montón y trece forzudos. De rojo solo van los forzudos, para que se les vea venir.
+  //   top, top2, top3    colores de la prenda de arriba (sin top, a pecho descubierto) y print, su dibujo
+  //   sleeve             0 sin mangas, 1 cortas, 2 largas; arms, su color si es otro
+  //   hem                0 por dentro del pantalón, 1 por fuera, 2 abrigo hasta el muslo; puff, lo que abulta
+  //   open               color de lo que asoma por delante; neck, si solo asoma por el cuello
+  //   legs, cut          color y largo del pantalón: long, short, knee (bermudas), slip, flared
+  //   fat, buff, tall    barriga, músculo y estatura
+  var SKIN = [0xf2c19c, 0xe7a97e, 0xd6946a, 0xc4825a, 0xa86a45, 0x8a5236, 0x6b3f2b, 0x532f22, 0xe88d6e];   // el último, quemado por el sol
+  var HAIR = { black: 0x1d1c15, brown: 0x4a3223, chestnut: 0x765c32, blond: 0xc48a48, ginger: 0xa24e1e, grey: 0x8f8f8a, white: 0xdad6ce };
+  // los que vienen con el uniforme puesto
+  // el tono de piel va repartido a propósito, para que ningún oficio quede ligado a ninguno
+  var TRADES = [
+    // oficina y calle
+    { s: 1, hair: "brown", hairdo: "side", glasses: 1, top: 0xe6e6e6, sleeve: 2, tie: 0x2c598e, legs: 0x474a4e, belt: 0x1c1b1a, shoe: 0x1c1817 },
+    { s: 6, hair: "grey", hairdo: "side", top: 0x223045, sleeve: 2, hem: 1, puff: 0.016, open: 0xeaebee, neck: 1, tie: 0x8b1832, legs: 0x223045, shoe: 0x181410 },
+    { s: 4, hair: "black", hairdo: "crop", beard: "goatee", top: 0x5a5e66, sleeve: 2, hem: 1, puff: 0.016, open: 0xbfd3e4, neck: 1, tie: 0x1f2937, legs: 0x5a5e66, shoe: 0x27141e },
+    // venía de Nochevieja
+    { s: 2, hair: "black", hairdo: "quiff", top: 0x1a1a1e, sleeve: 2, hem: 1, puff: 0.016, open: 0xf2f2f2, bow: 0xa92d26, legs: 0x1a1a1e, shoe: 0x121212, hat: "party", hatColor: 0xe8b43c, hat2: 0x3eb3c0 },
+    // guardaespaldas
+    { s: 0, hairdo: "bald", glasses: 2, top: 0x151618, sleeve: 2, hem: 1, puff: 0.018, open: 0xececec, neck: 1, tie: 0x151618, legs: 0x151618, shoe: 0x0f0f0f, buff: 0.8, tall: 1.05 },
+    // profesor, con coderas
+    { s: 5, hair: "grey", hairdo: "fringe", beard: "full", glasses: 1, top: 0x82703f, sleeve: 2, elbow: 0x503024, hem: 1, puff: 0.016, open: 0xc9c2ab, neck: 1, tie: 0x405137, legs: 0x4d4332, shoe: 0x503024 },
+    // cocina y sala
+    { s: 2, hair: "black", hairdo: "crop", beard: "tache", top: 0xf1f1f1, sleeve: 2, hem: 1, apron: 0xe1e1e1, legs: 0x363740, print: "buttons", top2: 0x282828, shoe: 0x1d1d1d, hat: "chef", hatColor: 0xf4f4f4, fat: 1 },
+    { s: 1, hair: "black", hairdo: "side", top: 0xededed, sleeve: 2, vest: 0x1e1e24, bow: 0x18181a, apron: 0x1e1e24, legs: 0x1e1e24, shoe: 0x141414, fat: -0.4 },
+    // obra y taller
+    { s: 3, hair: "brown", beard: "stubble", hairdo: "crop", top: 0x8e8e8e, sleeve: 1, hem: 1, vest: 0xea701d, bands: 0xdddddd, legs: 0x3f5070, boot: 0x8a6241, shoe: 0x8a6241, hat: "helmet", hatColor: 0xf3b41b, fat: 1.1 },
+    { s: 0, hair: "ginger", hairdo: "crop", glasses: 1, top: 0x7c9bc6, sleeve: 2, vest: 0xcce921, bands: 0xe4e4e4, legs: 0x8b7a5a, boot: 0x6d3d35, shoe: 0x6d3d35, hat: "helmet", hatColor: 0xf0f0f0 },
+    { s: 1, hair: "brown", hairdo: "crop", beard: "stubble", top: 0x2d4672, sleeve: 2, legs: 0x2d4672, belt: 0x200d20, shoe: 0x242637, hat: "capBack", hatColor: 0x343434, boot: 0x242637 },
+    { s: 5, hair: "black", hairdo: "curly", top: 0xedece8, sleeve: 1, hem: 1, print: "paint", top2: 0x2e8bd0, top3: 0xe79d3c, bib: 0xe8e7e3, legs: 0xe8e7e3, shoe: 0xc8c8c8, hat: "cap", hatColor: 0xe8e7e3 },
+    // campo y monte
+    { s: 2, hair: "grey", hairdo: "fringe", beard: "tache", top: 0xc9ae71, print: "checks", top2: 0x3f6d85, sleeve: 2, bib: 0x3c5a6c, legs: 0x3c5a6c, boot: 0x5a402c, shoe: 0x5a402c, hat: "straw", hatColor: 0xd9bb62, fat: 0.7 },
+    { s: 0, hair: "ginger", hairdo: "crop", beard: "long", top: 0x2e5e40, print: "checks", top2: 0x1a2222, sleeve: 2, legs: 0x455679, boot: 0x70462d, shoe: 0x70462d, hat: "beanie", hatColor: 0x404040, buff: 0.6, tall: 1.05 },
+    { s: 7, hair: "black", hairdo: "crop", beard: "tache", top: 0xc2b373, sleeve: 1, belt: 0x5c412a, legs: 0xb4a566, cut: "short", sock: 0xd1c5a2, sockTop: -0.1, boot: 0x6a4a2a, shoe: 0x6a4a2a, hat: "brim", hatColor: 0xb5a565, pack: 0x666633 },
+    { s: 3, hair: "black", hairdo: "crop", beard: "stubble", top: 0x6e7652, sleeve: 2, vest: 0x99835d, legs: 0x555646, boot: 0x3a3736, shoe: 0x3a3736, hat: "bucket", hatColor: 0x808652 },
+    // gaitero, con su montera picona
+    { s: 1, hair: "chestnut", hairdo: "side", top: 0xeeede5, sleeve: 2, vest: 0x252d30, trim: 0xa22625, belt: 0xa22922, wide: 1, legs: 0x272526, cut: "knee", sock: 0xe8eae3, sockTop: 0, shoe: 0x251a10, hat: "montera", hatColor: 0x1d1b18 },
+    // mar
+    { s: 2, hair: "white", hairdo: "crop", beard: "full", top: 0xe8e3da, print: "hoops", top2: 0x233254, sleeve: 2, hem: 1, legs: 0x283646, shoe: 0x303030, hat: "beanie", hatColor: 0x233254 },
+    { s: 4, hair: "black", hairdo: "long", top: 0x202228, top2: 0x2c95a5, print: "panels", sleeve: 2, legs: 0x202228, bare: 1, buff: 0.5 },
+    { s: 3, hair: "black", hairdo: "crop", top: 0x1e1e21, top2: 0xe6c320, print: "panels", sleeve: 2, legs: 0x1e1e21, bare: 1, glasses: 3 },
+    // playa: con flotador, turista y culturista
+    { s: 0, hair: "brown", hairdo: "fringe", legs: 0x2fa0b0, cut: "short", bare: 1, float: 0xdc3c32, fat: 1.3, tall: 0.95, chest: 1 },
+    { s: 8, hair: "grey", hairdo: "fringe", beard: "stubble", glasses: 2, top: 0x239297, top2: 0xf2af3e, top3: 0xeef4f5, print: "flowers", sleeve: 1, hem: 1, legs: 0xcabba7, cut: "knee", sock: 0xf1f1f1, sockTop: -0.22, shoe: 0x745333, hat: "straw", hatColor: 0xe5d2ae, camera: 1, fat: 1.2 },
+    { s: 4, hair: "black", hairdo: "crop", legs: 0x4b117d, cut: "slip", bare: 1, buff: 1.1, fat: -0.3 },
+    // deporte
+    { s: 1, hair: "brown", hairdo: "side", top: 0x1f65ab, top2: 0xf2f2f2, print: "stripes", sleeve: 1, hem: 1, legs: 0xeaeaea, cut: "short", sock: 0x1f65ab, sockTop: -0.06, shoe: 0x1d1d1d },
+    { s: 3, hair: "black", hairdo: "crop", top: 0x69bd40, sleeve: 2, hem: 1, legs: 0x252930, cut: "short", sock: 0x69bd40, sockTop: -0.06, gloves: 0xe8e9f6, shoe: 0x212121, tall: 1.05 },
+    { s: 2, hair: "black", hairdo: "crop", top: 0x1c1c1c, top2: 0xe8e8e8, print: "stripes", sleeve: 1, legs: 0x1c1c1c, cut: "short", sock: 0x1c1c1c, sockTop: -0.06, shoe: 0x141414 },
+    { s: 2, hair: "chestnut", hairdo: "afro", band: 0xf2f2f2, top: 0x5c308c, top2: 0xf2b344, sleeve: 0, hem: 1, trim: 0xf2b344, legs: 0x5c308c, side: 0xf2b344, cut: "knee", sock: 0xededed, sockTop: -0.26, shoe: 0xe6e6e6, tall: 1.08, fat: -0.3 },
+    { s: 0, hair: "ginger", hairdo: "shaved", beard: "tache", legs: 0x2866b5, side: 0xe2e2e2, cut: "knee", gloves: 0x244bc3, glove: 1, boot: 0xe6e6e6, shoe: 0xe6e6e6, buff: 0.9 },
+    { s: 3, hair: "black", hairdo: "crop", top: 0xededed, sleeve: 2, hem: 1, puff: 0.018, open: 0xc4825a, neck: 1, belt: 0x1a1a1a, legs: 0xededed, bare: 1 },
+    { s: 6, hair: "black", hairdo: "curly", band: 0xeeeeee, top: 0xf1f1f1, sleeve: 1, collar: 0x4a8eaa, legs: 0xf1f1f1, cut: "short", sock: 0xf1f1f1, sockTop: -0.26, shoe: 0xe6e6e6 },
+    { s: 7, hair: "black", hairdo: "crop", top: 0xf3d610, top2: 0x2b2b2b, sleeve: 1, legs: 0x1e1e1e, cut: "knee", shoe: 0xe8e8e8, sock: 0xf2f2f2, sockTop: -0.24, hat: "bike", hatColor: 0xf0f0f0, hat2: 0x2b2b2b, glasses: 2, fat: -0.7 },
+    { s: 1, hair: "blond", hairdo: "crop", top: 0xd1f725, sleeve: 0, hem: 1, dorsal: 1, legs: 0x1c1e1f, cut: "slip", sock: 0xeeeeee, sockTop: -0.3, shoe: 0xf26826, fat: -0.9, tall: 1.03 },
+    // dos ruedas
+    { s: 1, hair: "grey", hairdo: "long", beard: "long", glasses: 2, top: 0x1b1b1c, sleeve: 2, hem: 1, puff: 0.02, open: 0x939393, legs: 0x2b3132, boot: 0x18181a, shoe: 0x18181a, hat: "bandana", hatColor: 0x282828, fat: 1.2 },
+    { s: 2, hairdo: "bald", top: 0x202632, top2: 0xeeeeee, print: "panels", sleeve: 2, hem: 1, puff: 0.014, legs: 0x202632, side: 0xeeeeee, boot: 0x18181a, shoe: 0x18181a, hat: "moto", hatColor: 0xebebeb, hat2: 0x1f65ab },
+    { s: 1, hair: "brown", hairdo: "crop", beard: "stubble", top: 0x4a4f50, sleeve: 2, hem: 1, puff: 0.014, legs: 0x252628, box: 0x743cb0, hat: "bike", hatColor: 0x743cb0, hat2: 0x252628, shoe: 0xe0e0e0 },
+    // música y pelos
+    { s: 0, hair: "black", mohawk: 0x3fdb3a, hairdo: "mohawk", top: 0x1e1e1e, sleeve: 0, hem: 1, open: 0x8d8d8d, legs: 0x334356, torn: 1, boot: 0x1a1a1a, shoe: 0x1a1a1a, fat: -0.6, ink: 1 },
+    { s: 2, hair: "black", hairdo: "long", beard: "goatee", top: 0x18181a, sleeve: 1, hem: 1, vest: 0x43567e, legs: 0x191919, boot: 0x18181a, shoe: 0x18181a, ink: 1 },
+    { s: 1, hair: "chestnut", hairdo: "long", band: 0xd99c41, beard: "full", glasses: 4, top: 0xf2b34e, top2: 0xab5db2, top3: 0x2990c9, print: "dye", sleeve: 1, hem: 1, legs: 0x6683ae, cut: "flared", shoe: 0x7e5c37, fat: -0.5 },
+    // bata, bomberos, pijama, nieve
+    { s: 7, hair: "black", hairdo: "side", glasses: 1, top: 0xf1f3f5, sleeve: 2, hem: 2, open: 0x4b9d8a, legs: 0x4b9d8a, shoe: 0xe6e6e6 },
+    { s: 0, hair: "white", hairdo: "wild", beard: "tache", glasses: 1, top: 0xeaeaea, sleeve: 2, hem: 2, open: 0x8a647a, neck: 1, tie: 0x3a3a3a, legs: 0x555555, shoe: 0x303030, tall: 0.95 },
+    { s: 4, hair: "black", hairdo: "crop", beard: "tache", top: 0x242a3a, sleeve: 2, hem: 1, puff: 0.02, bands: 0xe6c320, legs: 0x242a3a, ankle: 0xe6c320, boot: 0x18181a, shoe: 0x18181a, hat: "fire", hatColor: 0xeeebb2, hat2: 0xe6c320, buff: 0.4 },
+    { s: 5, hair: "black", hairdo: "wild", top: 0x9fc4e0, top2: 0xe7eaf1, print: "stripes", sleeve: 2, hem: 1, legs: 0x9fc4e0, side: 0xe7eaf1, shoe: 0x6e657c },
+    { s: 6, hair: "black", hairdo: "crop", glasses: 3, top: 0xe69223, print: "quilt", sleeve: 2, hem: 1, puff: 0.034, legs: 0x25375c, boot: 0x464646, shoe: 0x464646, hat: "beanie", hatColor: 0x239297, hat2: 0xf2f2f2, scarf: 0xf2f2f2 },
+    { s: 2, hair: "grey", hairdo: "crop", beard: "full", top: 0xd8d6ba, sleeve: 2, hem: 2, puff: 0.02, belt: 0xc5bb8a, neck: 1, open: 0xd6946a, legs: 0xd6946a, cut: "short", shoe: 0xc5bb8a, fat: 0.5 }
   ];
-  function rival(n, low, detail) {
-    let b = new Body(detail), o = b.oval.bind(b), sh = b.shape.bind(b);
-    const [skin, shirt, pants, hair] = looks[n];
-    const boss = n === 5, tee = boss ? 12875857 : shirt, sleeve = n === 1 || n === 8, denim = n === 0 || n === 3 || n === 5;
-    const side = low ? 6 : 11;
+  // los demás mezclan: parte de arriba, pantalón, cabeza y complexión
+  var TOPS = [
+    { top: 0xe5e5e5, sleeve: 1, hem: 1 }, { top: 0x283c5a, sleeve: 1, hem: 1 }, { top: 0x397d42, sleeve: 1, hem: 1, print: "hoops", top2: 0xe6e6e6 }, { top: 0x5f9a5f, sleeve: 2, hem: 1, puff: 0.022, hood: 1 },
+    { top: 0xe0a648, sleeve: 1, hem: 1 }, { top: 0x2e566f, sleeve: 1, collar: 0xe6e6e6, belt: 0x493623 }, { top: 0x8cb1af, sleeve: 2, print: "checks", top2: 0xe4e4e4, hem: 1 }, { top: 0x3f3b66, sleeve: 2, hem: 1, puff: 0.016, open: 0xe4e4e4 },
+    { top: 0xf0f0f0, sleeve: 0, hem: 1 }, { top: 0xa787c1, sleeve: 2, hem: 1, puff: 0.012, high: 1 }, { top: 0x212121, sleeve: 1, hem: 1 }, { top: 0x88a0dd, sleeve: 1, hem: 1, print: "hoops", top2: 0x3a3441 },
+    { top: 0x557799, sleeve: 2, hem: 1, puff: 0.016, open: 0x222222 }, { top: 0xc89f67, sleeve: 2, belt: 0x503024 }, { top: 0x708f82, sleeve: 1, hem: 1, arms: 0xe5e5e5 }, { top: 0x34374d, sleeve: 2, hem: 1, puff: 0.03, print: "quilt" },
+    { top: 0xa8c7ce, sleeve: 1, collar: 0x3e453a, hem: 1 }, { top: 0xe6b35e, sleeve: 2, hem: 1, puff: 0.022, hood: 2 }, { top: 0x235764, sleeve: 0, hem: 1 }, { top: 0x8b9188, sleeve: 2, hem: 1, puff: 0.012 },
+    { top: 0xe6e6e6, sleeve: 1, hem: 1, arms: 0x283c5a }, { top: 0x505050, sleeve: 2, hem: 1, puff: 0.022, hood: 2 }, { top: 0x477a9a, sleeve: 1, hem: 1, print: "checks", top2: 0xe5e5e5 }
+  ];
+  var LEGS = [
+    { legs: 0x334a5c }, { legs: 0xb49c70 }, { legs: 0x595959, cut: "knee", sock: 0xe6e6e6, sockTop: -0.26 }, { legs: 0x212126 }, { legs: 0x5c5e4b, pockets: 1 }, { legs: 0x5e75a4, torn: 1 },
+    { legs: 0x252f44, side: 0xe6e6e6 }, { legs: 0xc2ab83, cut: "knee", sock: 0x212121, sockTop: -0.26 }, { legs: 0x474c5c }, { legs: 0x8a8063, side: 0x212121 }, { legs: 0x2f3353, cut: "short", sock: 0xe6e6e6, sockTop: -0.2 }, { legs: 0x765e5a, pockets: 1 }, { legs: 0x1c293b }
+  ];
+  var HEADS = [
+    { hair: "brown", hairdo: "crop" }, { hair: "black", hairdo: "quiff", beard: "stubble" }, { hairdo: "bald", beard: "full", hair: "black" }, { hair: "blond", hairdo: "side" }, { hair: "black", hairdo: "crop", hat: "cap", hatColor: 0x283c5a },
+    { hair: "grey", hairdo: "fringe", glasses: 1 }, { hair: "chestnut", hairdo: "long", beard: "stubble" }, { hair: "black", hairdo: "afro" }, { hair: "ginger", hairdo: "curly", beard: "full" }, { hair: "brown", hairdo: "bun", beard: "full" },
+    { hair: "black", hairdo: "shaved", beard: "goatee" }, { hair: "white", hairdo: "side", beard: "tache" }, { hair: "brown", hairdo: "crop", hat: "capBack", hatColor: 0xe6e6e6 }, { hair: "black", hairdo: "curly", glasses: 1 }, { hair: "chestnut", hairdo: "quiff", glasses: 2 },
+    { hairdo: "bald", hair: "grey", glasses: 1, beard: "goatee" }, { hair: "black", hairdo: "crop", phones: 0xe69223 }, { hair: "grey", hairdo: "crop", hat: "beret", hatColor: 0x262626, beard: "tache" }, { hair: "blond", hairdo: "ponytail", beard: "full" }
+  ];
+  var BUILDS = [{}, { fat: 0.8 }, { fat: -0.7, tall: 1.05 }, { buff: 0.5 }, { fat: 1.3, tall: 0.97 }, { tall: 0.93 }, { fat: -0.4 }, { fat: 0.4, tall: 1.06 }, { fat: 0.5, tall: 0.94 }];
+  var SHOES = [0xe6e6e6, 0x212121, 0x70462d, 0x2f4f4f, 0xbfbfbf, 0x464646, 0xe69223];
+  // los forzudos: todos grandes y todos de rojo
+  var STRONG = [
+    { s: 2, hair: "brown", hairdo: "crop", beard: "full", top: 0xaf2a20, print: "hoops", top2: 0x5d1612, sleeve: 1, legs: 0x2f4f4f, shoe: 0x212121 },
+    { s: 1, hairdo: "bald", hair: "black", beard: "long", top: 0xb12225, sleeve: 0, legs: 0x252628, boot: 0x18181a, shoe: 0x18181a, ink: 1 },
+    { s: 0, hair: "black", hairdo: "mohawk", mohawk: 0xe3b232, top: 0xb82828, sleeve: 0, legs: 0x545f3a, pockets: 1, boot: 0x1d1d1d, shoe: 0x1d1d1d },
+    { s: 5, hair: "black", hairdo: "crop", beard: "goatee", top: 0xbb2227, sleeve: 1, legs: 0x2b3132, hat: "bandana", hatColor: 0x1e1e1e, shoe: 0xe6e6e6 },
+    // de circo
+    { s: 1, hair: "brown", hairdo: "side", beard: "tache", top: 0xc2282a, print: "hoops", top2: 0xeaeaea, sleeve: 0, legs: 0xc2282a, cut: "short", belt: 0x5a402c, wide: 1, boot: 0x301a18, shoe: 0x301a18, chest: 1 },
+    { s: 3, hair: "black", hairdo: "crop", beard: "stubble", top: 0xab1f26, sleeve: 2, puff: 0.022, hood: 2, legs: 0x2b2b2b, shoe: 0xe6e6e6 },
+    { s: 6, hair: "black", hairdo: "afro", top: 0xc3272f, sleeve: 1, legs: 0x334a5c, shoe: 0xe6e6e6 },
+    // luchador enmascarado
+    { s: 3, hairdo: "bald", hat: "mask", hatColor: 0xb82828, hat2: 0xf2f2f2, legs: 0xb82828, cut: "slip", side: 0xf2f2f2, boot: 0xb82828, shoe: 0xb82828 },
+    { s: 2, hair: "blond", hairdo: "ponytail", beard: "full", top: 0xb32128, sleeve: 0, legs: 0x474a4e, boot: 0x4a2622, shoe: 0x4a2622, ink: 1 },
+    { s: 0, hair: "ginger", hairdo: "crop", beard: "long", top: 0xb82828, print: "checks", top2: 0x48181e, sleeve: 2, legs: 0x334a5c, boot: 0x70462d, shoe: 0x70462d, hat: "beanie", hatColor: 0x343434 },
+    { s: 1, hair: "chestnut", hairdo: "shaved", band: 0xf2f2f2, top: 0xb2222a, print: "hoops", top2: 0x1e1e1e, sleeve: 1, legs: 0x1e1e1e, cut: "short", sock: 0xb2222a, sockTop: -0.06, shoe: 0x18181a },
+    { s: 4, hair: "black", hairdo: "quiff", top: 0xbd2829, sleeve: 2, puff: 0.014, high: 1, legs: 0xbd2829, side: 0xf2f2f2, shoe: 0xe6e6e6 },
+    { s: 7, hair: "black", hairdo: "shaved", beard: "full", top: 0xbb2227, sleeve: 0, legs: 0x1e1e1e, side: 0xbb2227, shoe: 0xe6e6e6 }
+  ].map((l, i) => ({ buff: 1, fat: [0.35, 0.6, 0, 0.2, 0.3, 0.5, 0.2, 0.9, 0.3, 0.6, 0.5, 0.4, 0.1][i], ...l }));
+  var looks = TRADES.slice();
+  for (let i = 0; looks.length < REGULARS; i++) {
+    const head = HEADS[i * 7 % HEADS.length], legs = LEGS[i * 5 % LEGS.length];
+    const s = (i * 3 + (i >> 3)) % 8, fair = ["blond", "ginger", "chestnut"].includes(head.hair);
+    looks.push({ s, shoe: SHOES[i * 4 % SHOES.length], ...TOPS[i % TOPS.length], ...legs, ...head, ...BUILDS[i * 2 % BUILDS.length], ...(s > 3 && fair ? { hair: "black" } : {}) });
+  }
+  looks.push(...STRONG);
+
+  // ---------------------------------------------------------------- los hombres
+  var between = (a, b, t) => {
+    const part = (s) => round((a >> s & 255) * (1 - t) + (b >> s & 255) * t) << s;
+    return part(16) | part(8) | part(0);
+  };
+  // el tronco de arriba abajo: altura y los dos radios
+  var TRUNK = [[-0.1, 0.2, 0.146], [-0.016, 0.208, 0.151], [0.04, 0.209, 0.155], [0.095, 0.203, 0.151], [0.145, 0.192, 0.136], [0.23, 0.18, 0.134], [0.373, 0.218, 0.14], [0.457, 0.242, 0.162], [0.548, 0.242, 0.141], [0.596, 0.198, 0.124], [0.652, 0.086, 0.093]];
+  // viste al hombre número who. low: para verlo de lejos, solo lo que cambia la silueta o el color
+  function rival(who, low, detail) {
+    const L = looks[who], b = new Body(detail), fat = L.fat || 0, buff = L.buff || 0, belly = max(0, fat), lean = 1 + 0.13 * min(0, fat);
+    const skin = SKIN[L.s], hair = HAIR[L.hair] || 0x1d1c15, puff = L.puff || 0, side = low ? 6 : 11, round2 = low ? 7 : 16;
+    const arm = lean * (1 + 0.28 * buff + 0.13 * belly), leg = lean * (1 + 0.13 * buff + 0.12 * belly);
+    const shape = (rows, color, n = side, t = null) => b.shape(rows, color, n, t);
+    // un bulto; los menudos no se hacen de lejos
+    const o = (x, y, z, w, h, d, color, rx = 0, ry = 0, rz = 0) => {
+      const size = max(w, h, d);
+      if (low ? size > 0.09 : detail === 1 || size > 0.02) b.oval(x, y, z, w, h, d, color, low ? 6 : size > 0.1 ? 11 : 7, low ? 4 : size > 0.1 ? 6 : 4, rx, ry, rz);
+    };
+    const thick = (rows, k, more = 0) => rows.map(([y, x, z, ...rest]) => [y, x && x * k + more, z && z * k + more, ...rest]);
+    const ring = (y, more = 0) => {
+      let i = 1;
+      while (i < TRUNK.length - 1 && TRUNK[i][0] < y) i++;
+      const p = TRUNK[i - 1], q = TRUNK[i], u = clamp((y - p[0]) / (q[0] - p[0]), 0, 1);
+      const pot = exp(-(((y - 0.15) / 0.18) ** 2)) * belly, chest = clamp((y - 0.22) * 5, 0, 1) * buff;
+      return [y, (p[1] + (q[1] - p[1]) * u) * lean * (1 + 0.4 * pot + 0.13 * chest) + more, (p[2] + (q[2] - p[2]) * u) * lean * (1 + 0.6 * pot + 0.22 * chest) + more, 0.075 * pot + 0.012 * chest];
+    };
+    const tube = (y0, y1, more, color, step = low ? 0.16 : 0.058, n = round2) => {
+      const rows = [], k = max(1, round((y1 - y0) / step));
+      for (let i = 0; i <= k; i++) rows.push(ring(y0 + (y1 - y0) * i / k, typeof more === "function" ? more(i) : more));
+      shape(rows, color, n);
+    };
+    const ahead = (y, more = 0) => {
+      const r = ring(y, more);
+      return r[2] + r[3];
+    };
+    const col = (x, z) => round(atan2(z, x) * 16 / TAU);
+    const folds = (c) => low ? c : (x, y, z) => tint(c, 1 - 0.1 * sin(y * 32 + x * 9) * sin(x * 38 - z * 19) - 0.4 * abs(x));
+    const bareArm = L.ink ? (x, y, z) => sin(y * 34 + x * 30 + who) + sin(z * 41 - y * 15) > 0.35 ? between(skin, 0x253854, 0.62) : skin : skin;
+    const jeans = L.legs, shirt = L.top ?? skin, tucked = L.top === void 0 || !L.hem && !puff;
+    // la tela de arriba, con su dibujo
+    const prints = {
+      checks: (x, y, z) => round(y * 17) + col(x, z) & 1 ? shirt : L.top2,
+      stripes: (x, y, z) => col(x, z) & 1 ? shirt : L.top2,
+      flowers: (x, y, z) => [shirt, shirt, L.top2, L.top3][abs(round(y * 18) * 7 + col(x, z) * 5 + (round(y * 18) >> 1)) % 4],
+      paint: (x, y, z) => [shirt, shirt, shirt, L.top2, shirt, L.top3, shirt][abs(round(y * 18) * 3 + col(x, z) * 5) % 7],
+      dye: (x, y, z) => [shirt, L.top2, L.top3][floor(30 + sqrt(x * x + (y - 0.36) ** 2) * 17 + 0.3 * col(x, z)) % 3],
+      panels: (x, y, z) => abs(x) > 0.15 && abs(z) < 0.11 ? L.top2 : shirt
+    };
+    // de lejos no se distingue el dibujo: basta con el color que resulta
+    const blend = { checks: 0.45, stripes: 0.45, flowers: 0.25, dye: 0.4, paint: 0.12 }[L.print], plain = low && blend ? between(shirt, L.top2, blend) : shirt;
+    const cloth = !low && prints[L.print] || folds(plain);
+    const opening = (y) => L.neck ? (y > 0.5 ? 0.11 : y > 0.36 ? 0.06 : 0) : 0.1;
+    const outside = (x, y, z) => {
+      if (L.open !== void 0 && z > 0 && abs(x) < opening(y)) return L.open;
+      if (L.bib !== void 0 && (y < 0.17 || z > 0 && abs(x) < 0.13 && y < 0.43 || z < 0 && abs(x) < 0.07 && y < 0.5)) return L.bib;
+      if (L.apron !== void 0 && y < 0.42 && z > 0 && abs(x) < 0.19) return L.apron;
+      return typeof cloth === "function" ? cloth(x, y, z) : cloth;
+    };
+
+    // ---- tronco
     b.core = b.part();
-    if (low) sh([[-0.05, 0.2, 0.144], [0.197, 0.18, 0.13], [0.473, 0.245, 0.156], [0.556, 0.239, 0.131], [0.633, 0.102, 0.107]], shirt, 7);
-    else {
-      sh([[-0.07, 0, 0], [-0.016, 0.208, 0.151], [0.04, 0.211, 0.157], [0.067, 0.191, 0.145], [0.095, 0.203, 0.151], [0.145, 0.192, 0.134], [0.23, 0.177, 0.133], [0.373, 0.218, 0.14], [0.457, 0.242, 0.162], [0.548, 0.242, 0.141], [0.596, 0.198, 0.124], [0.652, 0.086, 0.093], [0.657, 0, 0]], (x, y, z) => tint(shirt, 1 - 0.115 * sin(y * 32 + x * 9) * sin(x * 38 - z * 19) - 0.153 * abs(x) * 3), 14);
-      if (boss) for (let y of [0.11, 0.24, 0.37, 0.5]) sh([[y, 0.18 + y * 0.155, 0.147], [y + 0.028, 0.185 + y * 0.16, 0.16]], tee, 12);
-      o(0, 0.635, 0.019, 0.123, 0.021, 0.113, tint(shirt, 0.64), 10, 4, 0.27);
+    shape([[-0.13, 0, 0], [-0.075, 0.17 * leg, 0.13 * leg], ring(-0.01), ring(0.05)], jeans, low ? 7 : 12);
+    if (L.top === void 0) {
+      const fur = L.chest ? between(skin, hair, 0.5) : skin;
+      tube(0.045, 0.652, 0, (x, y, z) => z > 0.03 && abs(x) < 0.12 && y > 0.1 && y < 0.56 ? fur : tint(skin, 1 - 0.3 * abs(x)));
+      if (!low) for (const s of [-1, 1]) {
+        o(s * 0.095 * lean, 0.465, ahead(0.47) - 0.05, 0.094, 0.066, 0.05 + 0.024 * buff, (x, y, z) => L.chest && abs(x) < 0.05 ? fur : tint(skin, 1.03), 0.2, s * 0.35);
+        if (buff > 0.6) for (const y of [0.16, 0.25, 0.33]) o(s * 0.042, y, ahead(y) - 0.016, 0.044, 0.04, 0.022, tint(skin, 0.99));
+      }
+      o(0, 0.13, ahead(0.13), 0.013, 0.016, 6e-3, tint(skin, 0.5));
+    } else {
+      const quilt = L.print === "quilt" && !low;
+      tube(tucked ? 0.03 : L.hem === 2 ? -0.06 : -0.075, 0.652, quilt ? (i) => puff + (i & 1 ? 0.014 : -4e-3) : puff + (tucked ? 0 : 6e-3), outside, quilt ? 0.045 : void 0);
+      if (L.print === "hoops") for (let y = low ? 0.06 : 0; y < 0.55; y += low ? 0.17 : 0.1) tube(y, y + (low ? 0.07 : 0.042), puff + 0.011, L.top2, 0.05);
+      if (L.print === "buttons") for (const y of [0.24, 0.34, 0.44]) for (const s of [-1, 1]) o(s * 0.055, y, ahead(y, puff + 4e-3), 0.013, 0.013, 8e-3, L.top2);
+      if (L.hem === 2) {   // la bata o el albornoz, hasta medio muslo
+        const r = ring(0.02, puff + 0.014);
+        shape([[-0.42, 0.315 * leg, 0.28 * leg, 0.015], [-0.2, 0.298 * leg, 0.25 * leg, 0.01], [-0.06, 0.262 * leg, 0.205 * leg, 0.01], [0.03, r[1], r[2], r[3]]], (x, y, z) => z > 0 && abs(x) < 0.1 && !L.belt ? tint(L.legs, 0.8) : tint(plain, 0.96), low ? 7 : 14);
+      }
     }
-    sh([[0.601, 0.081, 0.09], [0.732, 0.082, 0.092, 0.032]], tint(skin, 0.77), side);
+    if (L.vest !== void 0) tube(-0.05, 0.6, puff + 0.02, (x, y, z) => z > 0 && abs(x) < (L.trim ? 0.1 : 0.06) ? (L.apron !== void 0 && y < 0.3 ? L.vest : shirt) : L.trim && (z > 0 && abs(x) < 0.16 || y < 0) ? L.trim : L.vest);
+    if (L.trim !== void 0 && L.vest === void 0) tube(-0.06, -0.02, puff + 0.016, L.trim);
+    if (L.bands !== void 0) for (const y of [0.1, 0.3]) tube(y, y + 0.045, puff + 0.032, L.bands, 0.05);
+    if (L.belt !== void 0) tube(0.015, L.wide ? 0.13 : L.hem ? 0.075 : 0.055, puff + (L.hem ? 0.024 : 0.013), L.belt, 0.05);
+    if (L.belt !== void 0 && L.hem) for (const s of [-1, 1]) o(s * 0.035, -0.08, ahead(0.04, puff + 0.03), 0.018, 0.11, 0.01, L.belt, 0, 0, s * 0.16);
+    if (L.apron !== void 0) o(0, -0.15, 0.15 + 0.05 * belly, 0.215, 0.27, 0.05, L.apron);
+    if (L.bib !== void 0) for (const s of [-1, 1]) o(s * 0.1, 0.49, ahead(0.5) - 0.018, 0.022, 0.1, 0.02, L.bib, -0.35);
+    if (L.tie !== void 0) {
+      const f = (y) => ahead(y, puff + 2e-3);
+      shape([[0.17, 0, 0, f(0.17)], [0.21, 0.034, 0.012, f(0.21)], [0.34, 0.03, 0.012, f(0.34)], [0.53, 0.019, 0.012, f(0.53)], [0.575, 0.027, 0.018, f(0.57)], [0.6, 0, 0, f(0.59)]].map(([y, x, z, d]) => [y, x * (low ? 1.5 : 1), z, d]), L.tie, low ? 4 : 7);
+    }
+    if (L.bow !== void 0) for (const s of [-1, 1]) o(s * 0.036, 0.585, ahead(0.58, puff) + 0.006, 0.038, 0.026, 0.016, L.bow, 0, 0, s * 0.25);
+    shape([[0.601, 0.081 + 0.02 * buff, 0.09 + 0.014 * buff], [0.732, 0.082 + 0.012 * buff, 0.092, 0.032]], tint(skin, 0.77));
+    if (L.top !== void 0) {
+      if (L.high) shape([[0.6, 0.11, 0.115, 6e-3], [0.66, 0.1, 0.112, 0.016], [0.7, 0.096, 0.108, 0.024]], tint(shirt, 0.85), low ? 7 : 12);
+      else if (!low) b.oval(0, 0.635, 0.019, 0.123, 0.021, 0.113, L.collar ?? tint(L.open !== void 0 && !L.neck ? L.open : L.open ?? shirt, 0.72), 10, 4, 0.27);
+    }
+    if (L.hood === 1) o(0, 0.63, -0.1, 0.13, 0.075, 0.085, tint(shirt, 0.86));
+    if (L.scarf !== void 0) {
+      b.oval(0, 0.66, 0.03, 0.135, 0.05, 0.135, L.scarf, low ? 7 : 12, 5, 0.16);
+      o(0.07, 0.47, ahead(0.47, puff) + 0.01, 0.036, 0.16, 0.016, L.scarf, -0.1);
+    }
+    if (L.pack !== void 0) {
+      o(0, 0.35, -0.24 - 0.02 * belly, 0.155, 0.22, 0.11, L.pack);
+      o(0, 0.25, -0.34 - 0.02 * belly, 0.1, 0.09, 0.05, tint(L.pack, 0.84));
+    }
+    if (L.box !== void 0) {   // la mochila cuadrada de los repartos
+      const turned = frame(I, 0, 0.36, -0.33, 0, PI / 4), d = b.detail;
+      b.detail = 1;
+      b.shape([[-0.25, 0, 0], [-0.25, 0.27, 0.27], [0.25, 0.27, 0.27], [0.25, 0, 0]], (x, y) => y > 0.2 || y < -0.2 ? tint(L.box, 0.9) : L.box, 4, turned);
+      b.detail = d;
+      o(0, 0.36, -0.53, 0.12, 0.09, 0.012, 0xf2f2f2);
+    }
+    if (L.pack !== void 0 || L.box !== void 0) for (const s of [-1, 1]) o(s * 0.145, 0.44, ahead(0.44, puff) - 0.04, 0.022, 0.15, 0.03, tint(L.pack ?? L.box, 0.7), -0.12, s * 0.5);
+    if (L.float !== void 0) {
+      const r = ring(0.1), rows = [], n = low ? 5 : 8;
+      for (let i = 0; i <= n; i++) {
+        const a = -1.9 + 3.8 * i / n;
+        rows.push([0.1 + 0.088 * sin(a), r[1] + 0.055 + 0.088 * cos(a), r[2] + 0.055 + 0.088 * cos(a), r[3]]);
+      }
+      shape(rows, (x, y, z) => floor((atan2(z, x) + PI) * 8 / TAU + 0.01) & 1 ? 0xf2f2f2 : L.float, low ? 8 : 16);
+    }
+    if (L.camera) {
+      const z = ahead(0.3, puff) + 0.03;
+      b.oval(0, 0.3, z, 0.07, 0.05, 0.04, 0x1e1e1e, 7, 4);
+      o(0, 0.3, z + 0.035, 0.028, 0.028, 0.03, 0x666666);
+      for (const s of [-1, 1]) o(s * 0.07, 0.45, ahead(0.45, puff) + 4e-3, 9e-3, 0.13, 8e-3, 0x1e1e1e, -0.1, 0, -s * 0.35);
+    }
+    if (L.dorsal) o(0, 0.33, ahead(0.33, puff), 0.085, 0.066, 0.014, 0xf2f2f2);
+
+    // ---- cabeza
     b.head = b.part();
-    sh([[-0.168, 0.045, 0.054, 0.057], [-0.127, 0.086, 0.098, 0.039], [-0.036, 0.112, 0.131, 0.013], [0.048, 0.112, 0.14, 6e-3], [0.112, 0.1, 0.115, -0.012], [0.153, 0, 0]], (x, y, z) => y < -0.128 && n % 3 === 2 ? hair : skin, side);
+    const mask = L.hat === "mask", jaw = L.beard === "stubble" ? between(skin, hair, 0.34) : skin, face = mask ? L.hatColor : skin;
+    shape(low ? [[-0.168, 0.045, 0.054, 0.057], [-0.1, 0.1, 0.112, 0.03], [0.04, 0.113, 0.14, 7e-3], [0.12, 0.09, 0.106, -0.012], [0.153, 0, 0]] : [[-0.168, 0.045, 0.054, 0.057], [-0.127, 0.086 + 8e-3 * belly, 0.098, 0.039], [-0.07, 0.104 + 0.01 * belly, 0.12, 0.022], [-0.036, 0.112, 0.131, 0.013], [0.048, 0.112, 0.14, 6e-3], [0.112, 0.1, 0.115, -0.012], [0.153, 0, 0]], (x, y, z) => y < -0.05 && z > -0.03 && !mask ? jaw : L.hairdo === "shaved" && (y > 0.07 || z < -0.02 && y > -0.05) ? between(skin, hair, 0.5) : face);
     if (!low) {
-      o(0, -0.045, 0.141, 0.024, 0.044, 0.035, skin, 7, 5);
-      for (let s of [-1, 1]) {
-        o(s * 0.109, -0.022, -0.011, 0.023, 0.052, 0.035, skin, 7, 4);
-        o(0.05 * s, 1e-3, 0.131, 0.043, 0.012, 0.014, tint(hair, 1.3), 7, 4, 0, s * 0.32, s * 0.22);
-        o(0.046 * s, -0.019, 0.133, 0.018, 9e-3, 0.012, 2234646, 6, 3);
+      o(0, -0.045, 0.141, 0.024 + 4e-3 * (who % 3), 0.044, 0.035, face);
+      for (const s of [-1, 1]) {
+        o(s * 0.109, -0.022, -0.011, 0.023, 0.052, 0.035, face);
+        if (mask) o(s * 0.046, -0.016, 0.131, 0.034, 0.026, 0.012, L.hat2, 0, s * 0.3, s * 0.3);
+        o(0.05 * s, 1e-3, 0.131, 0.043, 0.012, 0.014, mask ? L.hat2 : L.hairdo === "bald" && !L.hair ? 0x241b15 : tint(hair, 0.9), 0, s * 0.32, s * 0.22);
+        o(0.046 * s, -0.019, 0.135, 0.018, 9e-3, 0.012, 0x221916);
       }
-      o(0, -0.098, 0.124, 0.044, 9e-3, 0.012, tint(skin, 0.46), 7, 4);
-      if (n === 8 || boss) o(0, -0.129, 0.05, 0.097, 0.054, 0.094, tint(hair, 1.08), 10, 6, 0.22);
+      o(0, -0.098, 0.124, 0.044, 9e-3, 0.012, tint(skin, 0.46));
     }
-    if (n !== 3) {
-      sh([[-0.093, 0.099, 0.068, -0.063], [-0.021, 0.121, 0.092, -0.041], [0.057, 0.123, 0.131, -0.011], [0.097, 0.12, 0.143, -6e-3], [0.153, 0.086, 0.096, -0.024], [0.189, 0, 0]], hair, side);
-      if (n % 3 === 0 && !low) o(0, 0.137, 0.039, 0.127, 0.066, 0.108, tint(hair, 1.28), 10, 5, -0.26, 0, 0.24);
-      if (n === 4 || n === 7) {
-        sh([[0.035, 0.13, 0.159], [0.119, 0.123, 0.152], [0.182, 0.087, 0.107], [0.193, 0, 0]], n === 4 ? 8861218 : 3423036, side);
-        o(0, 0.05, 0.149, 0.112, 0.016, 0.097, n === 4 ? 8861218 : 3423036, side, 3, 0.13);
+    if (L.beard === "full") b.oval(0, -0.118, 0.052, 0.1, 0.062, 0.098, hair, low ? 6 : 11, low ? 4 : 6, 0.22);
+    if (L.beard === "long") {
+      b.oval(0, -0.118, 0.052, 0.101, 0.064, 0.099, hair, low ? 6 : 11, low ? 4 : 6, 0.22);
+      b.oval(0, -0.215, 0.09, 0.07, 0.13, 0.052, hair, low ? 5 : 9, low ? 4 : 6, 0.08);
+    }
+    if (L.beard === "goatee") o(0, -0.137, 0.112, 0.038, 0.042, 0.03, hair);
+    if (L.beard === "tache" || L.beard === "goatee") for (const s of [-1, 1]) o(s * 0.03, -0.078, 0.138, 0.038, 0.013, 0.016, hair, 0, s * 0.3, -s * (L.beard === "tache" ? 0.22 : 0.5));
+    const lens = L.glasses;
+    if (lens) for (const s of [-1, 1]) {
+      const big = lens === 3 ? 1.5 : lens === 4 ? 1.15 : 1;
+      if (lens !== 2) o(s * 0.047, -0.016, 0.139, 0.042 * big, 0.033 * big, 9e-3, lens === 3 ? 0xe6c320 : lens === 4 ? 0xb58a4c : 0x222222, 0, s * 0.28);
+      o(s * 0.047, -0.016, lens === 2 ? 0.14 : 0.1425, (lens === 2 ? 0.042 : 0.033) * big, (lens === 2 ? 0.029 : 0.025) * big, 0.01, lens === 2 ? 0x141414 : lens === 3 ? 0x4a8eaa : lens === 4 ? 0xeabd80 : 0xc4d1d9, 0, s * 0.28);
+      o(s * 0.108, -8e-3, 0.07, 7e-3, 8e-3, 0.072, lens === 3 ? 0x1e1e1e : 0x222222);
+    }
+    // el pelo
+    const hat = L.hat, cap = ["helmet", "fire", "moto", "bike", "chef", "beanie", "bandana", "mask"].includes(hat), d = L.hairdo;
+    if (d !== "bald" && d !== "shaved" && d !== "fringe" && d !== "mohawk" && hat !== "mask" && hat !== "moto") {
+      const top = cap ? [[0.057, 0.121, 0.131, -0.011], [0.08, 0, 0, -0.01]] : [[0.057, 0.123, 0.131, -0.011], [0.097, 0.12, 0.143, -6e-3], [0.153, 0.086, 0.096, -0.024], [0.189, 0, 0]];
+      shape([[-0.093, 0.099, 0.068, -0.063], [-0.021, 0.121, 0.092, -0.041], ...top], hair);
+    }
+    if (d === "fringe") shape([[-0.08, 0.1, 0.07, -0.06], [-0.01, 0.122, 0.1, -0.038], [0.04, 0.119, 0.112, -0.03], [0.066, 0.1, 0.1, -0.03]], hair);
+    if (!cap && !hat) {
+      if (d === "quiff") o(0, 0.15, 0.045, 0.108, 0.064, 0.1, tint(hair, 1.2), -0.3, 0, 0.1);
+      if (d === "side") b.oval(0.02, 0.137, 0.03, 0.12, 0.058, 0.108, tint(hair, 1.15), low ? 6 : 10, low ? 3 : 5, -0.2, 0, 0.24);
+      if (d === "curly") for (const [x, y, z] of [[0, 0.175, 0], [0.08, 0.14, 0.04], [-0.08, 0.14, 0.04], [0.085, 0.13, -0.06], [-0.085, 0.13, -0.06], [0, 0.14, 0.085], [0, 0.13, -0.11]]) b.oval(x, y, z, 0.066, 0.056, 0.066, tint(hair, 1 + x), low ? 5 : 7, low ? 3 : 4);
+      if (d === "afro") b.oval(0, 0.1, -0.035, 0.205, 0.185, 0.19, hair, low ? 7 : 13, low ? 5 : 9);
+      if (d === "wild") for (const [x, y, z, r] of [[0.13, 0.07, -0.03, 0.5], [-0.13, 0.07, -0.03, -0.5], [0.07, 0.17, -0.02, 0.2], [-0.07, 0.17, -0.02, -0.2], [0, 0.1, -0.14, 0]]) b.oval(x, y, z, 0.06, 0.1, 0.06, tint(hair, 1.02), low ? 5 : 7, low ? 3 : 4, 0, 0, -r);
+      if (d === "bun") o(0, 0.18, -0.1, 0.058, 0.055, 0.058, hair);
+    }
+    if (d === "ponytail") {
+      b.oval(0, 0.03, -0.17, 0.045, 0.05, 0.05, hair, low ? 5 : 7, 4);
+      b.oval(0, -0.1, -0.185, 0.038, 0.14, 0.036, hair, low ? 5 : 7, 4, -0.1);
+    }
+    if (d === "long") shape([[-0.3, 0.085, 0.035, -0.085], [-0.2, 0.13, 0.055, -0.075], [-0.06, 0.137, 0.09, -0.055], [0.05, 0.128, 0.12, -0.025]], hair, low ? 7 : 11);
+    if (d === "mohawk") {
+      shape([[-0.05, 0.104, 0.09, -0.045], [0.04, 0.116, 0.118, -0.022], [0.1, 0.104, 0.118, -0.014], [0.157, 0, 0]], between(skin, hair, 0.45));
+      for (let i = 0; i < 5; i++) b.oval(0, 0.168 - 0.014 * (i - 1.6) ** 2, 0.085 - i * 0.052, 0.022, 0.085, 0.034, tint(L.mohawk, 1 - 0.1 * (i & 1)), low ? 4 : 6, low ? 3 : 4, 0.45 - 0.34 * i);
+    }
+    if (L.band !== void 0) shape([[0.035, 0.126, 0.147, -4e-3], [0.078, 0.126, 0.147, -6e-3]], L.band, low ? 7 : 12);
+    if (L.phones !== void 0) {
+      shape([[-0.02, 0.016, 0.02, 0], [0, 0.016, 0.02, 0]], L.phones, 5);
+      for (const s of [-1, 1]) b.oval(s * 0.13, -0.015, -0.005, 0.034, 0.062, 0.056, L.phones, 7, 4);
+      b.oval(0, 0.06, -0.01, 0.138, 0.15, 0.022, 0x222222, low ? 6 : 12, low ? 4 : 7);
+    }
+    // y lo que lleve encima
+    const c = L.hatColor, n = low ? 7 : 12;
+    if (hat === "cap" || hat === "capBack" || hat === "fire") {
+      const s = hat === "capBack" ? -1 : 1, up = hat === "fire" ? 0.02 : 0;
+      shape([[0.035, 0.13, 0.154], [0.119 + up, 0.126, 0.15], [0.182 + up, 0.087, 0.107], [0.197 + up, 0, 0]], c, n);
+      b.oval(0, 0.05, 0.149 * s, 0.112, 0.016, 0.097, hat === "fire" ? L.hat2 : tint(c, 0.86), low ? 6 : 10, 3, 0.13 * s);
+      if (hat === "fire") b.oval(0, 0.19, -0.01, 0.022, 0.04, 0.14, L.hat2, 6, 4);
+    }
+    if (hat === "helmet" || hat === "bike") {
+      shape([[0.03, 0.142, 0.17], [0.1, 0.141, 0.168], [0.16, 0.112, 0.134], [0.196, 0.058, 0.07], [0.208, 0, 0]], hat === "bike" ? (x) => abs(x) < 0.05 ? c : L.hat2 : c, n);
+      if (hat === "helmet") {
+        shape([[0.02, 0.172, 0.215, 0.018], [0.045, 0.14, 0.166]], tint(c, 0.9), n);
+        o(0, 0.18, 0, 0.018, 0.034, 0.12, tint(c, 1.08));
       }
     }
+    if (hat === "chef") shape([[0.04, 0.128, 0.152], [0.13, 0.13, 0.152], [0.17, 0.168, 0.186], [0.25, 0.184, 0.198], [0.31, 0.15, 0.16], [0.335, 0, 0]], c, n);
+    if (hat === "beanie") {
+      shape([[0.01, 0.133, 0.155, -4e-3], [0.09, 0.136, 0.158, -6e-3], [0.16, 0.108, 0.126, -0.014], [0.205, 0.055, 0.062, -0.02], [0.218, 0, 0, -0.02]], c, n);
+      shape([[0.005, 0.141, 0.164, -4e-3], [0.06, 0.143, 0.166, -4e-3]], tint(c, 0.8), n);
+      if (L.hat2 !== void 0) b.oval(0, 0.235, -0.02, 0.046, 0.046, 0.046, L.hat2, 7, 4);
+    }
+    if (hat === "straw" || hat === "brim" || hat === "bucket") {
+      const wide = hat === "bucket" ? 0.2 : hat === "straw" ? 0.3 : 0.27, drop = hat === "bucket" ? 0.05 : 0.014;
+      shape([[0.062 - drop, wide, wide * 1.06], [0.075, 0.136, 0.158], [0.14, 0.128, 0.15], [0.19, 0.1, 0.118], [0.205, 0, 0]], c, n + 2);
+      if (hat !== "bucket") shape([[0.076, 0.143, 0.165], [0.112, 0.139, 0.161]], tint(c, 0.42), n + 2);
+    }
+    if (hat === "beret") b.oval(0.02, 0.135, -8e-3, 0.155, 0.048, 0.16, c, low ? 7 : 12, low ? 4 : 6, -0.12, 0, -0.13);
+    if (hat === "montera") {
+      shape([[0.045, 0.131, 0.152], [0.12, 0.129, 0.148], [0.22, 0.072, 0.088, 6e-3], [0.345, 0, 0, 0.022]], c, n);
+      shape([[0.04, 0.137, 0.158], [0.095, 0.137, 0.157]], tint(c, 1.5), n);
+    }
+    if (hat === "party") {
+      shape([[0.12, 0.09, 0.1, -0.01], [0.24, 0.05, 0.055, -0.016], [0.4, 0, 0, -0.03]], (x, y) => y > 0.2 && y < 0.3 ? L.hat2 : c, n);
+      b.oval(0, 0.4, -0.03, 0.03, 0.03, 0.03, 0xf2f2f2, 6, 4);
+    }
+    if (hat === "bandana") {
+      shape([[0.025, 0.128, 0.15, -4e-3], [0.1, 0.125, 0.147, -6e-3], [0.155, 0.088, 0.1, -0.02], [0.178, 0, 0, -0.02]], c, n);
+      o(0.02, 0, -0.17, 0.035, 0.05, 0.02, c, 0.3);
+    }
+    if (hat === "moto") {
+      b.oval(0, 0.01, 0, 0.168, 0.2, 0.19, (x, y) => abs(x) < 0.05 && y > 0 ? L.hat2 : c, low ? 8 : 14, low ? 6 : 10);
+      b.oval(0, 0.012, 0.084, 0.152, 0.07, 0.124, 0x161616, low ? 6 : 12, low ? 4 : 6);
+    }
+    if (L.hood === 2) shape([[-0.19, 0.12, 0.13, -0.035], [-0.08, 0.15, 0.15, -0.04], [0.05, 0.152, 0.155, -0.04], [0.14, 0.12, 0.13, -0.045], [0.195, 0.04, 0.05, -0.05], [0.205, 0, 0, -0.05]], tint(shirt, 0.92), low ? 7 : 13);
+
+    // ---- brazos y piernas
     b.limbs = [];
-    for (let s of [-1, 1]) {
-      let l = { s };
+    const sleeve = L.top === void 0 ? 0 : L.sleeve, arms = L.arms ?? plain, thighs = L.cut || "long", covered = thighs === "long" || thighs === "flared";
+    const trouser = (x, y, z) => tint(jeans, 0.9 + 0.13 * sin(y * 39 + 8 * x));
+    if (low) for (const s of [-1, 1]) {
+      // de lejos, una sola pieza por hueso y el color según la altura
+      const l = { s }, end = covered ? -1 : { short: -0.3, knee: -0.43, slip: -0.1 }[thighs], top = L.sock === void 0 ? -1 : L.sockTop ?? -0.2;
       b.limbs.push(l);
       l.up = b.part();
-      sh([[-0.374, 0.06, 0.062], [-0.295, 0.075, 0.078], [-0.142, 0.092, 0.1], [-0.021, 0.089, 0.092]], sleeve ? shirt : skin, side);
-      sh([[-0.19, 0.102, 0.113], [-0.126, 0.109, 0.114], [-9e-3, 0.11, 0.122], [0.062, 0.104, 0.099], [0.105, 0, 0]], shirt, side);
+      shape(thick([[-0.374, 0.061, 0.063], [-0.2, 0.09, 0.098], [-0.1, 0.106, 0.114], [0.05, 0.106, 0.102], [0.105, 0, 0]], arm, sleeve ? puff * 0.7 : 0), (x, y) => sleeve === 2 || sleeve === 1 && y > -0.15 ? arms : skin);
       l.lo = b.part();
-      sh([[-0.327, 0.049, 0.048], [-0.176, 0.062, 0.07], [-0.093, 0.081, 0.082], [2e-3, 0.069, 0.061], [0.068, 0, 0]], sleeve ? tint(shirt, 0.93) : skin, side);
-      if (low) sh([[-0.444, 0, 0, 0.035], [-0.38, 0.074, 0.075, 0.023], [-0.307, 0.062, 0.059]], skin, 5);
-      else {
-        o(0, -0.356, 0.016, 0.068, 0.096, 0.073, skin, 9, 5);
-        o(-s * 0.041, -0.329, 0.062, 0.035, 0.057, 0.032, skin, 6, 4);
-      }
+      shape(thick([[-0.327, 0.049, 0.048], [-0.1, 0.08, 0.08], [0.068, 0, 0]], arm, sleeve === 2 ? 6e-3 + puff * 0.6 : 0), sleeve === 2 ? tint(arms, 0.93) : skin);
+      shape(thick([[-0.444, 0, 0, 0.035], [-0.38, 0.074, 0.075, 0.023], [-0.307, 0.062, 0.059]], L.glove ? 1.55 : 1), L.gloves ?? skin, 5);
       l.thigh = b.part();
-      sh([[-0.537, 0.064, 0.071], [-0.449, 0.102, 0.108], [-0.278, 0.113, 0.131], [-0.122, 0.132, 0.148], [-0.026, 0.127, 0.151], [0.077, 0, 0]], pants, side);
-      if (!low) {
-        if (!denim) o(0.102 * s, -0.26, -0.016, 0.038, 0.086, 0.108, tint(pants, 1.12), 8, 5);
-        sh([[-0.44, 0.102, 0.11], [-0.39, 0.113, 0.125], [-0.368, 0.112, 0.12]], tint(pants, 1.13), 9);
-      }
+      shape(thick(covered ? [[-0.537, 0.07, 0.077], [-0.43, 0.104, 0.11], [-0.12, 0.132, 0.148], [0.077, 0, 0]] : [[-0.537, 0.06, 0.067], [end - 0.02, 0.1, 0.113], [end + 0.02, 0.124, 0.14], [-0.03, 0.128, 0.151], [0.077, 0, 0]], leg), (x, y) => y > end ? jeans : skin);
       l.shin = b.part();
-      sh([[-0.438, 0.087, 0.084], [-0.373, 0.092, 0.099], [-0.185, 0.101, 0.116, -0.024], [-0.107, 0.097, 0.116, -0.024], [0.024, 0.103, 0.108], [0.086, 0, 0]], (x, y, z) => tint(pants, 0.86 + 0.13 * sin(y * 39 + 8 * x)), side);
+      shape(thick(covered ? [[-0.438, 0.088, 0.086], [-0.3, 0.096, 0.104, -0.01], [-0.1, 0.097, 0.116, -0.024], [0.086, 0, 0]] : [[-0.438, 0.055, 0.061], [-0.28, 0.07, 0.08, -0.01], [-0.1, 0.083, 0.096, -0.022], [0.07, 0, 0]], leg, L.boot === void 0 ? 0 : 6e-3), (x, y) => L.boot !== void 0 && y < -0.25 ? L.boot : covered ? jeans : y < top + 0.01 ? L.sock : skin);
       l.shoe = b.part();
-      sh([[-0.128, 0.085, 0.155, 0.069], [-0.065, 0.087, 0.163, 0.065], [-0.014, 0.083, 0.137, 0.051], [0.051, 0.078, 0.09]], n % 4 === 0 ? 8222576 : 2695969, side);
-      if (!low) o(0, -0.107, 0.077, 0.089, 0.044, 0.17, n === 0 ? 11183507 : 1447186, 9, 4);
+      shape([[-0.128, 0.085, 0.16, 0.069], [-0.05, 0.086, 0.158, 0.062], [0.051, 0.078, 0.09]], L.bare ? skin : L.shoe ?? 0x292321);
+    }
+    else for (const s of [-1, 1]) {
+      const l = { s };
+      b.limbs.push(l);
+      l.up = b.part();
+      shape(thick([[-0.374, 0.06, 0.062], [-0.295, 0.075, 0.078], [-0.142, 0.092, 0.1], [-0.021, 0.089, 0.092]], arm, sleeve === 2 ? puff * 0.8 : 0), sleeve === 2 ? arms : bareArm);
+      if (sleeve) shape(thick([[-0.19, 0.102, 0.113], [-0.126, 0.109, 0.114], [-9e-3, 0.11, 0.122], [0.062, 0.104, 0.099], [0.105, 0, 0]], arm, puff * 0.7), L.print === "checks" ? (x, y) => round(y * 18) & 1 ? shirt : L.top2 : arms);
+      else shape(thick([[-0.17, 0.088, 0.096], [-0.09, 0.103, 0.11], [0, 0.106, 0.116], [0.06, 0.098, 0.094], [0.1, 0, 0]], arm), bareArm);
+      if (L.print === "hoops" && sleeve) for (const y of sleeve === 2 ? [-0.3, -0.2, -0.1] : [-0.16, -0.07]) shape(thick([[y, 0.1, 0.108], [y + 0.04, 0.108, 0.116]], arm, 8e-3), L.top2);
+      l.lo = b.part();
+      shape(thick([[-0.327, 0.049, 0.048], [-0.176, 0.062, 0.07], [-0.093, 0.081, 0.082], [2e-3, 0.069, 0.061], [0.068, 0, 0]], arm, sleeve === 2 ? 6e-3 + puff * 0.6 : 0), sleeve === 2 ? tint(arms, 0.93) : bareArm);
+      if (L.elbow !== void 0) o(0, 0, -0.06, 0.05, 0.07, 0.04, L.elbow);
+      if (L.print === "hoops" && sleeve === 2) for (const y of [-0.29, -0.19, -0.09]) shape(thick([[y, 0.066, 0.068], [y + 0.04, 0.072, 0.074]], arm, 0.014), L.top2);
+      const hand = L.gloves ?? skin, fist = L.glove ? 1.55 : 1;
+      o(0, -0.356 - 0.03 * (fist - 1), 0.016, 0.068 * fist, 0.096 * fist, 0.073 * fist, hand);
+      o(-s * 0.041 * fist, -0.329, 0.062 * fist, 0.035 * fist, 0.057 * fist, 0.032 * fist, hand);
+      l.thigh = b.part();
+      const full = [[-0.537, 0.064, 0.071], [-0.449, 0.102, 0.108], [-0.278, 0.113, 0.131], [-0.122, 0.132, 0.148], [-0.026, 0.127, 0.151], [0.077, 0, 0]];
+      if (covered) shape(thick(full, leg), L.torn ? (x, y, z) => y < -0.4 && z > 0.03 ? skin : jeans : jeans);
+      else {
+        const end = { short: -0.3, knee: -0.43, slip: -0.1 }[thighs], flare = thighs === "slip" ? 4e-3 : 0.02;
+        shape(thick([[-0.537, 0.058, 0.066], [-0.449, 0.083, 0.09], [-0.278, 0.1, 0.116], [-0.122, 0.12, 0.137], [-0.02, 0.118, 0.14], [0.06, 0, 0]], leg), skin);
+        shape(thick([[end, thighs === "knee" ? 0.108 : 0.118, thighs === "knee" ? 0.12 : 0.136], [end * 0.55, 0.126, 0.144], [-0.026, 0.127, 0.151], [0.077, 0, 0]], leg, flare * 0.8), jeans);
+      }
+      if (L.pockets) o(0.1 * s * leg, -0.26, 0.01, 0.03, 0.085, 0.085, tint(jeans, 1.12));
+      const stripe = L.side !== void 0;
+      if (stripe) o(s * 0.122 * leg, thighs === "slip" ? -0.05 : -0.2, 0, 0.02, thighs === "slip" ? 0.07 : 0.22, 0.03, L.side, 0, 0, s * 0.04);
+      l.shin = b.part();
+      if (covered) {
+        const wide = thighs === "flared" ? 0.045 : 0;
+        shape(thick([[-0.438, 0.087 + wide, 0.084 + wide], [-0.373, 0.092 + wide * 0.8, 0.099 + wide * 0.8], [-0.185, 0.101, 0.116, -0.024], [-0.107, 0.097, 0.116, -0.024], [0.024, 0.103, 0.108], [0.086, 0, 0]], leg), L.torn ? (x, y, z) => y > -0.05 && z > 0.05 ? skin : trouser(x, y, z) : trouser);
+        if (stripe) o(s * 0.1 * leg, -0.2, -0.015, 0.018, 0.22, 0.026, L.side);
+      } else {
+        shape(thick([[-0.438, 0.05, 0.056], [-0.34, 0.056, 0.064, -4e-3], [-0.2, 0.078, 0.092, -0.024], [-0.1, 0.082, 0.095, -0.022], [0.024, 0.08, 0.087], [0.07, 0, 0]], leg), skin);
+        if (L.sock !== void 0) {
+          const t = L.sockTop ?? -0.2, r = t > -0.25 ? 0.088 : 0.07;
+          shape(thick([[-0.438, 0.057, 0.063], [-0.32, 0.066, 0.074, -6e-3], ...(t > -0.25 ? [[-0.2, 0.086, 0.1, -0.024]] : []), [t, r, r * 1.14, -0.02]], leg), L.sock);
+        }
+      }
+      if (L.ankle !== void 0) shape(thick([[-0.3, 0.1, 0.11, -0.014], [-0.25, 0.104, 0.115, -0.018]], leg, 6e-3), L.ankle);
+      if (L.boot !== void 0) shape(thick([[-0.44, 0.088, 0.1], [-0.33, 0.094, 0.104, -6e-3], [covered ? -0.27 : -0.2, 0.1, 0.113, -0.018]], leg, 0.01), L.boot);
+      l.shoe = b.part();
+      if (L.bare) {
+        shape([[-0.128, 0.07, 0.135, 0.06], [-0.075, 0.072, 0.14, 0.055], [-0.014, 0.06, 0.1, 0.03], [0.051, 0.05, 0.06]], skin);
+        for (let i = 0; i < 4; i++) o((i - 1.5) * 0.033, -0.1, 0.195 - 8e-3 * abs(i - (s > 0 ? 0 : 3)), 0.02, 0.022, 0.03, tint(skin, 1.05));
+      } else {
+        shape([[-0.128, 0.085, 0.155, 0.069], [-0.065, 0.087, 0.163, 0.065], [-0.014, 0.083, 0.137, 0.051], [0.051, 0.078, 0.09]], L.shoe ?? 0x292321);
+        o(0, -0.107, 0.077, 0.089, 0.044, 0.17, L.shoe > 1e7 || who % 4 === 1 ? 0xc8c8c8 : 0x161512);
+      }
     }
     return b.finish();
   }
@@ -1815,7 +2180,7 @@
   };
   // tiñe un hueso de un cuerpo ya colocado. how(x, y, z) dice cuánto, de 0 a 1, y red, lo vivo que es el rojo
   function dye(body, bone, tone, red, how) {
-    const v = body.buf, out = body.transformed, base = red * (1 - tone.a) * (0.4 + 0.6 * tone.sun);
+    const v = body.buf, out = placed, base = red * (1 - tone.a) * (0.4 + 0.6 * tone.sun);
     for (let j = body.parts[bone], end = body.parts[bone + 1], p = j / 9 * 6 + 3; j < end; j += 9, p += 6) {
       const a = how(v[j], v[j + 1], v[j + 2]);
       if (a <= 0) continue;
@@ -1867,7 +2232,17 @@
   });
   async function assets() {
     const [ground, treeline] = await Promise.all(["clear", "jungle"].map(load));
-    return landscape(ground, treeline);
+    const scene = await landscape(ground, treeline);
+    // los cien hombres, en su versión de lejos; también a ratos, para no congelar la portada
+    scene.men = [];
+    for (let clock = performance.now(); scene.men.length < looks.length; ) {
+      if (performance.now() - clock > pace.slice) {
+        await new Promise((done) => setTimeout(done));
+        clock = performance.now();
+      }
+      scene.men.push(rival(scene.men.length, true, 1));
+    }
+    return scene;
   }
   // Las horas del modo sin fin: cambian cada dos oleadas. a es cuánto tiñe el color y sun cuánto alumbra el sol
   var HOURS = [{ r: 0, g: 0, b: 0, a: 0, sun: 1 }, { r: 120, g: 42, b: 4, a: 0.22, sun: 0.95 }, { r: 12, g: 24, b: 66, a: 0.47, sun: 0.42 }, { r: 92, g: 44, b: 84, a: 0.24, sun: 0.66 }];
@@ -2000,7 +2375,7 @@
       this.scene = art2;
       this.hero = makeGorilla();
       this.quality = quality;
-      this.rivals = [[true, 1], [false, 0.6], [false, 1]].map(([low, detail]) => Array.from({ length: 10 }, (_, i) => rival(i, low, detail)));
+      this.rivals = [art2.men, [], []];   // de lejos, a media distancia y de cerca
       this.dusts = [smokeTexture(0), smokeTexture(1), smokeTexture(0), smokeTexture(2)];
       this.nightDusts = [smokeTexture(0, 1), smokeTexture(1, 1), smokeTexture(0, 1), smokeTexture(2, 1)];
       this.stains = new Stains(art2.mips);
@@ -2037,6 +2412,13 @@
       if (this.quality >= QUALITY.length - 1) return false;
       this.quality++;
       return this.resizePending = true;
+    }
+    // los de cerca se visten la primera vez que se les ve, y no más de uno por fotograma, que si no da tirones
+    dressed(look, near) {
+      const made = this.rivals[near][look];
+      if (made || this.busy) return made || this.rivals[near - 1][look] || this.rivals[0][look];
+      this.busy = !this.opening;
+      return this.rivals[near][look] = rival(look, false, near === 1 ? 0.6 : 1);
     }
     effect(kind, obj, life) {
       this.effects.push({ kind, ...obj, life, age: 0 });
@@ -2330,6 +2712,8 @@
       this.advance(g, dt);
       let c = this.cam.frame(g, W, H, dt, shakeOn ? this.kick : 0, shakeOn ? this.shake : 0);
       this.camera = c;
+      this.busy = false;
+      this.opening = !dt;
       let screen = this.raster, shadows = this.shadows;
       terrain(screen, c, this.scene, this.tone, q);
       this.signs(g, c);
@@ -2358,9 +2742,9 @@
         pos = location(c, x, z, y);
         pos.sun = localSun(x, z);
         const far = pos.d > q.mid || e.landed;
-        let body = this.rivals[far ? 0 : pos.d > q.near ? 1 : 2][e.type];
+        let body = this.dressed(e.look, far ? 0 : pos.d > q.near ? 1 : 2);
         poseRival(body, e, g.age);
-        let radius = e.scale;
+        let radius = e.scale * (looks[e.look].tall || 1);
         if (e.cast) {
           const q = palm(body);
           hands.push({ x: x + q[0] * radius, y: y + q[1] * radius, z: z + q[2] * radius });
