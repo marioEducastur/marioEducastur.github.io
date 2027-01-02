@@ -234,7 +234,147 @@
       border-color: #059669;
       box-shadow: 0 14px 30px -18px rgb(4 120 87 / 0.55);
     }
+    /* El calendario (decisión 83; 2 de enero de 2027): los doce días hasta
+       la prueba, delante de las tarjetas, y cada sesión con su enlace. Se
+       quita cuando pase. */
+    .caja-calendario {
+      margin-bottom: 1rem;
+      padding: 1.1rem 1.1rem 1.2rem;
+      border: 1px solid var(--borde);
+      border-radius: 0.75rem;
+      background: var(--fondo);
+      line-height: 1.45;
+    }
+    .caja-calendario h3 {
+      margin: 0 0 0.25rem;
+      color: #111827;
+      font-size: 1.25rem;
+    }
+    .caja-calendario h4 {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 13.4rem;
+      align-items: baseline;
+      margin: 1.1rem 0 0;
+      padding-bottom: 0.3rem;
+      border-bottom: 2px solid #059669;
+      color: #047857;
+      font-size: 1.15rem;
+    }
+    .caja-calendario h4 small {
+      color: var(--texto-suave);
+      font-size: 0.85rem;
+      font-weight: 600;
+    }
+    .caja-calendario p {
+      margin: 0;
+      color: var(--texto-suave);
+    }
+    .caja-calendario i {
+      color: #be123c;
+      font-style: normal;
+    }
+    .calendario,
+    .calendario ul {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+    .calendario + p {
+      margin-top: 1rem;
+    }
+    .calendario > li {
+      display: grid;
+      grid-template-columns: 5rem minmax(0, 1fr);
+      padding: 0.45rem 0 0.45rem 0.6rem;
+      border-bottom: 1px solid var(--borde);
+    }
+    .calendario .fecha {
+      padding-top: 0.1rem;
+      font-weight: 700;
+      line-height: 1.25;
+    }
+    .calendario .fecha > span {
+      font-size: 0.78rem;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+    .calendario .fecha > b {
+      color: #047857;
+      font-size: 1.5rem;
+      font-weight: 800;
+      line-height: 1;
+    }
+    .calendario .fecha > small {
+      display: block;
+      font-size: 0.8rem;
+      font-weight: 600;
+    }
+    .calendario a {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 13rem;
+      gap: 0.25rem 0.6rem;
+      align-items: center;
+      padding: 0.35rem 0.4rem 0.35rem 0.6rem;
+      border-radius: 0.5rem;
+      color: var(--texto);
+      font-weight: 600;
+      text-decoration: none;
+    }
+    .calendario a:hover,
+    .calendario a:focus-visible {
+      background: #d1fae5;
+    }
+    .calendario a b {
+      color: #047857;
+    }
+    .calendario .otro {
+      padding: 0.35rem 0.4rem 0.35rem 0.6rem;
+    }
+    .calendario .otro > b {
+      color: var(--texto);
+    }
+    .calendario .fichas {
+      margin: 0;
+    }
+    .calendario .fichas span {
+      background: #d1fae5;
+      color: #065f46;
+    }
+    .calendario .otro .fichas {
+      margin: 0.35rem 0;
+    }
+    .calendario > li[data-dia="2027-01-13"] b {
+      color: #be123c;
+    }
+    @media screen {
+      .calendario > li[aria-current] {
+        background: #ecfdf5;
+        box-shadow: inset 4px 0 0 #059669;
+      }
+      .calendario > li[aria-current] .fecha::before {
+        content: "Hoy";
+        display: table;
+        margin-bottom: 0.2rem;
+        padding: 0.05rem 0.5rem 0.1rem;
+        border-radius: 999px;
+        background: #047857;
+        color: #ffffff;
+        font-size: 0.75rem;
+      }
+    }
+    @media (max-width: 560px) {
+      .caja-calendario h4,
+      .calendario a {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
     @media print {
+      .caja-calendario h4 {
+        break-after: avoid;
+      }
+      .calendario > li {
+        break-inside: avoid;
+      }
       /* En rejilla, Chrome pasa todas las tarjetas a la hoja siguiente en
          cuanto una no cabe; una debajo de otra, solo la que no cabe. */
       .tarjetas-plan {
@@ -281,7 +421,89 @@
   <main>
     <section class="seccion-plan" aria-labelledby="titulo-plan">
       <h2 id="titulo-plan">Plan de trabajo</h2>
-      <p class="entradilla-plan">Lo primero hasta la prueba del 13 de enero: una sesión al día.</p>
+      <p class="entradilla-plan">Lo primero hasta la prueba del 13 de enero. El plan es de una sesión al día; con este calendario, las 13 caben en siete días y quedan tres para repasar.</p>
+      <div class="caja-calendario">
+        <h3>Del 2 al 13 de enero</h3>
+        <p>Toca una sesión y se abre. En cada una, primero las actividades de clase que lleva al lado y después los ejercicios del plan.</p>
+        <h4>Cinemática <small>De clase, sin mirar</small></h4>
+        <ol class="calendario">
+          <li data-dia="2027-01-02">
+            <p class="fecha"><span>sáb</span> <b>2</b> <small>1 h 30</small></p>
+            <ul>
+              <li><a href="plan_up1_cinematica.html#sesion-1"><span><b>1</b> · El movimiento y su descripción <i>★</i></span><span class="fichas"><span>SA1.1 · 5, 6, 8</span><span>Repaso · 2, 7</span></span></a></li>
+            </ul>
+          </li>
+          <li data-dia="2027-01-03">
+            <p class="fecha"><span>dom</span> <b>3</b> <small>2 h</small></p>
+            <ul>
+              <li><a href="plan_up1_cinematica.html#sesion-2"><span><b>2</b> · MRU y MRUA</span><span class="fichas"><span>SA1.2 · 14, 18</span><span>Repaso · 8</span></span></a></li>
+              <li><a href="plan_up1_cinematica.html#sesion-3"><span><b>3</b> · Movimientos verticales</span><span class="fichas"><span>SA1.2 · 19, 21</span><span>Repaso · 9</span></span></a></li>
+            </ul>
+          </li>
+          <li data-dia="2027-01-04">
+            <p class="fecha"><span>lun</span> <b>4</b> <small>2 h 30, en dos ratos</small></p>
+            <ul>
+              <li><a href="plan_up1_cinematica.html#sesion-4"><span><b>4</b> · Dos MRU perpendiculares</span><span class="fichas"><span>SA1.2 · 24</span><span>Repaso · 11</span></span></a></li>
+              <li><a href="plan_up1_cinematica.html#sesion-5"><span><b>5</b> · Tiro horizontal <i>★</i></span><span class="fichas"><span>SA1.2 · 25, 26</span></span></a></li>
+              <li><a href="plan_up1_cinematica.html#sesion-6"><span><b>6</b> · Tiro oblicuo</span><span class="fichas"><span>SA1.2 · 27, 29</span></span></a></li>
+            </ul>
+          </li>
+          <li data-dia="2027-01-05">
+            <p class="fecha"><span>mar</span> <b>5</b> <small>1 h 30</small></p>
+            <ul>
+              <li><a href="plan_up1_cinematica.html#sesion-7"><span><b>7</b> · MCU <i>★</i></span><span class="fichas"><span>SA1.2 · 31, 33</span></span></a></li>
+              <li><a href="plan_up1_cinematica.html#sesion-8"><span><b>8</b> · MCUA</span><span class="fichas"><span>SA1.2 · 35</span><span>Repaso · 18</span></span></a></li>
+            </ul>
+          </li>
+          <li data-dia="2027-01-06">
+            <p class="fecha"><span>mié</span> <b>6</b></p>
+            <p class="otro"><b>Reyes, libre.</b> Solo si algo quedó atrás, ponte al día.</p>
+          </li>
+        </ol>
+        <h4>Dinámica <small>De clase, sin mirar</small></h4>
+        <ol class="calendario">
+          <li data-dia="2027-01-07">
+            <p class="fecha"><span>jue</span> <b>7</b> <small>1 h 45</small></p>
+            <ul>
+              <li><a href="plan_up2_dinamica.html#sesion-1"><span><b>1</b> · Fuerzas concurrentes y equilibrio</span><span class="fichas"><span>Aula · 6</span><span>Repaso · 9</span></span></a></li>
+              <li><a href="plan_up2_dinamica.html#sesion-2"><span><b>2</b> · Primera y segunda ley, momento lineal e impulso <i>★</i></span><span class="fichas"><span>Aula · 7</span><span>Repaso · 8</span></span></a></li>
+            </ul>
+          </li>
+          <li data-dia="2027-01-08">
+            <p class="fecha"><span>vie</span> <b>8</b> <small>2 h 30, en dos ratos</small></p>
+            <ul>
+              <li><a href="plan_up2_dinamica.html#sesion-3"><span><b>3</b> · Tercera ley y conservación del momento lineal <i>★</i></span><span class="fichas"><span>Aula · 8</span><span>Repaso · 14, 17</span></span></a></li>
+              <li><a href="plan_up2_dinamica.html#sesion-4"><span><b>4</b> · Planos horizontales <i>★</i></span><span class="fichas"><span>Aula · 9, 10</span><span>Repaso · 18</span></span></a></li>
+            </ul>
+          </li>
+          <li data-dia="2027-01-09">
+            <p class="fecha"><span>sáb</span> <b>9</b> <small>1 h 15</small></p>
+            <ul>
+              <li><a href="plan_up2_dinamica.html#sesion-5"><span><b>5</b> · Planos inclinados</span><span class="fichas"><span>Aula · 12</span><span>Repaso · 21</span></span></a></li>
+            </ul>
+          </li>
+        </ol>
+        <h4>Repaso y prueba</h4>
+        <ol class="calendario">
+          <li data-dia="2027-01-10">
+            <p class="fecha"><span>dom</span> <b>10</b> <small>2 h</small></p>
+            <p class="otro"><b>Simulacro: 80 minutos, con reloj y sin apuntes.</b><span class="fichas"><span>Repaso de Cinemática · 6, 17</span><span>Repaso de Dinámica · 13, 31</span><span>Aula · 16</span></span>No las hagas antes. La 31 (la 28, en la hoja de 28) y la de aula se corrigen en las sesiones 4 y 5 de Dinámica.</p>
+          </li>
+          <li data-dia="2027-01-11">
+            <p class="fecha"><span>lun</span> <b>11</b> <small>1 h 15</small></p>
+            <p class="otro"><b>Lo que falló.</b> Rehaz lo del simulacro que no salió y lo que añade la hoja «Plan del 2 al 13 de enero».</p>
+          </li>
+          <li data-dia="2027-01-12">
+            <p class="fecha"><span>mar</span> <b>12</b> <small>45 min</small></p>
+            <p class="otro"><b>Víspera, ligera.</b> Las fórmulas, de memoria, y dos problemas de los que más te costaron. Nada nuevo.</p>
+          </li>
+          <li data-dia="2027-01-13">
+            <p class="fecha"><span>mié</span> <b>13</b></p>
+            <p class="otro"><b>La prueba.</b> Calculadora en grados. Empieza por lo que mejor sepas.</p>
+          </li>
+        </ol>
+        <p><i>★</i> Si no llegas a todo, estas van primero. ¿Te sobra tiempo? Las demás actividades de clase de la sesión, menos las cinco del día 10.</p>
+      </div>
       <div class="tarjetas-plan">
         <a class="tarjeta-recurso tarjeta-plan" href="plan_up1_cinematica.html">
           <svg class="mini-dibujo" viewBox="0 0 179 94" aria-hidden="true" focusable="false"><rect x="0.75" y="0.75" width="177.5" height="92.5" rx="6" fill="#f0fdf7" stroke="#a7f3d0" stroke-width="1.5"/><path d="M4 19H175M4 37H175M4 55H175M4 73H175M19 4V90M37 4V90M55 4V90M73 4V90M91 4V90M109 4V90M127 4V90M145 4V90M163 4V90" stroke="#dcf5e9" stroke-width="0.8"/><path d="M10 78H118" stroke="#065f46" stroke-width="2" stroke-linecap="round"/><path d="M19 78Q64 -30 109 78" fill="none" stroke="#10b981" stroke-width="2.8" stroke-linecap="round"/><g fill="none" stroke="#6d28d9" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M64 24H90M84 19.5L90 24L84 28.5"/><path d="M19 78L31 53M25.2 57.6L31 53L31.4 60.4"/></g><circle cx="19" cy="78" r="3.4" fill="#047857"/><circle cx="64" cy="24" r="4.2" fill="#047857"/><circle cx="109" cy="78" r="3.4" fill="#047857"/><rect x="128" y="18" width="42" height="56" rx="5" fill="#ffffff" stroke="#059669" stroke-width="1.6"/><path d="M128 32v-9a5 5 0 0 1 5 -5h32a5 5 0 0 1 5 5v9z" fill="#059669"/><path d="M138 13V22M160 13V22" stroke="#065f46" stroke-width="2.4" stroke-linecap="round"/><text x="149" y="29" font-size="8" font-weight="700" text-anchor="middle" fill="#ffffff">ENE</text><text x="149" y="62" font-size="26" font-weight="800" text-anchor="middle" fill="#065f46">13</text></svg>
@@ -325,5 +547,22 @@
       total o parcialmente, sin autorización expresa del autor.
     </p>
   </footer>
+
+  <script>
+    // «Hoy» en el calendario, con la fecha de este aparato; también al volver
+    // a una pestaña que se quedó abierta desde otro día.
+    (function () {
+      function marcarHoy() {
+        var ahora = new Date();
+        var hoy = new Date(ahora - ahora.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+        document.querySelectorAll(".calendario > li").forEach(function (dia) {
+          if (dia.dataset.dia === hoy) dia.setAttribute("aria-current", "date");
+          else dia.removeAttribute("aria-current");
+        });
+      }
+      marcarHoy();
+      document.addEventListener("visibilitychange", marcarHoy);
+    })();
+  </script>
 </body>
 </html>
